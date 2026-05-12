@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "373958438464",
+    "project_id": "portal-bonilla",
+    "storage_bucket": "portal-bonilla.appspot.com"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:373958438464:android:2f25a4b23773fe0b6039a5",
+        "android_client_info": {
+          "package_name": "com.netcri.bonilla_portal"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAGfPl6wOLub3cnualIzP3O5_MEROXbQvU"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+} 
