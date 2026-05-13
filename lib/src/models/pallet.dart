@@ -6,19 +6,19 @@ String productToJson(Pallet data) => json.encode(data.toJson());
 
 class Pallet {
 
-  String id;
-  String descripcion;
-  String observaciones;
-  String estado;
-  String descEstado;
-  DateTime fechaCreacion; // Cambia String a DateTime
-  String applicationUserId;
-  String applicationUserName;
-  String rolUser;
-  bool isSelected;
-  String userList;
-  String estatusList;
-  String image1;
+  String? id;
+  String? descripcion;
+  String? observaciones;
+  String? estado;
+  String? descEstado;
+  DateTime? fechaCreacion; // Cambia String a DateTime
+  String? applicationUserId;
+  String? applicationUserName;
+  String? rolUser;
+  bool? isSelected;
+  String? userList;
+  String? estatusList;
+  String? image1;
   List<Pallet> toList = [];
 
   Pallet({
@@ -59,12 +59,12 @@ class Pallet {
   //NOTA: CUANDO SE PASAN LOS IDS HAY QUE IMPLEMENTAR ESTA LINEA SINO NO LEE LOS DATOS
   // LA LINEA DE IDCATEGORY EN EL FACTORY DECIA QUE NO ES COMPATIBLE STRING CON INT
 
-  Pallet.fromJsonList(List<dynamic> jsonList) {
+  Pallet.fromJsonList(List<dynamic>? jsonList) {
     if (jsonList == null) return;
-    jsonList.forEach((item) {
-      Pallet pallet = Pallet.fromJson(item);
+    for (final item in jsonList) {
+      final pallet = Pallet.fromJson(item);
       toList.add(pallet);
-    });
+    }
   }
 
   Map<String, dynamic> toJson() => {

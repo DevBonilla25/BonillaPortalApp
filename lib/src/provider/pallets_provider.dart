@@ -14,12 +14,12 @@ import 'package:path/path.dart';
 
 class PalletsProvider {
 
-  final String _url = Environment.API_BONILLA_PORTAL;
+  final String _url = Environment.apiBonillaPortal;
   final String _api = '/api/ApiAccess';
-  BuildContext context;
-  User sessionUser;
+  BuildContext? context;
+  User? sessionUser;
 
-  Future init(BuildContext context, User sessionUser) {
+  Future<void> init(BuildContext? context, User? sessionUser) async {
     this.context = context;
     this.sessionUser = sessionUser;
   }
@@ -240,7 +240,7 @@ class PalletsProvider {
     }
   }
 
-  Future<Pallet> eliminarHotel(String id)async{
+  Future<Pallet?> eliminarHotel(String id)async{
   
     
     try {
@@ -283,7 +283,7 @@ class PalletsProvider {
     }
   }
 
-  Future<Stream> create(Pallet product, List<File> images) async {
+  Future<Stream<dynamic>?> create(Pallet product, List<File> images) async {
     try {
       Uri url = Uri.http(_url, '$_api/create');
       final request = http.MultipartRequest('POST', url);

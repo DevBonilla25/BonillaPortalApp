@@ -9,14 +9,14 @@ import '../../../provider/favorites_provider.dart';
 
 class ClientFavoritesController {
 
-  BuildContext context;
-  Function refresh;
+  late BuildContext context;
+  late Function refresh;
 
-  Pallet pallet;
+  late Pallet pallet;
 
 
   int counter = 1;
-  double productPrice;
+  late double productPrice;
 
   final FavoritesProvider _favoritesProvider = FavoritesProvider();
 
@@ -24,7 +24,7 @@ class ClientFavoritesController {
 
   List<Pallet> selectedProducts = [];
   double total = 0;
-  User user;
+  late User user;
 
 
   Future init(BuildContext context, Function refresh) async {

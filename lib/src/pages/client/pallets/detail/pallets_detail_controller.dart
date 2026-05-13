@@ -7,13 +7,13 @@ import 'package:bonilla_portal/src/utils/shared_pref.dart';
 
 class UserPalletsDetailController {
 
-  BuildContext context;
-  Function refresh;
+  late BuildContext context;
+  late Function refresh;
 
-  Pallet pallet;
+  late Pallet pallet;
 
   int counter = 1;
-  double productPrice;
+  late double productPrice;
 
   final SharedPref _sharedPref = SharedPref();
 

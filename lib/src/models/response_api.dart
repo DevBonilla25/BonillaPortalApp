@@ -17,9 +17,9 @@ class ResponseApi {
   //String message;
   //bool succeced;
   //dynamic errors;
-  String title;
-  int status;
-  String detail;
+  String? title;
+  int? status;
+  String? detail;
   dynamic data;
 
 

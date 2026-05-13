@@ -1,9 +1,6 @@
 import 'package:bonilla_portal/src/pages/client/pallets/detail/pallets_detail_controller.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/scheduler.dart';
-import 'package:flutter_image_slideshow/flutter_image_slideshow.dart';
 import 'package:bonilla_portal/src/utils/my_colors.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import '../../../../models/pallet.dart';
 import '../../../../utils/utils.dart';
@@ -11,9 +8,9 @@ import '../../../../utils/utils.dart';
 
 class UserPalletsDetailPage extends StatefulWidget {
 
-  Pallet pallet;
+  final Pallet? pallet;
 
-  UserPalletsDetailPage({Key key, @required this.pallet}) : super(key: key);
+  const UserPalletsDetailPage({Key? key, this.pallet}) : super(key: key);
 
   @override
   State<UserPalletsDetailPage> createState() => _UserPalletsDetailPageState();
@@ -37,9 +34,15 @@ class _UserPalletsDetailPageState extends State<UserPalletsDetailPage> {
      */
   }
   @override
-
-
   Widget build(BuildContext context) {
+    if (widget.pallet == null) {
+      return Scaffold(
+        appBar: AppBar(title: const Text('Detalle de pallet')),
+        body: const Center(
+          child: Text('Abre un pallet desde el catálogo para ver el detalle.'),
+        ),
+      );
+    }
     return Scaffold(
       backgroundColor: Colors.white,
         appBar: AppBar(
@@ -753,9 +756,9 @@ class _UserPalletsDetailPageState extends State<UserPalletsDetailPage> {
     return Container(
       margin: const EdgeInsets.only(left: 30, right: 30, top: 30, bottom: 30),
       child: ElevatedButton(
-        //onPressed: _con.addToBag,
+        onPressed: () {},
         style: ElevatedButton.styleFrom(
-          primary: MyColors.primarycolor,
+          backgroundColor: MyColors.primarycolor,
           padding: const EdgeInsets.symmetric(vertical: 5),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(12)
@@ -832,7 +835,7 @@ class _UserPalletsDetailPageState extends State<UserPalletsDetailPage> {
             ),
           ),
           IconButton(
-              //onPressed: _con.removeItem,
+              onPressed: () {},
               icon: Icon(Icons.remove_circle_outline,
                 color: MyColors.primarycolor,
                 size: 30,

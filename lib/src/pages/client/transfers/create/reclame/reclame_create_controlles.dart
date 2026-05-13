@@ -19,30 +19,30 @@ import '../../../../../utils/my_colors.dart';
 
 class ReclameCreateController with ChangeNotifier {
 
-  BuildContext context;
-  Function refresh;
+  late BuildContext context;
+  late VoidCallback refresh;
   List<User> users = [];
   List<Pallet> pallet = [];
   List<Pallet> selectedPalets = []; // Lista de pallets seleccionados
 
   final PalletsProvider _palletsProvider = PalletsProvider();
   final TransfersProvider _transfersProvider = TransfersProvider();
-  User user;
+  late User user;
 
   String userName = '';
 
 
   // Agrega esta variable para controlar si está enviando la transferencia
   String searchQuery = '';
-  String selectedUserId;
-  String selectedUserName;
-  String selectedUserLastName;
-  String selectedUserToken;
-  String tokenUserEnvia;
+  String selectedUserId = '';
+  String selectedUserName = '';
+  String selectedUserLastName = '';
+  String selectedUserToken = '';
+  String tokenUserEnvia = '';
 
 
   String selectedPaletDescription = '';
-  String selectedPaletId;
+  String selectedPaletId = '';
 
   bool isSearchExpanded = false; // Controla si el buscador está expandido
   bool isLoading = false; // Para indicar si se están cargando datos
@@ -50,24 +50,23 @@ class ReclameCreateController with ChangeNotifier {
   bool hasMoreData = true; // Para saber si hay más datos por cargar
   bool isSearching = false; // Nueva bandera para saber si estamos buscando
   String searchTerm = '';
-  Timer searchOnStoppedTyping;
+  Timer? searchOnStoppedTyping;
 
   // IMAGENES
-  PickedFile pickedFile;
-  File imageFile;
+  File? imageFile;
 
   FocusNode focusNode = FocusNode(); // Controlar el enfoque del TextField
-  String errorMessage;      // Almacena el mensaje de error
+  String errorMessage = '';
   ConnectivityResult _connectionStatus = ConnectivityResult.none;
   final Connectivity _connectivity = Connectivity();
 
 
   final SharedPref _sharedPref =  SharedPref();
 
-  Future init(BuildContext context, Function refresh) async {
+  Future init(BuildContext context, VoidCallback refresh) async {
     this.context = context;
     this.refresh = refresh;
-    user = User.fromJson(await _sharedPref.read('user'));
+    user = User.fromJson(await _sharedPref.read('user') ?? {});
     _palletsProvider.init(context, user);
     // Cargar la primera página de datos
     await loadPallets();
@@ -122,11 +121,11 @@ class ReclameCreateController with ChangeNotifier {
     Transfer transfer = Transfer(
       codigoInterno: DateTime.now().toString(),
       fechaEnvio: DateTime.now(),
-      idUserEnvia: user.id,
+      idUserEnvia: user.id ?? '',
       nombreUserEnvia: "${user.nombres} ${user.apellidos}",
       estado: "Por reclamar",
       palets: selectedPalets, // Pallets seleccionados para el reclamo
-      jsonPalets: jsonEncode(selectedPalets.map((p) => int.parse(p.id)).toList()),
+      jsonPalets: jsonEncode(selectedPalets.map((p) => int.tryParse(p.id ?? '0') ?? 0).toList()),
     );
 
     print('Palets seleccionados para el reclamo: ${transfer.jsonPalets}');
@@ -200,15 +199,14 @@ class ReclameCreateController with ChangeNotifier {
 
 
   void selectPalet(String paletId, String description, Function refresh) {
-    // Buscar el pallet en la lista principal
-    Pallet palletToUpdate = pallet.firstWhere((p) => p.id == paletId, orElse: () => null);
+    final idx = pallet.indexWhere((p) => p.id == paletId);
+    if (idx < 0) return;
+    final palletToUpdate = pallet[idx];
 
-    if (palletToUpdate != null) {
-      if (!selectedPalets.any((p) => p.id == paletId)) {
-        selectedPalets.add(palletToUpdate); // Agregar a la lista seleccionada
-        palletToUpdate.isSelected = true; // Marcar como seleccionado
-        print("Palet añadido: Pallet $description");
-      }
+    if (!selectedPalets.any((p) => p.id == paletId)) {
+      selectedPalets.add(palletToUpdate); // Agregar a la lista seleccionada
+      palletToUpdate.isSelected = true; // Marcar como seleccionado
+      print("Palet añadido: Pallet $description");
     }
 
     isSearchExpanded = false; // Contraer el buscador
@@ -271,9 +269,7 @@ class ReclameCreateController with ChangeNotifier {
 // Función para manejar el cambio de texto en el buscador
   void onChangeText(String text) {
     const duration = Duration(milliseconds: 400); // Esperar 800ms antes de ejecutar la búsqueda
-    if (searchOnStoppedTyping != null) {
-      searchOnStoppedTyping.cancel(); // Cancelar el temporizador anterior si ya estaba corriendo
-    }
+    searchOnStoppedTyping?.cancel();
 
     searchOnStoppedTyping = Timer(duration, () {
       searchTerm = text; // Actualizar el término de búsqueda

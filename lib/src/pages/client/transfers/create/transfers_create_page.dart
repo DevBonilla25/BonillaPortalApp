@@ -15,7 +15,7 @@ import 'package:dotted_border/dotted_border.dart';
 
 
 class TransfersCreatePage extends StatefulWidget {
-  const TransfersCreatePage({Key key}) : super(key: key);
+  const TransfersCreatePage({Key? key}) : super(key: key);
 
   @override
   State<TransfersCreatePage> createState() => _TransfersCreateState();
@@ -27,7 +27,7 @@ class _TransfersCreateState extends State<TransfersCreatePage> {
 
   String searchQuery = '';
   bool isSearchExpanded = false; // Controla si el buscador está expandido
-  FocusNode _focusNode; // FocusNode para controlar el enfoque del TextField
+  late FocusNode _focusNode; // FocusNode para controlar el enfoque del TextField
 
   @override
   void initState() {
@@ -82,7 +82,7 @@ class _TransfersCreateState extends State<TransfersCreatePage> {
                     child: Column(
                       children: [
                         _searchBar(), // Mostrar el buscador al ingresar
-                        if (controller.selectedUserId != null) _selectedUserDisplay(), // Mostrar el usuario seleccionado si existe
+                        if (controller.selectedUserId.isNotEmpty) _selectedUserDisplay(),
                         const SizedBox(height: 20,),
                         addPaletPhoto(),
                         const SizedBox(height: 20),
@@ -196,7 +196,7 @@ class _TransfersCreateState extends State<TransfersCreatePage> {
             ? Center(
           child: LoadingTextWidget(text: "Cargando usuarios...", fontSize: 18),
         )
-            : errorMessage != null
+            : errorMessage.isNotEmpty
             ? Center(
           child:  NoDataWidget(text: errorMessage,)
         )
@@ -219,7 +219,7 @@ class _TransfersCreateState extends State<TransfersCreatePage> {
               ),
               subtitle: Text('${user.razonSocial} - ${user.rol}'),
               onTap: () {
-                controller.selectUser(user.id, user.nombres, user.apellidos, user.firebaseToken, refresh);
+                controller.selectUser(user.id ?? '', user.nombres ?? '', user.apellidos ?? '', user.firebaseToken ?? '', refresh);
               },
             );
           },
@@ -231,9 +231,12 @@ class _TransfersCreateState extends State<TransfersCreatePage> {
 
   Widget _selectedUserDisplay() {
     final controller = Provider.of<TransfersCreateController>(context);
-    User selectedUser = controller.users.firstWhere((user) => user.id == controller.selectedUserId, orElse: () => null);
-    return selectedUser != null
-        ? Column(
+    final idx = controller.users.indexWhere((u) => u.id == controller.selectedUserId);
+    if (idx == -1) {
+      return Container();
+    }
+    final selectedUser = controller.users[idx];
+    return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             _textCualquiera("Usuario a enviar:", 16),
@@ -244,8 +247,7 @@ class _TransfersCreateState extends State<TransfersCreatePage> {
             ),
             const SizedBox(height: 12),
           ],
-        )
-        : Container();
+        );
   }
 
 
@@ -272,7 +274,7 @@ class _TransfersCreateState extends State<TransfersCreatePage> {
                   ? ClipRRect(
                 borderRadius: BorderRadius.circular(10),
                 child: Image.file(
-                  controller.imageFile,
+                  controller.imageFile!,
                   fit: BoxFit.cover, // Ocupa toda la altura y ancho
                 ),
               )
@@ -337,9 +339,9 @@ class _TransfersCreateState extends State<TransfersCreatePage> {
                   trailing: Checkbox(
                     activeColor: Colors.green,
                     value: pallet.isSelected,
-                    onChanged: (bool value) {
+                    onChanged: (bool? value) {
                       setState(() {
-                        controller.handleCheckboxChange(index, value ?? false, pallet); // Actualizar el estado del checkbox
+                        controller.handleCheckboxChange(index, value ?? false, pallet);
                       });
                     },
                   ),
@@ -439,7 +441,7 @@ class _TransfersCreateState extends State<TransfersCreatePage> {
     );
   }
 
-  Widget _alertConfirm( String title, String content, Function onPress, String textButton) {
+  void _alertConfirm( String title, String content, Function onPress, String textButton) {
     showDialog(
       context: context,
       builder: (BuildContext context) {
@@ -492,8 +494,8 @@ class _TransfersCreateState extends State<TransfersCreatePage> {
               for (var pallet in controller.pallet) {
                 print("ID: ${pallet.id}, Descripción: ${pallet.descripcion}");
               }
-              if (controller.selectedUserId == null ||
-                  controller.pallet.where((p) => p.isSelected).isEmpty
+              if (controller.selectedUserId.isEmpty ||
+                  controller.pallet.where((p) => p.isSelected == true).isEmpty
                   // || controller.imageFile == null // Esta linea obliga a que la imagen siempre se envie es decir que no sea null
               ) {
                 //MySnackbar.show(context, "Para generar la transferencia, seleccione un usuario y al menos un pallet y una imagen");

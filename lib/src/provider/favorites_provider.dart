@@ -10,15 +10,14 @@ import 'package:http/http.dart' as http;
 
 class FavoritesProvider {
 
-  final String _url = Environment.API_BONILLA_PORTAL;
+  final String _url = Environment.apiBonillaPortal;
   final String _api = '/api/orders';
-  BuildContext context;
-  User sessionUser;
+  BuildContext? context;
+  User? sessionUser;
 
-  Future init(BuildContext context, User sessionUser) {
+  Future<void> init(BuildContext? context, User? sessionUser) async {
     this.context = context;
     this.sessionUser = sessionUser;
-    //this.address = address;
   }
 
 
@@ -38,7 +37,7 @@ Future<List<Order>> ListaExcel() async {
        */
       final data = json.decode(response.body);
       Order product = Order.fromJsonList(data);
-      return product.toList;
+      return product.toList ?? <Order>[];
     }
     catch (e) {
       print('Error: $e');
@@ -63,7 +62,7 @@ Future<List<Order>> ListaExcel() async {
        */
       final data = json.decode(response.body);
       Order order = Order.fromJsonList(data);
-      return order.toList;
+      return order.toList ?? <Order>[];
     }
     catch (e) {
       print('Error: $e');
@@ -93,7 +92,7 @@ Future<List<Order>> ListaExcel() async {
     }
     catch(e) {
       print('Error: $e');
-      return null;
+      return ResponseApi(title: 'Error', detail: e.toString(), status: 500);
     }
   }
 

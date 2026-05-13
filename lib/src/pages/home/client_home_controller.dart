@@ -15,11 +15,11 @@ import '../client/pallets/detail/pallets_detail_page.dart';
 
 class ClientHomeController {
 
-  BuildContext context;
+  BuildContext? context;
   final SharedPref _sharedPref = SharedPref();
   GlobalKey<ScaffoldState> key = GlobalKey<ScaffoldState>();
-  Function refresh;
-  User user;
+  Function? refresh;
+  User? user;
   final CategoriesProvider _categoriesProvider = CategoriesProvider();
   final PalletsProvider _productsProvider = PalletsProvider();
 
@@ -29,37 +29,40 @@ class ClientHomeController {
   //productRandom.shuffle(Random()); // Mezclar aleatoriamente los elementos
 
 
-  Timer searchOnStoppedTyping;
+  Timer? searchOnStoppedTyping;
   String productName = '';
   String categoryName = '';
 
 
-  Future init(BuildContext context, Function refresh) async{
+  Future init(BuildContext? context, Function refresh) async{
     this.context = context;
     this.refresh = refresh;
-    user = User.fromJson(await _sharedPref.read('user'));
-    _categoriesProvider.init(context);
-    _productsProvider.init(context, user);
+    final c = context;
+    if (c == null) return;
+    final u = User.fromJson(await _sharedPref.read('user') ?? {});
+    user = u;
+    _categoriesProvider.init(c);
+    _productsProvider.init(c, u);
     getCategories();
     getProductsRecentAdd();
     getProductsRandom();
-    refresh();
+    refresh?.call();
   }
 
   void getProductsRecentAdd() async{
     product = await _productsProvider.listProductsRecentAdd();
-    refresh();
+    refresh?.call();
   }
 
   void getProductsRandom() async{
     productRandom = await _productsProvider.listProductsRandom();
-    refresh();
+    refresh?.call();
   }
 
   /*
   void getSubCategories() async {
     subcategories = await _subCategoriesProvider.getAll();
-    refresh();
+    refresh?.call();
 
   }
    */
@@ -67,15 +70,12 @@ class ClientHomeController {
   void onChangeText (String text) {
     Duration duration = const Duration(milliseconds: 800);
 
-    if (searchOnStoppedTyping != null) {
-      searchOnStoppedTyping.cancel();
-      refresh();
-    }
+    searchOnStoppedTyping?.cancel();
 
     searchOnStoppedTyping = Timer(duration, () {
       productName = text;
 
-      refresh();
+      refresh?.call();
       print('TEXTO COMPLETO: $productName');
     });
   }
@@ -83,15 +83,12 @@ class ClientHomeController {
   void onChangeTextCategory (String text) {
     Duration duration = const Duration(milliseconds: 800);
 
-    if (searchOnStoppedTyping != null) {
-      searchOnStoppedTyping.cancel();
-      refresh();
-    }
+    searchOnStoppedTyping?.cancel();
 
     searchOnStoppedTyping = Timer(duration, () {
       categoryName = text;
 
-      refresh();
+      refresh?.call();
       print('TEXTO COMPLETO: $categoryName');
     });
   }
@@ -122,14 +119,16 @@ class ClientHomeController {
 
   void getCategories() async {
     categories = await _categoriesProvider.getAll();
-    refresh();
+    refresh?.call();
   }
 
   void openBottomSheet(Pallet pallet) {
+    final ctx = context;
+    if (ctx == null) return;
     showMaterialModalBottomSheet(
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.vertical(top: Radius.circular(40)),),
-        context: context,
+        context: ctx,
         builder: (context) => UserPalletsDetailPage(pallet: pallet,)
     );
   }
@@ -140,39 +139,55 @@ class ClientHomeController {
 
 
   void openDrawer() {
-    key.currentState.openDrawer();
+    key.currentState?.openDrawer();
   }
 
   void goToUserAccountPage() {
-    Navigator.pushNamed(context, 'user/account');
+    final ctx = context;
+    if (ctx == null) return;
+    Navigator.pushNamed(ctx, 'user/account');
   }
 
   void goToContactPage() {
-    Navigator.pushNamed(context, 'client/contact');
+    final ctx = context;
+    if (ctx == null) return;
+    Navigator.pushNamed(ctx, 'client/contact');
   }
 
   void goToHomePage() {
-    Navigator.pushNamed(context, 'home');
+    final ctx = context;
+    if (ctx == null) return;
+    Navigator.pushNamed(ctx, 'home');
   }
 
   void goToPalletsListPage() {
-    Navigator.pushNamed(context, 'pallets/list');
+    final ctx = context;
+    if (ctx == null) return;
+    Navigator.pushNamed(ctx, 'pallets/list');
   }
 
   void goToCategoriesClientPage() {
-    Navigator.pushNamed(context, 'client/categories/list');
+    final ctx = context;
+    if (ctx == null) return;
+    Navigator.pushNamed(ctx, 'client/categories/list');
   }
 
   void goToTransfersCreatePage() {
-    Navigator.pushNamed(context, 'transfers/create');
+    final ctx = context;
+    if (ctx == null) return;
+    Navigator.pushNamed(ctx, 'transfers/create');
   }
 
   void goToTransfersListPage() {
-    Navigator.pushNamed(context, 'transfers/list');
+    final ctx = context;
+    if (ctx == null) return;
+    Navigator.pushNamed(ctx, 'transfers/list');
   }
 
   void goToRoles() {
-    Navigator.pushNamedAndRemoveUntil(context, 'roles', (route) => false);
+    final ctx = context;
+    if (ctx == null) return;
+    Navigator.pushNamedAndRemoveUntil(ctx, 'roles', (route) => false);
   }
 
 }

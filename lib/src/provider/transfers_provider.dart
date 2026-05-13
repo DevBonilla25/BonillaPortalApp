@@ -11,15 +11,14 @@ import 'package:http/http.dart' as http;
 
 class TransfersProvider {
 
-  final String _url = Environment.API_BONILLA_PORTAL;
+  final String _url = Environment.apiBonillaPortal;
   final String _api = '/api/ApiAccess';
-  BuildContext context;
-  User sessionUser;
+  BuildContext? context;
+  User? sessionUser;
 
-  Future init(BuildContext context, User sessionUser) {
+  Future<void> init(BuildContext? context, User? sessionUser) async {
     this.context = context;
     this.sessionUser = sessionUser;
-    //this.address = address;
   }
 
 
@@ -38,12 +37,12 @@ class TransfersProvider {
 
 
         // Agregar los datos de transferencia como campos en el formulario
-        request.fields['codigoInterno'] = transfer.codigoInterno;
-        request.fields['fechaEnvio'] = transfer.fechaEnvio.toIso8601String();
-        request.fields['idUserEnvia'] = transfer.idUserEnvia;
-        request.fields['nombreUserEnvia'] = transfer.nombreUserEnvia;
-        request.fields['estado'] = transfer.estado;
-        request.fields['jsonPalets'] = transfer.jsonPalets;
+        request.fields['codigoInterno'] = transfer.codigoInterno ?? '';
+        request.fields['fechaEnvio'] = transfer.fechaEnvio?.toIso8601String() ?? '';
+        request.fields['idUserEnvia'] = transfer.idUserEnvia ?? '';
+        request.fields['nombreUserEnvia'] = transfer.nombreUserEnvia ?? '';
+        request.fields['estado'] = transfer.estado ?? '';
+        request.fields['jsonPalets'] = transfer.jsonPalets ?? '';
 
         // Definir los encabezados si es necesario
         request.headers['Content-Type'] = 'multipart/form-data';
@@ -82,7 +81,7 @@ class TransfersProvider {
         'TransferenciaId': transferenciaId,
         'Estado': estado, // "aceptar" o "rechazar"
         'Observaciones': observaciones,
-        'ImageArray': imageArray = null, // Convertir imagen a base64 si está disponible
+        'ImageArray': imageArray ?? '', // Convertir imagen a base64 si está disponible
       };
 
       // Headers
@@ -179,7 +178,7 @@ class TransfersProvider {
   }
 
   // Método para crear una nueva transferencia con imagen
-  Future<bool> createTransferWithImage(Transfer transfer, File imageFile) async {
+  Future<bool> createTransferWithImage(Transfer transfer, File? imageFile) async {
     try {
       // Convertir el objeto Transfer a JSON (como string) y remover los campos nulos
       Map<String, dynamic> transferMap = transfer.toJson();
@@ -208,14 +207,14 @@ class TransfersProvider {
       request.files.add(multipartFile);
     }
       // Agregar los datos de transferencia como campos en el formulario
-      request.fields['codigoInterno'] = transfer.codigoInterno;
-      request.fields['fechaEnvio'] = transfer.fechaEnvio.toIso8601String();
-      request.fields['idUserEnvia'] = transfer.idUserEnvia;
-      request.fields['nombreUserEnvia'] = transfer.nombreUserEnvia;
-      request.fields['idUserRecibe'] = transfer.idUserRecibe;
-      request.fields['nombreUserRecibe'] = transfer.nombreUserRecibe;
-      request.fields['estado'] = transfer.estado;
-      request.fields['jsonPalets'] = transfer.jsonPalets;
+      request.fields['codigoInterno'] = transfer.codigoInterno ?? '';
+      request.fields['fechaEnvio'] = transfer.fechaEnvio?.toIso8601String() ?? '';
+      request.fields['idUserEnvia'] = transfer.idUserEnvia ?? '';
+      request.fields['nombreUserEnvia'] = transfer.nombreUserEnvia ?? '';
+      request.fields['idUserRecibe'] = transfer.idUserRecibe ?? '';
+      request.fields['nombreUserRecibe'] = transfer.nombreUserRecibe ?? '';
+      request.fields['estado'] = transfer.estado ?? '';
+      request.fields['jsonPalets'] = transfer.jsonPalets ?? '';
 
       // Definir los encabezados si es necesario
       request.headers['Content-Type'] = 'multipart/form-data';
@@ -412,7 +411,7 @@ class TransfersProvider {
       }
     } catch (e) {
       print('Error: $e');
-      return null;
+      return Transfer();
     }
   }
 
@@ -433,14 +432,14 @@ class TransfersProvider {
     }
     catch(e) {
       print('Error: $e');
-      return null;
+      return Transfer();
     }
   }
 
 
 
 
-  Future<List<Order>> ListaExcel() async {
+  Future<List<Order>?> ListaExcel() async {
     try{
       Uri url = Uri.http(_url, '$_api/lista');
       Map<String, String> headers = {
@@ -464,7 +463,7 @@ class TransfersProvider {
     }
   }
 
-  Future<Object> getByStatus(String status) async {
+  Future<List<dynamic>?> getByStatus(String status) async {
     try{
       Uri url = Uri.http(_url, '$_api/findByStatus/$status');
       Map<String, String> headers = {
@@ -488,7 +487,7 @@ class TransfersProvider {
     }
   }
 
-  Future<ResponseApi> createe(Order order) async {
+  Future<ResponseApi?> createe(Order order) async {
     try {
       Uri url = Uri.http(_url, '$_api/create');
       String bodyParams = json.encode(order);
@@ -514,7 +513,7 @@ class TransfersProvider {
     }
   }
 
-  Future<ResponseApi> updateToInUse(Order order) async {
+  Future<ResponseApi?> updateToInUse(Order order) async {
     try {
       Uri url = Uri.http(_url, '$_api/updateToInUse');
       String bodyParams = json.encode(order);

@@ -11,32 +11,31 @@ import '../../../../provider/transfers_provider.dart';
 
 class TransfersDetailController {
 
-  BuildContext context;
-  Function refresh;
+  late BuildContext context;
+  late Function refresh;
 
-  Pallet pallet;
+  late Pallet pallet;
 
   int counter = 1;
-  double palletPrice;
+  late double palletPrice;
 
-  SharedPref _sharedPref = new SharedPref();
+  final SharedPref _sharedPref = SharedPref();
 
   double total = 0;
-  Transfer transfer;
+  late Transfer transfer;
 
-  User user;
-  TransfersProvider _transfersProvider = new TransfersProvider();
-  PalletsProvider _ordersProvider = new PalletsProvider();
-  UsersProvider _usersProvider = new UsersProvider();
-  String imageFile; // Aquí se almacenará la imagen si el usuario la proporciona
+  late User user;
+  TransfersProvider _transfersProvider = TransfersProvider();
+  PalletsProvider _ordersProvider = PalletsProvider();
+  UsersProvider _usersProvider = UsersProvider();
+  String? imageFile; // Aquí se almacenará la imagen si el usuario la proporciona
 
   TextEditingController observacionesController = TextEditingController();
 
   Future init(BuildContext context, Function refresh) async {
     this.context = context;
     this.refresh = refresh;
-    this.transfer = transfer;
-    user = User.fromJson(await _sharedPref.read('user'));
+    user = User.fromJson(await _sharedPref.read('user') ?? {});
     _transfersProvider.init(context, user);
     _ordersProvider.init(context, user);
     await pushNotificationsProvider.initPushNotifications();
@@ -82,12 +81,12 @@ class TransfersDetailController {
     );
 
     // Obtener el token del usuario correspondiente
-    String tokenUsuario;
+    String? tokenUsuario;
     if (tipoOperacion == 'transferencia' || tipoOperacion == 'reclamo') {
-      User userEnvia = await _usersProvider.getUserById(transfer.idUserEnvia);
+      User userEnvia = await _usersProvider.getUserById(transfer.idUserEnvia ?? '');
       tokenUsuario = userEnvia.firebaseToken;
     } else {
-      User userRecibe = await _usersProvider.getUserById(transfer.idUserRecibe);
+      User userRecibe = await _usersProvider.getUserById(transfer.idUserRecibe ?? '');
       tokenUsuario = userRecibe.firebaseToken;
     }
 
@@ -96,7 +95,7 @@ class TransfersDetailController {
       transferenciaId,
       estado,
       observaciones, // Observaciones del usuario
-      imageFile,     // La imagen si fue seleccionada, de lo contrario será null
+      imageFile ?? '',
     );
 
     // Cerrar el indicador de carga
@@ -106,10 +105,14 @@ class TransfersDetailController {
       // Mostrar mensaje de éxito y enviar notificación
       if (estado == 'aceptar') {
         Fluttertoast.showToast(msg: '$tipoOperacion Aceptada con éxito.');
-        sendNotification(tokenUsuario, 'aceptado', tipoOperacion);
+        if (tokenUsuario != null && tokenUsuario.isNotEmpty) {
+          sendNotification(tokenUsuario, 'aceptado', tipoOperacion);
+        }
       } else if (estado == 'rechazar') {
         Fluttertoast.showToast(msg: '$tipoOperacion Rechazada con éxito.');
-        sendNotification(tokenUsuario, 'rechazado', tipoOperacion);
+        if (tokenUsuario != null && tokenUsuario.isNotEmpty) {
+          sendNotification(tokenUsuario, 'rechazado', tipoOperacion);
+        }
       }
 
       Navigator.of(context).pop(true);  // Redirigir o actualizar vista
@@ -132,7 +135,7 @@ class TransfersDetailController {
 
 // Método para anular transferencia o reclamo
   void anularOperation(String tipoOperacion) async {
-    String id = transfer.id;
+    String id = transfer.id ?? '';
     String observaciones = observacionesController.text;
 
     // Mostrar indicador de carga
@@ -146,9 +149,9 @@ class TransfersDetailController {
       },
     );
 
-    String tokenUsuario = tipoOperacion == 'transferencia'
-        ? (await _usersProvider.getUserById(transfer.idUserRecibe)).firebaseToken
-        : (await _usersProvider.getUserById(transfer.idUserEnvia)).firebaseToken;
+    String? tokenUsuario = tipoOperacion == 'transferencia'
+        ? (await _usersProvider.getUserById(transfer.idUserRecibe ?? '')).firebaseToken
+        : (await _usersProvider.getUserById(transfer.idUserEnvia ?? '')).firebaseToken;
 
     bool success = await _transfersProvider.anularTransfer(id, observaciones);
 
@@ -156,7 +159,9 @@ class TransfersDetailController {
 
     if (success) {
       Fluttertoast.showToast(msg: '$tipoOperacion anulada con éxito.');
-      sendNotification(tokenUsuario, 'anulado', tipoOperacion);
+      if (tokenUsuario != null && tokenUsuario.isNotEmpty) {
+        sendNotification(tokenUsuario, 'anulado', tipoOperacion);
+      }
       Navigator.of(context).pop(true);  // Volver a la pantalla anterior
     } else {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -247,6 +252,11 @@ class TransfersDetailController {
   //Recibe el ID de la transfer para luego utilizarlo
   void setTransferById(Transfer transfer) {
     this.transfer = transfer;
+    pallet = Pallet();
+    final pl = transfer.palets;
+    if (pl != null && pl.isNotEmpty) {
+      pallet = pl.first;
+    }
   }
 
   Future<Transfer> getTransferById() async {
@@ -255,7 +265,7 @@ class TransfersDetailController {
     }
 
     // Obtén los datos de la transferencia
-    Transfer recuperedTransfer = await _transfersProvider.getTransferById(transfer.id);
+    Transfer recuperedTransfer = await _transfersProvider.getTransferById(transfer.id ?? '');
 
     // Asegúrate de que los pallets se asignen correctamente a la propiedad pallets
     if (recuperedTransfer != null && recuperedTransfer.palets != null) {
@@ -270,7 +280,7 @@ class TransfersDetailController {
     Transfer transfer = await getTransferById();
     // Verificar si la lista de pallets está llegando
     print('Transferencia ID: ${transfer.id}');
-    print('Palets transferidos: ${transfer.palets.length ?? 0}');
+    print('Palets transferidos: ${transfer.palets?.length ?? 0}');
 
     return transfer;
   }
@@ -284,8 +294,8 @@ class TransfersDetailController {
     refresh();
   }
 
-  Color getColorForStatus(String status) {
-    switch (status) {
+  Color getColorForStatus(String? status) {
+    switch (status ?? '') {
       case 'Por recibir':
         return Colors.grey;
       case 'Recibido':

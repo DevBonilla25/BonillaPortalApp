@@ -13,24 +13,23 @@ import '../detail/transfers_detail_page.dart';
 
 class TransfersHistoryController with ChangeNotifier {
 
-  BuildContext context;
-  SharedPref _sharedPref = new SharedPref();
-  GlobalKey<ScaffoldState> key = new GlobalKey<ScaffoldState>();
-  Function refresh;
-  User user;
+  late BuildContext context;
+  final SharedPref _sharedPref = SharedPref();
+  GlobalKey<ScaffoldState> key = GlobalKey<ScaffoldState>();
+  late Function refresh;
+  late User user;
 
-  Transfer transfer;
-  Pallet pallet;
+  Pallet? pallet;
   List<String> status = ['PAGADO', 'DESPACHADO', 'EN CAMINO', 'ENTREGADO'];
   TransfersProvider _transfersProvider = new TransfersProvider();
   UsersProvider _usersProvider = new UsersProvider();
   StreamController<String> streamController = StreamController();
   TextEditingController _searchController = new TextEditingController();
 
-  Timer searchOnStoppedTyping;
+  Timer? searchOnStoppedTyping;
 
   String searchTerm = '';
-  bool isUpdated;
+  bool isUpdated = false;
 
   List<Transfer> transfers = [];
   bool isLoading = false;
@@ -40,7 +39,7 @@ class TransfersHistoryController with ChangeNotifier {
   Future init(BuildContext context, Function refresh) async {
     this.context = context;
     this.refresh = refresh;
-    user = User.fromJson(await _sharedPref.read('user'));
+    user = User.fromJson(await _sharedPref.read('user') ?? {});
     _transfersProvider.init(context, user);
     _usersProvider.init(context);
     refreshTransfers();
@@ -55,10 +54,11 @@ class TransfersHistoryController with ChangeNotifier {
   }
 
   Future<List<Transfer>> getHistoryByPallet() async {
-    if (pallet.id == null) {
+    final pid = pallet?.id;
+    if (pid == null) {
       throw Exception('Pallet ID no está definido');
     }
-    return await _transfersProvider.getTransferByPallet(pallet.id);
+    return await _transfersProvider.getTransferByPallet(pid);
   }
 
   void openBottomSheet(Transfer transfer) {
@@ -69,16 +69,11 @@ class TransfersHistoryController with ChangeNotifier {
   }
 
   void onChangeText(String text) {
-    const duration = Duration(milliseconds:800); // set the duration that you want call search() after that.
-    if (searchOnStoppedTyping != null) {
-      searchOnStoppedTyping.cancel();
-      refresh();
-    }
-
+    const duration = Duration(milliseconds: 800);
+    searchOnStoppedTyping?.cancel();
     searchOnStoppedTyping = Timer(duration, () {
       searchTerm = text;
       refresh();
-      // getProducts(idCategory, text)
       print('TEXTO COMPLETO $text');
     });
   }
@@ -107,7 +102,7 @@ class TransfersHistoryController with ChangeNotifier {
 
     print('Cargando página: $currentPage');
     try {
-      List<Transfer> newTransfers = await _transfersProvider.getTransfersByUser(user.id, page: currentPage);
+      List<Transfer> newTransfers = await _transfersProvider.getTransfersByUser(user.id ?? '', page: currentPage);
 
       // Si no se recibieron datos, asumimos que no hay más datos para cargar
       if (newTransfers.isEmpty) {
@@ -129,32 +124,6 @@ class TransfersHistoryController with ChangeNotifier {
 
 
 
-  /*
-  Future init(BuildContext context, Function refresh) async {
-    this.context = context;
-    this.refresh = refresh;
-    user = User.fromJson(await _sharedPref.read('user'));
-    _transfersProvider.init(context, user);
-    _usersProvider.init(context);
-    await loadTransfers(); // Cargar la primera página de datos
-    refresh();
-    //resetData();
-    //await loadTransfers();
-    //refresh();
-  }
-
-
-/*
-  void resetData() {
-    transfers = [];
-    currentPage = 1;
-    hasMoreData = true;
-    notifyListeners();
-  }
-
-
- */
-
   void updateTransfer(Transfer updatedTransfer) {
     int index = transfers.indexWhere((transfer) => transfer.id == updatedTransfer.id);
     if (index != -1) {
@@ -162,16 +131,13 @@ class TransfersHistoryController with ChangeNotifier {
       notifyListeners();
     }
   }
-   */
-
-
 
   Future<List<Transfer>> getTransfers(String searchTerm) async {
     if (searchTerm.isEmpty) {
-      return await _transfersProvider.getTransfersByUser(user.id);
+      return await _transfersProvider.getTransfersByUser(user.id ?? '');
     }
     else {
-      return await _transfersProvider.getTransfersByUserAndName(user.id, searchTerm);
+      return await _transfersProvider.getTransfersByUserAndName(user.id ?? '', searchTerm);
     }
   }
 
@@ -196,15 +162,15 @@ class TransfersHistoryController with ChangeNotifier {
   }
 
   void openDrawer() {
-    key.currentState.openDrawer();
+    key.currentState?.openDrawer();
   }
 
   void goToRoles() {
     Navigator.pushNamedAndRemoveUntil(context, 'roles', (route) => false);
   }
 
-  Color getColorForStatus(String status) {
-    switch (status) {
+  Color getColorForStatus(String? status) {
+    switch (status ?? '') {
       case 'Por recibir':
         return Colors.grey;
       case 'Recibido':

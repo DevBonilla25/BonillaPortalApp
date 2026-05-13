@@ -13,22 +13,22 @@ import 'package:image_picker/image_picker.dart';
 
 class UserAccountController {
 
-  BuildContext context;
-  TextEditingController nameController = new TextEditingController();
-  TextEditingController lastnameController = new TextEditingController();
-  TextEditingController phoneController = new TextEditingController();
+  late BuildContext context;
+  TextEditingController nameController = TextEditingController();
+  TextEditingController lastnameController = TextEditingController();
+  TextEditingController phoneController = TextEditingController();
 
-  UsersProvider usersProvider = new UsersProvider();
+  UsersProvider usersProvider = UsersProvider();
 
-  PickedFile pickedFile;
-  File imageFile;
-  Function refresh;
+  XFile? pickedFile;
+  File? imageFile;
+  late Function refresh;
 
   //ProgressDialog _progressDialog;
 
   bool isEnable = true;
-  User user;
-  SharedPref _sharedPref = new SharedPref();
+  late User user;
+  final SharedPref _sharedPref = SharedPref();
 
   Future init(BuildContext context, Function refresh) async {
     this.context = context;
@@ -40,9 +40,9 @@ class UserAccountController {
     //print('TOKEN ENVIADO: ${user.sessionToken}');
     //usersProvider.init(context, sessionUser: user);
 
-    nameController.text = user.nombres;
-    lastnameController.text = user.apellidos;
-    phoneController.text = user.telefono;
+    nameController.text = user.nombres ?? '';
+    lastnameController.text = user.apellidos ?? '';
+    phoneController.text = user.telefono ?? '';
     refresh();
   }
 
@@ -74,10 +74,10 @@ class UserAccountController {
 
       // ResponseApi responseApi = await usersProvider.create(user);
       ResponseApi responseApi = ResponseApi.fromJson(json.decode(res));
-      Fluttertoast.showToast(msg: responseApi.detail);
+      Fluttertoast.showToast(msg: responseApi.detail ?? '');
 
       if (responseApi.status == 201) {
-        user = await usersProvider.getUserById(myUser.id); // OBTENIENDO EL USUARIO DE LA DB
+        user = await usersProvider.getUserById(myUser.id ?? '');
         print('Usuario obtenido: ${user.toJson()}');
         _sharedPref.save('user', user.toJson());
         Navigator.pushNamedAndRemoveUntil(context, 'client/products/list', (route) => false);
@@ -89,9 +89,10 @@ class UserAccountController {
   }
 
   Future selectImage(ImageSource imageSource) async {
-    //pickedFile = await ImagePicker().getImage(source: imageSource);
-    if (pickedFile != null) {
-      imageFile = File(pickedFile.path);
+    final file = await ImagePicker().pickImage(source: imageSource);
+    pickedFile = file;
+    if (file != null) {
+      imageFile = File(file.path);
     }
     Navigator.pop(context);
     refresh();

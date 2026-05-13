@@ -14,7 +14,9 @@ import '../../../utils/myBottomNavigationBar.dart';
 import 'client_subcategories_controller.dart';
 
 class ClientSubcategoriesListPage extends StatefulWidget {
-  const ClientSubcategoriesListPage({Key key, Pallet product }) : super(key: key);
+  const ClientSubcategoriesListPage({Key? key, this.product }) : super(key: key);
+
+  final Pallet? product;
 
   @override
   _ClientSubcategoriesListPageState createState() => _ClientSubcategoriesListPageState();
@@ -29,9 +31,9 @@ class _ClientSubcategoriesListPageState extends State<ClientSubcategoriesListPag
   final SubCategoriesProvider _subCategoriesProvider = SubCategoriesProvider();
   List<Category> categories = [];
   List<SubCategory> subcategories = [];
-  String idCategory;//ALMACENAR EL ID DE LA CATEGORIA SELECCIONADA
-  String idSubCategory;
-  String option;
+  String idCategory = '';
+  String idSubCategory = '';
+  String option = '';
   //String categoryName;
 
   final List<Color> colores = [
@@ -56,13 +58,14 @@ class _ClientSubcategoriesListPageState extends State<ClientSubcategoriesListPag
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    String option = ModalRoute.of(context).settings.arguments;
-    //String categoryName = ModalRoute.of(context).settings.arguments;
+    final route = ModalRoute.of(context);
+    final args = route?.settings.arguments;
+    final optionStr = args is String ? args : (args?.toString() ?? '');
     setState(() {
-      _con.idCategory = option;
+      _con.idCategory = optionStr;
       //_con.categoryName = categoryName;
-      print('Categoria seleccionada $option');
-      _con.getSubCategoriesById(option);
+      print('Categoria seleccionada $optionStr');
+      _con.getSubCategoriesById(optionStr);
     });
   }
 
@@ -249,15 +252,15 @@ class _ClientSubcategoriesListPageState extends State<ClientSubcategoriesListPag
             filled: false,
             fillColor: Colors.white,
             //fillColor: Color(0xfff6f8fe),
-            prefixIcon: Icon(Icons.search_sharp,size: 25, color: Colors.grey[400] ,),
+            prefixIcon: Icon(Icons.search_sharp,size: 25, color: Colors.grey.shade400 ,),
             hintText: 'Buscar productos y palabras claves',
-            hintStyle: TextStyle(fontSize: 13, color: Colors.grey[400] ),
+            hintStyle: TextStyle(fontSize: 13, color: Colors.grey.shade400 ),
             enabledBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(5),
-                borderSide: BorderSide(color: Colors.grey[400])),
+                borderSide: BorderSide(color: Colors.grey.shade400)),
             focusedBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(5),
-                borderSide: BorderSide(color:Colors.grey[400])),
+                borderSide: BorderSide(color:Colors.grey.shade400)),
             //borderSide: BorderSide(color: Colors.grey[300])),
             contentPadding:  EdgeInsets.all(1)),
       ),
@@ -281,7 +284,7 @@ class _ClientSubcategoriesListPageState extends State<ClientSubcategoriesListPag
               itemBuilder: (context, index) {
                 final subcategory = subcategories[index];
                 return ListTile(
-                  title: Text(subcategory.name),
+                  title: Text(subcategory.name ?? ''),
                 );
               },
             ),
@@ -317,9 +320,9 @@ class _ClientSubcategoriesListPageState extends State<ClientSubcategoriesListPag
                       child: FadeInImage(
                         height: 175,
                         width: double.maxFinite,
-                        image: product.image1 != null
-                            ? NetworkImage(product.image1)
-                            : const AssetImage('assets/img/pizza1.png' ),
+                        image: (product.image1 != null && product.image1!.isNotEmpty)
+                            ? NetworkImage(product.image1!)
+                            : const AssetImage('assets/img/pizza1.png') as ImageProvider,
                         fit: BoxFit.cover,
                         // el fit cover me ayuda a que se posiscione en todo el container es mejor este
                         fadeInDuration: const Duration(milliseconds: 50),

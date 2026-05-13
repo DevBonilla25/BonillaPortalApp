@@ -10,7 +10,7 @@ import 'client_favorites_controller.dart';
 
 
 class ClientFavoritesPage extends StatefulWidget {
-  const ClientFavoritesPage({Key key}) : super(key: key);
+  const ClientFavoritesPage({Key? key}) : super(key: key);
 
   @override
   State<ClientFavoritesPage> createState() => _ClientFavoritesPageState();
@@ -106,9 +106,9 @@ class _ClientFavoritesPageState extends State<ClientFavoritesPage> {
       ),
       child: FadeInImage(
 
-        image: pallet.image1 != null
-            ? NetworkImage(pallet.image1)
-            : const AssetImage('assets/img/pizza1.png'),
+        image: (pallet.image1 != null && pallet.image1!.isNotEmpty)
+            ? NetworkImage(pallet.image1!)
+            : const AssetImage('assets/img/pizza1.png') as ImageProvider,
         fit: BoxFit.contain,
         fadeInDuration: const Duration(milliseconds: 50),
         placeholder: const AssetImage('assets/img/no-image.png'),

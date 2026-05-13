@@ -12,12 +12,12 @@ import 'package:path/path.dart';
 
 class AddressProvider {
 
-  final String _url = Environment.API_BONILLA_PORTAL;
+  final String _url = Environment.apiBonillaPortal;
   final String _api = '/api/address';
-  BuildContext context;
-  User sessionUser;
+  BuildContext? context;
+  User? sessionUser;
 
-  Future init(BuildContext context, User sessionUser) {
+  Future<void> init(BuildContext? context, User? sessionUser) async {
     this.context = context;
     this.sessionUser = sessionUser;
   }

@@ -8,27 +8,27 @@ Transfer transferFromJson(String str) => Transfer.fromJson(json.decode(str));
 String transferToJson(Transfer data) => json.encode(data.toJson());
 
 class Transfer {
-  String id;
-  String codigoInterno;
-  DateTime fechaEnvio;
-  DateTime fechaRecibo;
-  DateTime fechaRechazo;
-  DateTime fechaAnulado;
-  String idUserEnvia;
-  String nombreUserEnvia;
-  String idUserRecibe;
-  String nombreUserRecibe;
-  String estado;
-  String descEstado;
-  String foto;
-  String fotoFile;
-  String observaciones;
-  List<Pallet> palets = [];
-  String uqChecked;
-  String jsonPalets;
-  String userList;
-  List<int> imageArray;  // Campo para la imagen en bytes
-  List<Transfer> toList = [];
+  String? id;
+  String? codigoInterno;
+  DateTime? fechaEnvio;
+  DateTime? fechaRecibo;
+  DateTime? fechaRechazo;
+  DateTime? fechaAnulado;
+  String? idUserEnvia;
+  String? nombreUserEnvia;
+  String? idUserRecibe;
+  String? nombreUserRecibe;
+  String? estado;
+  String? descEstado;
+  String? foto;
+  String? fotoFile;
+  String? observaciones;
+  List<Pallet>? palets = [];
+  String? uqChecked;
+  String? jsonPalets;
+  String? userList;
+  List<int>? imageArray;  // Campo para la imagen en bytes
+  List<Transfer>? toList = [];
 
   Transfer({
     this.id,
@@ -89,7 +89,6 @@ class Transfer {
     for (var item in jsonList) {
       Transfer transfer = Transfer.fromJson(item);
       print('hola direccion ${transfer.palets}');
-      toList.add(transfer);
     }
   }
 

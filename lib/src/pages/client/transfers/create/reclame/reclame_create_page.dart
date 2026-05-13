@@ -13,7 +13,7 @@ import '../../../../../widgets/loading_text_widget.dart';
 
 
 class ReclameCreatePage extends StatefulWidget {
-  const ReclameCreatePage({Key key}) : super(key: key);
+  const ReclameCreatePage({Key? key}) : super(key: key);
 
   @override
   State<ReclameCreatePage> createState() => _ReclameCreateState();
@@ -24,7 +24,7 @@ class _ReclameCreateState extends State<ReclameCreatePage> {
 
   String searchQuery = '';
   bool isSearchExpanded = false; // Controla si el buscador está expandido
-  FocusNode _focusNode; // FocusNode para controlar el enfoque del TextField
+  late FocusNode _focusNode;
 
   @override
   void initState() {
@@ -180,7 +180,7 @@ class _ReclameCreateState extends State<ReclameCreatePage> {
         ),
         child: isLoading && filteredPalets.isEmpty
             ? Center(child: LoadingTextWidget(text: "Cargando palets...", fontSize: 18))
-            : errorMessage != null
+            : errorMessage.isNotEmpty
             ? Center(child: NoDataWidget(text: errorMessage))
             : filteredPalets.isEmpty
             ? Center(
@@ -199,7 +199,7 @@ class _ReclameCreateState extends State<ReclameCreatePage> {
                 style: TextStyle(color: MyColors.secondyColor),
               ),
               onTap: () {
-                controller.selectPalet(pallet.id, pallet.descripcion, refresh);
+                controller.selectPalet(pallet.id ?? '', pallet.descripcion ?? '', refresh);
               },
             );
           },
@@ -241,7 +241,7 @@ class _ReclameCreateState extends State<ReclameCreatePage> {
                     IconButton(
                       icon: Icon(Icons.delete, color: Colors.red),
                       onPressed: () {
-                        controller.removeSelectedPalet(pallet.id); // Eliminar de la lista
+                        controller.removeSelectedPalet(pallet.id ?? '');
                       },
                     ),
                   ],
@@ -307,7 +307,7 @@ class _ReclameCreateState extends State<ReclameCreatePage> {
     );
   }
 
-  Widget _alertConfirm( String title, String content, Function onPress, String textButton) {
+  void _alertConfirm( String title, String content, Function onPress, String textButton) {
     showDialog(
       context: context,
       builder: (BuildContext context) {

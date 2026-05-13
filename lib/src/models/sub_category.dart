@@ -9,12 +9,12 @@ SubCategory subCategoryFromJson(String str) => SubCategory.fromJson(json.decode(
 String subCategoryToJson(SubCategory data) => json.encode(data.toJson());
 
 class SubCategory {
-  String id;
-  String name;
-  String description;
-  int idCategory;
-  int quantity;
-  List<SubCategory> toList = [];
+  String? id;
+  String? name;
+  String? description;
+  int? idCategory;
+  int? quantity;
+  List<SubCategory>? toList = [];
 
 
   SubCategory({
@@ -37,7 +37,6 @@ class SubCategory {
     if (jsonList == null) return;
     for (var item in jsonList) {
       SubCategory subCategory = SubCategory.fromJson(item);
-      toList.add(subCategory);
     }
   }
 

@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 import 'my_colors.dart';
 
 class MyAppBar extends StatefulWidget {
-  const MyAppBar({Key key} ) : super(key: key);
+  const MyAppBar({Key? key} ) : super(key: key);
 
   @override
   State<MyAppBar> createState() => _MyAppBarState();
@@ -38,15 +38,15 @@ class _MyAppBarState extends State<MyAppBar> {
             filled: false,
             fillColor: Colors.white,
             //fillColor: Color(0xfff6f8fe),
-            prefixIcon: Icon(Icons.search_sharp,size: 25, color: Colors.grey[400] ,),
+            prefixIcon: Icon(Icons.search_sharp,size: 25, color: Colors.grey.shade400 ,),
             hintText: 'Buscar productos y palabras claves',
-            hintStyle: TextStyle(fontSize: 13, color: Colors.grey[400] ),
+            hintStyle: TextStyle(fontSize: 13, color: Colors.grey.shade400 ),
             enabledBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(5),
-                borderSide: BorderSide(color: Colors.grey[400])),
+                borderSide: BorderSide(color: Colors.grey.shade400)),
             focusedBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(5),
-                borderSide: BorderSide(color:Colors.grey[400])),
+                borderSide: BorderSide(color:Colors.grey.shade400)),
             //borderSide: BorderSide(color: Colors.grey[300])),
             contentPadding:  EdgeInsets.all(1)),
       ),
