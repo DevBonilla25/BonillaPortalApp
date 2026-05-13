@@ -4,12 +4,13 @@ import 'package:bonilla_portal/src/widgets/loading_text_widget.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:bonilla_portal/src/utils/my_colors.dart';
-import 'package:intl/intl.dart';import 'package:bonilla_portal/src/models/transfer.dart';
+import 'package:intl/intl.dart';
+import 'package:bonilla_portal/src/models/transfer.dart';
 import 'package:provider/provider.dart';
 
 
 class UserTransfersHistoryPage extends StatefulWidget {
-  const UserTransfersHistoryPage({Key key}) : super(key: key);
+  const UserTransfersHistoryPage({Key? key}) : super(key: key);
 
   @override
   _UserTransfersHistoryPageState createState() => _UserTransfersHistoryPageState();
@@ -94,7 +95,7 @@ class _UserTransfersHistoryPageState extends State<UserTransfersHistoryPage> {
     /*
     //Estas lineas comentadas sirven para obtener y mostrar la imagen que se sube al servidor de ASP.NET DE MANERA LOCAL
     // Construir la URL de la imagen
-    String baseUrl = Environment.API_BONILLA_PORTAL; // Asegúrate de que esto esté correctamente definido
+    String baseUrl = Environment.apiBonillaPortal; // Asegúrate de que esto esté correctamente definido
     String folder = '/thumbnails/';
     String fotoUrl;
     if (transfer.foto != null  && transfer.foto.isNotEmpty) {
@@ -106,11 +107,11 @@ class _UserTransfersHistoryPageState extends State<UserTransfersHistoryPage> {
       children: [
         Container(
           width: MediaQuery.of(context).size.width * 1,
-          margin: EdgeInsets.symmetric(vertical: 15, horizontal: 10),
+          margin: const EdgeInsets.symmetric(vertical: 15, horizontal: 10),
           decoration: BoxDecoration(
             color: Colors.white,
             borderRadius: BorderRadius.circular(10),
-            boxShadow: [BoxShadow(
+            boxShadow: const [BoxShadow(
               color: Colors.black12,
               blurRadius: 20,
               offset: Offset(0, 10),
@@ -142,9 +143,9 @@ class _UserTransfersHistoryPageState extends State<UserTransfersHistoryPage> {
                       child: ClipRRect(
                         borderRadius: BorderRadius.circular(5),
                         child: FadeInImage(
-                          image: transfer.foto != null  && transfer.foto.isNotEmpty
-                              ? NetworkImage(transfer.foto)
-                              : AssetImage('assets/img/no-image.png'),
+                          image: (transfer.foto != null && transfer.foto!.isNotEmpty)
+                              ? NetworkImage(transfer.foto!)
+                              : AssetImage('assets/img/no-image.png') as ImageProvider,
                           fit: BoxFit.contain,
                           fadeInDuration: Duration(milliseconds: 50),
                           //PLACEHOLDER se muestra mientras se carga la imagen final (la que decide el condicional) y luego desaparece.
@@ -176,7 +177,7 @@ class _UserTransfersHistoryPageState extends State<UserTransfersHistoryPage> {
                       child: Column( mainAxisAlignment: MainAxisAlignment.start,
                         crossAxisAlignment: CrossAxisAlignment.end,
                         children: [
-                          _buildTextInfTransf('ID: ', transfer.codigoInterno),
+                          _buildTextInfTransf('ID: ', transfer.codigoInterno ?? ''),
                           Row( children: [
                             _buildTextInfTransf('Estado:     ', ''),
                             // En lugar de usar _con, obtén el controlador del Provider.
@@ -187,10 +188,10 @@ class _UserTransfersHistoryPageState extends State<UserTransfersHistoryPage> {
                                     padding: EdgeInsets.all(6),
                                     decoration: BoxDecoration(
                                       borderRadius: BorderRadius.circular(5),
-                                      color: controller.getColorForStatus(transfer.descEstado), // Aquí se usa el controlador
+                                      color: controller.getColorForStatus(transfer.descEstado ?? ''),
                                     ),
                                     child: Text(
-                                      transfer.descEstado,
+                                      transfer.descEstado ?? '',
                                       style: const TextStyle(
                                         color: Colors.white,
                                         fontSize: 12,
@@ -211,7 +212,7 @@ class _UserTransfersHistoryPageState extends State<UserTransfersHistoryPage> {
                   //color: Colors.green,
                   child: Column( crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      _buildTextInfTransf('Envia Usuario: ', transfer.nombreUserEnvia),
+                      _buildTextInfTransf('Envia Usuario: ', transfer.nombreUserEnvia ?? ''),
                       _buildDateText('Fecha Envío: ', transfer.fechaEnvio),
                       _buildTextInfTransf('Recibe Usuario: ', transfer.nombreUserRecibe),
                       _buildDateText('Fecha Recibido: ', transfer.fechaRecibo),
@@ -246,7 +247,7 @@ class _UserTransfersHistoryPageState extends State<UserTransfersHistoryPage> {
 
 
 
-  Widget _buildTextInfTransf(String title, String description) {
+  Widget _buildTextInfTransf(String title, String? description) {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 8),
       child: RichText(
@@ -261,7 +262,7 @@ class _UserTransfersHistoryPageState extends State<UserTransfersHistoryPage> {
               ),
             ),
             TextSpan(
-              text: description,
+              text: description ?? '',
               style: TextStyle(
               fontWeight: FontWeight.w500,
               fontSize: 14,
@@ -275,7 +276,10 @@ class _UserTransfersHistoryPageState extends State<UserTransfersHistoryPage> {
     );
   }
 
-  Widget _buildDateText(String title, DateTime date) {
+  Widget _buildDateText(String title, DateTime? date) {
+    if (date == null) {
+      return Container();
+    }
     String formattedDate = _formatDate(date);
     if (formattedDate == "N/A") {
       return Container();

@@ -1,11 +1,7 @@
-import 'package:badges/badges.dart';
 import 'package:flutter/material.dart';
-import '../pages/client/pallets/list/pallets_list_controller.dart';
-import '../utils/my_colors.dart';
 
-class HomeAppBar extends StatelessWidget{
-  final PalletsListController _con = PalletsListController();
-
+class HomeAppBar extends StatelessWidget {
+  const HomeAppBar({super.key});
 
   @override
   Widget build(BuildContext context) {

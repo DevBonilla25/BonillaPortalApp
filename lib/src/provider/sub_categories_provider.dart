@@ -10,12 +10,12 @@ import 'package:http/http.dart' as http;
 
 class SubCategoriesProvider {
 
-  final String _url = Environment.API_BONILLA_PORTAL;
+  final String _url = Environment.apiBonillaPortal;
   final String _api = '/api/sub_categories';
-  BuildContext context;
-  User sessionUser;
+  BuildContext? context;
+  User? sessionUser;
 
-  Future init(BuildContext context, User sessionUser) {
+  Future<void> init(BuildContext? context, User? sessionUser) async {
     this.context = context;
     this.sessionUser = sessionUser;
   }
@@ -36,7 +36,7 @@ class SubCategoriesProvider {
        */
       final data = json.decode(response.body);
       SubCategory subCategory = SubCategory.fromJsonList(data);
-      return subCategory.toList;
+      return subCategory.toList ?? <SubCategory>[];
     }
     catch (e) {
       print('Error: $e');
@@ -62,7 +62,7 @@ class SubCategoriesProvider {
        */
       final data = json.decode(response.body); // SUBCATEGORIAS
       SubCategory subCategory = SubCategory.fromJsonList(data);
-      return subCategory.toList;
+      return subCategory.toList ?? <SubCategory>[];
     }
     catch (e) {
       print('Error: $e');
@@ -93,7 +93,7 @@ class SubCategoriesProvider {
     }
     catch(e) {
       print('Error: $e');
-      return null;
+      return ResponseApi(title: 'Error', detail: e.toString(), status: 500);
     }
   }
 

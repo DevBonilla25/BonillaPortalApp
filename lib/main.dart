@@ -54,7 +54,7 @@ void main() async {
 class MyApp extends StatefulWidget {
   final PushNotificationsProvider pushNotificationsProvider;
 
-  const MyApp({Key key, @required this.pushNotificationsProvider}) : super(key: key);
+  const MyApp({Key? key, required this.pushNotificationsProvider}) : super(key: key);
 
   @override
   State<MyApp> createState() => _MyAppState();
@@ -93,33 +93,45 @@ class _MyAppState extends State<MyApp> {
         // Agrega más providers si los necesitas
       ],
       child: MaterialApp(
-        title: "Grupo Bonilla",
+        title: 'Grupo Bonilla',
         debugShowCheckedModeBanner: false,
         initialRoute: 'splashscreen',
         routes: {
-          'splashscreen': (BuildContext context) => SplashScreen(),
-          'login': (BuildContext context) => LoginPage(),
-          'client/home': (BuildContext context) => ClientHomePage(),
-          'user/account': (BuildContext context) => UserAccountPage(),
-          'register': (BuildContext context) => RegisterPage(),
+          'splashscreen': (BuildContext context) => const SplashScreen(),
+          'login': (BuildContext context) => const LoginPage(),
+          'client/home': (BuildContext context) => const ClientHomePage(),
+          'user/account': (BuildContext context) => const UserAccountPage(),
+          'register': (BuildContext context) => const RegisterPage(),
 
-          'pallets/list': (BuildContext context) => PalletsListPage(),
-          'client/categories/list': (BuildContext context) => CategoryPage(),
-          'client/subcategories/list': (BuildContext context) => ClientSubcategoriesListPage(),
-          'client/subsubcategories/list': (BuildContext context) => ClientSubSubcategoriesListPage(),
-          'user/pallets/list': (BuildContext context) => PalletsListPage(),
-          'user/pallets/detail': (BuildContext context) => UserPalletsDetailPage(pallet: null),
-          'transfers/create': (BuildContext context) => TransfersCreatePage(),
-          'reclame/create': (BuildContext context) => ReclameCreatePage(),
+          'pallets/list': (BuildContext context) => const PalletsListPage(),
+          'client/categories/list': (BuildContext context) => const CategoryPage(),
+          'client/subcategories/list': (BuildContext context) => const ClientSubcategoriesListPage(),
+          'client/subsubcategories/list': (BuildContext context) => const ClientSubSubcategoriesListPage(),
+          'user/pallets/list': (BuildContext context) => const PalletsListPage(),
+          'user/pallets/detail': (BuildContext context) => const UserPalletsDetailPage(pallet: null),
+          'transfers/create': (BuildContext context) => const TransfersCreatePage(),
+          'reclame/create': (BuildContext context) => const ReclameCreatePage(),
 
-          'transfers/list': (BuildContext context) => UserTransfersHistoryPage(),
-          'pallet/transfer/history': (BuildContext context) => PalletTransfersHistoryPage(),
-          'client/favorites': (BuildContext context) => ClientFavoritesPage(),
-          'client/contact': (BuildContext context) => ClientContactPage(),
+          'transfers/list': (BuildContext context) => const UserTransfersHistoryPage(),
+          'pallet/transfer/history': (BuildContext context) => const PalletTransfersHistoryPage(pallet: null),
+          'client/favorites': (BuildContext context) => const ClientFavoritesPage(),
+          'client/contact': (BuildContext context) => const ClientContactPage(),
         },
         theme: ThemeData(
           colorScheme: const ColorScheme.light().copyWith(primary: MyColors.secondyColor),
-          appBarTheme: const AppBarTheme(elevation: 0),
+          appBarTheme: AppBarTheme(
+            elevation: 0,
+            backgroundColor: MyColors.secondyColor,
+            foregroundColor: Colors.white,
+            surfaceTintColor: Colors.transparent,
+            iconTheme: const IconThemeData(color: Colors.white),
+            actionsIconTheme: const IconThemeData(color: Colors.white),
+            titleTextStyle: const TextStyle(
+              color: Colors.white,
+              fontSize: 20,
+              fontWeight: FontWeight.w500,
+            ),
+          ),
         ),
       ),
     );

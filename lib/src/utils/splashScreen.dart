@@ -9,7 +9,7 @@ import 'myBottomNavigationBar.dart';
 
 
 class SplashScreen extends StatefulWidget {
-  const SplashScreen({Key key}) : super(key: key);
+  const SplashScreen({Key? key}) : super(key: key);
 
   @override
   _SplashScreenState createState() => _SplashScreenState();
@@ -17,7 +17,7 @@ class SplashScreen extends StatefulWidget {
 
 class _SplashScreenState extends State<SplashScreen> {
   final SharedPref _sharedPref = SharedPref();
-  VideoPlayerController _controller;
+  late VideoPlayerController _controller;
   bool _videoEnded = false; // Variable para controlar si el video ha terminado
 
   @override

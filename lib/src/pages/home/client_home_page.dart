@@ -11,12 +11,11 @@ import 'package:bonilla_portal/src/utils/my_colors.dart';
 import 'package:bonilla_portal/src/utils/utils.dart';
 import 'package:bonilla_portal/src/widgets/no_data_widget.dart';
 
-import '../../utils/myBottomNavigationBar.dart';
 import 'client_home_controller.dart';
 
 
 class ClientHomePage extends StatefulWidget {
-  const ClientHomePage({ Key key}) : super(key: key);
+  const ClientHomePage({ Key? key}) : super(key: key);
 
   @override
   _HomePageState createState() => _HomePageState();
@@ -38,8 +37,8 @@ class _HomePageState extends State<ClientHomePage> {
   ];
   int _current = 0;
 
-  Pallet get palletRandom => null;
-  Pallet get pallet => null;
+  Pallet? get palletRandom => null;
+  Pallet? get pallet => null;
 
 
   List<T> map<T>(List list, Function handler) {
@@ -182,7 +181,6 @@ class _HomePageState extends State<ClientHomePage> {
                   ),
                   Container(
                     height: 60,
-                    margin: const EdgeInsets.only(top: 10),
                     child: Image.asset('assets/img/avatar.png'),
                     /*
                     FadeInImage(
@@ -235,7 +233,7 @@ class _HomePageState extends State<ClientHomePage> {
             trailing: Icon(Icons.shopping_cart_outlined),
           ), */
           _con.user != null
-              ? _con.user.rolesList.length > 1
+              ? (_con.user!.rolesList).length > 1
               ? ListTile(
             onTap: _con.goToRoles,
             title: const Text('Seleccionar rol'),
@@ -334,12 +332,13 @@ class _HomePageState extends State<ClientHomePage> {
         },
         //_con.goToAddress,
         style: ElevatedButton.styleFrom(
-          primary: MyColors.secondyColor,
+          //  backgroundColor: MyColors.primarycolor,
           //padding: const EdgeInsets.symmetric(vertical: 5),
           shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(18.0),
               side: BorderSide(color: MyColors.secondyColor)
-          ), backgroundColor: Colors.white,
+          ), 
+          backgroundColor: Colors.white,
         ),
         child: Stack(
           children: [
@@ -417,7 +416,7 @@ class _HomePageState extends State<ClientHomePage> {
                                         width: double.infinity,
                                         height: 150*fem,
                                         image: _con.product[index].image1 != null
-                                            ? NetworkImage(_con.product[index].image1)
+                                            ? NetworkImage(_con.product[index].image1!)
                                             : const AssetImage('assets/img/pizza1.png' ),
                                         fit: BoxFit.cover,
                                         // el fit cover me ayuda a que se posiscione en todo el container es mejor este
@@ -602,7 +601,7 @@ class _HomePageState extends State<ClientHomePage> {
     return Container(
       margin: EdgeInsets.symmetric(horizontal: 10),
       child: Icon(
-        Icons.whatsapp, color: MyColors.secondyColor, size: 30,
+        Icons.message_sharp, color: MyColors.secondyColor, size: 30,
       ),
     );
   }
@@ -694,7 +693,7 @@ class _HomePageState extends State<ClientHomePage> {
                           width: 86*fem,
                           height: 86*fem,
                           image: _con.productRandom[index].image1 != null
-                              ? NetworkImage(_con.product[index].image1)
+                              ? NetworkImage(_con.productRandom[index].image1!)
                               : const AssetImage('assets/img/pizza1.png' ),
                           fit: BoxFit.cover,
                           // el fit cover me ayuda a que se posiscione en todo el container es mejor este
@@ -1340,7 +1339,7 @@ class _HomePageState extends State<ClientHomePage> {
         ),
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 100, vertical: 10),
-          decoration: BoxDecoration(border: Border.all(color: Colors.grey[400])),
+          decoration: BoxDecoration(border: Border.all(color: Colors.grey.shade400)),
           child: Text('',),
           //child: Text('${pallet?.quantity ?? 1}',),
         ),
@@ -1562,7 +1561,7 @@ class _HomePageState extends State<ClientHomePage> {
                   Category category,
                   ) {
                 return FutureBuilder(
-                  future: _con.getProducts(category.id, _con.productName),
+                  future: _con.getProducts(category.id ?? '', _con.productName),
                   builder: (context, AsyncSnapshot<List<Product>> snapshot) {
                     if (snapshot.hasData) {
                       if (snapshot.data.isNotEmpty) {
@@ -2469,7 +2468,7 @@ class _HomePageState extends State<ClientHomePage> {
   }
 
 
-  Widget _alertLlogout() {
+  void _alertLlogout() {
     showDialog(
       context: context,
       builder: (BuildContext context) {
@@ -2508,7 +2507,7 @@ class _HomePageState extends State<ClientHomePage> {
 
   Widget _tabControllerServices() {
     return DefaultTabController(
-      length: _con.categories?.length,
+      length: _con.categories.length,
       child: Container(
         //margin: EdgeInsets.symmetric(vertical: 40),
         width: double.maxFinite,
@@ -2523,10 +2522,10 @@ class _HomePageState extends State<ClientHomePage> {
                   Category category,
                   ) {
                 return FutureBuilder(
-                  future: _con.getProducts(category.id, _con.productName),
+                  future: _con.getProducts(category.id ?? '', _con.productName),
                   builder: (context, AsyncSnapshot<List<Pallet>> snapshot) {
                     if (snapshot.hasData) {
-                      if (snapshot.data.isNotEmpty) {
+                      if (snapshot.data != null && snapshot.data!.isNotEmpty) {
                         return GridView.builder(
                             padding:
                             const EdgeInsets.symmetric(horizontal: 15, vertical: 20),
@@ -2539,7 +2538,7 @@ class _HomePageState extends State<ClientHomePage> {
                             //scrollDirection: Axis.vertical,
                             scrollDirection: Axis.horizontal,
                             itemBuilder: (_, index) {
-                              return _cardServices(snapshot.data[index]);
+                              return _cardServices(snapshot.data![index]);
                             });
                       } else {
                         return SizedBox(
@@ -2586,9 +2585,9 @@ class _HomePageState extends State<ClientHomePage> {
                       child: FadeInImage(
                         height: 175,
                         width: double.maxFinite,
-                        image: pallet.image1 != null
-                            ? NetworkImage(pallet.image1)
-                            : const AssetImage('assets/img/pizza1.png' ),
+                        image: (pallet.image1 != null && pallet.image1!.isNotEmpty)
+                            ? NetworkImage(pallet.image1!)
+                            : const AssetImage('assets/img/pizza1.png') as ImageProvider,
                         fit: BoxFit.cover,
                         // el fit cover me ayuda a que se posiscione en todo el container es mejor este
                         fadeInDuration: const Duration(milliseconds: 50),
@@ -2602,19 +2601,18 @@ class _HomePageState extends State<ClientHomePage> {
                         children: [
                           Container(
                             margin: const EdgeInsets.only(top: 6, bottom: 3),
-                            child:Text(
+                            child: const Text(
                               '',
                               //pallet.name ?? '',
                               maxLines: 2,
                               overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
+                              style: TextStyle(
                                   fontSize: 15,
                                   fontWeight: FontWeight.bold,
                                   fontFamily: 'NimbusSans'),
                             ),
                           ),
-                          Container(
-                            child: Row(
+                          const Row(
                               mainAxisAlignment: MainAxisAlignment.start,
                               children: [
                                 const Icon(
@@ -2640,7 +2638,7 @@ class _HomePageState extends State<ClientHomePage> {
                                 // )
                               ],
                             ),
-                          ),
+                          
                         ],),
                     )
                   ],
@@ -2676,9 +2674,9 @@ class _HomePageState extends State<ClientHomePage> {
                       child: FadeInImage(
                         height: 80,
                         width: double.maxFinite,
-                        image: pallet.image1 != null
-                            ? NetworkImage(pallet.image1)
-                            : const AssetImage('assets/img/pizza1.png' ),
+                        image: (pallet.image1 != null && pallet.image1!.isNotEmpty)
+                            ? NetworkImage(pallet.image1!)
+                            : const AssetImage('assets/img/pizza1.png') as ImageProvider,
                         fit: BoxFit.cover,
                         // el fit cover me ayuda a que se posiscione en todo el container es mejor este
                         fadeInDuration: const Duration(milliseconds: 50),
@@ -2755,10 +2753,10 @@ class _HomePageState extends State<ClientHomePage> {
             hintStyle: TextStyle(fontSize: 13, color: Colors.grey[400] ),
             enabledBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(5),
-                borderSide: BorderSide(color: Colors.grey[400])),
+                borderSide: BorderSide(color: Colors.grey.shade400)),
             focusedBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(5),
-                borderSide: BorderSide(color:Colors.grey[400])),
+                borderSide: BorderSide(color:Colors.grey.shade400)),
             //borderSide: BorderSide(color: Colors.grey[300])),
             contentPadding:  EdgeInsets.all(15)),
       ),
@@ -2969,7 +2967,7 @@ class _HomePageState extends State<ClientHomePage> {
                 )
             ),
           );
-        }, itemCount: null,
+        }, itemCount: 3,  // Número de banners en el carousel
       ),
     );
   }

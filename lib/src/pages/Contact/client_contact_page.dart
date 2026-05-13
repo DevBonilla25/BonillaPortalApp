@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 class ClientContactPage extends StatefulWidget {
-  const ClientContactPage({Key key}) : super(key: key);
+  const ClientContactPage({Key? key}) : super(key: key);
 
   @override
   State<ClientContactPage> createState() => _ClientContactPageState();

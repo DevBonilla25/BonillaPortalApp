@@ -29,24 +29,24 @@ String userToJson(User data) => json.encode(data.toJson());
  */
 
 class User {
-  String id;
-  String nombres;
-  String apellidos;
-  String direccion;
-  String razonSocial;
-  String telefono;
-  String tipoDocumento;
-  String documento;
-  String email;
-  String userName;
-  String password;
-  bool activo;
-  String firebaseToken;
-  String rol;
-  String tiposDocumentosList;
+  String? id;
+  String? nombres;
+  String? apellidos;
+  String? direccion;
+  String? razonSocial;
+  String? telefono;
+  String? tipoDocumento;
+  String? documento;
+  String? email;
+  String? userName;
+  String? password;
+  bool? activo;
+  String? firebaseToken;
+  String? rol;
+  String? tiposDocumentosList;
   List<String> rolesList = [];
   List<User> toList = [];
-  String fullName;
+  String? fullName;
 
 
   User({
@@ -65,7 +65,7 @@ class User {
     this.firebaseToken,
     this.rol,
     this.tiposDocumentosList,
-    this.rolesList,
+    this.rolesList = const [],
     this.fullName,
   });
 
@@ -91,12 +91,12 @@ class User {
     );
 
 
-  User.fromJsonList(List<dynamic> jsonList) {
+  User.fromJsonList(List<dynamic>? jsonList) {
     if (jsonList == null) return;
-    jsonList.forEach((item) {
-      User user = User.fromJson(item);
+    for (final item in jsonList) {
+      final user = User.fromJson(item);
       toList.add(user);
-    });
+    }
   }
 
 

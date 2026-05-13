@@ -9,9 +9,9 @@ import 'package:http/http.dart' as http;
 import '../api/environment.dart';
 
 class PushNotificationsProvider {
-  AndroidNotificationChannel channel;
-  FlutterLocalNotificationsPlugin flutterLocalNotificationsPlugin;
-  final String _url = Environment.API_BONILLA_PORTAL;
+  AndroidNotificationChannel? channel;
+  FlutterLocalNotificationsPlugin? flutterLocalNotificationsPlugin;
+  final String _url = Environment.apiBonillaPortal;
   final String _api = '/api/ApiAccess';
 
   // Inicializar las notificaciones push con canales personalizados
@@ -58,8 +58,8 @@ class PushNotificationsProvider {
 
 
     // Crear el canal en Android
-    await flutterLocalNotificationsPlugin.resolvePlatformSpecificImplementation<
-        AndroidFlutterLocalNotificationsPlugin>()?.createNotificationChannel(channel);
+    await flutterLocalNotificationsPlugin?.resolvePlatformSpecificImplementation<
+        AndroidFlutterLocalNotificationsPlugin>()?.createNotificationChannel(channel!);
 
     // Configuración de presentación de notificaciones en primer plano para iOS
     await FirebaseMessaging.instance.setForegroundNotificationPresentationOptions(
@@ -73,7 +73,7 @@ class PushNotificationsProvider {
 
     FirebaseMessaging.instance
         .getInitialMessage()
-        .then((RemoteMessage message) {
+        .then((RemoteMessage? message) {
       if (message != null) {
       }
     });
@@ -82,17 +82,19 @@ class PushNotificationsProvider {
 
       print('NUEVA NOTIFICACION EN PRIMER PLANO');
 
-      RemoteNotification notification = message.notification;
-      AndroidNotification android = message.notification?.android;
+      RemoteNotification? notification = message.notification;
+      final AndroidNotification? android = message.notification?.android;
       if (notification != null && android != null) {
-        flutterLocalNotificationsPlugin.show(
+        final ch = channel;
+        if (ch == null) return;
+        flutterLocalNotificationsPlugin?.show(
             notification.hashCode,
             notification.title,
             notification.body,
             NotificationDetails(
               android: AndroidNotificationDetails(
-                channel.id,
-                channel.name,
+                ch.id,
+                ch.name,
                 //channel.description,
                 // TODO add a proper drawable resource to android, for now using
                 //      one that already exists in example app.
@@ -110,7 +112,8 @@ class PushNotificationsProvider {
   }
 
   void saveToken(String idUser) async {
-    String token = await FirebaseMessaging.instance.getToken();
+    final token = await FirebaseMessaging.instance.getToken();
+    if (token == null) return;
     UsersProvider usersProvider = UsersProvider();
     await usersProvider.updateNotificationToken(idUser, token);
   }

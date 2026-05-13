@@ -10,7 +10,7 @@ import '../../utils/my_colors.dart';
 import '../../utils/my_snackbar.dart';
 
 class RegisterController {
-  BuildContext context;
+  BuildContext? context;
   UsersProvider usersProvider = new UsersProvider();
 
   TextEditingController firstNameController = TextEditingController();
@@ -22,16 +22,20 @@ class RegisterController {
   TextEditingController passwordController = TextEditingController();
   TextEditingController confirmPassswordController = TextEditingController();
 
-  Future init(BuildContext context, void Function() refresh) {
+  Future<void> init(BuildContext? context, void Function() refresh) async {
     this.context = context;
-    usersProvider.init(context); // Asegúrate de que este método está configurado para recibir 'context'.
+    usersProvider.init(context);
   }
 
   void back() {
-    Navigator.pop(context);
+    final ctx = context;
+    if (ctx == null) return;
+    Navigator.pop(ctx);
   }
 
   Future<void> register() async {
+    final ctx = context;
+    if (ctx == null) return;
     String firstName = firstNameController.text.trim();
     String lastName = lastnameController.text.trim();
     String userName = userNameController.text.trim();
@@ -45,45 +49,45 @@ class RegisterController {
         userName.isEmpty ||
         password.isEmpty ||
         confirmPassword.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text("Debes ingresar todos los campos")));
+      ScaffoldMessenger.of(ctx).showSnackBar(SnackBar(content: Text("Debes ingresar todos los campos")));
       return;
     }
 
 
     if (password.length < 6) {
-      MySnackbar.show(context, 'La contraseña debe tener al menos 6 caracteres');
+      MySnackbar.show(ctx, 'La contraseña debe tener al menos 6 caracteres');
       return;
 
       //  la expresión regular r'[a-z]' verifica si la cadena password contiene al menos una letra minúscula.
       //  Si la validación falla, se muestra un mensaje indicando que la contraseña debe contener al menos una minúscula.
     } else if (!RegExp(r'[a-z]').hasMatch(password)) {
-      MySnackbar.show(context, 'La contraseña debe contener al menos una minúscula');
+      MySnackbar.show(ctx, 'La contraseña debe contener al menos una minúscula');
       return;
 
       // la expresión regular r'\d' verifica si la cadena password contiene al menos un dígito.
       // Si la validación falla, muestra un mensaje indicando que la contraseña debe contener al menos un dígito.
     }  else if (!RegExp(r'\d').hasMatch(password)) {
-      MySnackbar.show(context, 'La contraseña debe contener al menos un dígito');
+      MySnackbar.show(ctx, 'La contraseña debe contener al menos un dígito');
       return;
 
       //la expresión regular r'[^\w\s]' verifica si la cadena password contiene al menos un
       // carácter que no es alfanumérico ni un espacio en blanco. Si la validación falla,
       // muestra un mensaje indicando que la contraseña debe contener al menos un carácter no alfanumérico
     } else if (!RegExp(r'[^\w\s]').hasMatch(password)) {
-      MySnackbar.show(context, 'La contraseña debe contener al menos un carácter no alfanumérico');
+      MySnackbar.show(ctx, 'La contraseña debe contener al menos un carácter no alfanumérico');
       return;
 
       //  la expresión regular r'[A-Z]' verifica si la cadena password contiene al menos una letra mayúscula.
       //  Si la validación falla, se muestra un mensaje indicando que la contraseña debe contener al menos una mayúscula.
     } else if (!RegExp(r'[A-Z]').hasMatch(password)) {
-      MySnackbar.show(context, 'La contraseña debe contener al menos una mayúscula');
+      MySnackbar.show(ctx, 'La contraseña debe contener al menos una mayúscula');
       return;
     }
 
 
     if (password != confirmPassword) {
       // Mostrar un mensaje al usuario si las contraseñas no coinciden
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text("Las contraseñas no coinciden")));
+      ScaffoldMessenger.of(ctx).showSnackBar(SnackBar(content: Text("Las contraseñas no coinciden")));
       return;
     }
 
@@ -91,7 +95,7 @@ class RegisterController {
     showDialog(
       //barrierColor: Colors.black54,
       //barrierLabel: 'Estamos cargando tus datos',
-      context: context,
+      context: ctx,
       barrierDismissible: false,
       builder: (BuildContext context) {
         return Center(
@@ -107,19 +111,19 @@ class RegisterController {
     ResponseApi responseApi = await usersProvider.create(firstName, lastName, userName, email, password, confirmPassword);
 
     // Cerrar el indicador de carga después de recibir la respuesta
-    Navigator.pop(context);
+    Navigator.pop(ctx);
 
     if (responseApi.status == 201) {
-      Fluttertoast.showToast(msg: responseApi.detail);
+      Fluttertoast.showToast(msg: responseApi.detail ?? '');
       // Si la respuesta es exitosa, hacer algo (navegar a otra página, mostrar mensaje de éxito, etc.)
-      Navigator.pushNamed(context, 'login'); // Suponiendo que '/home' es la ruta a la que deseas navegar
+      Navigator.pushNamed(ctx, 'login'); // Suponiendo que '/home' es la ruta a la que deseas navegar
     } else {
       // Si la API retorna un error, mostrarlo en un Snackbar
       // Eisten dos respuestas en el servidor, 1 en message y otro en errors(que devuelve una lista de mensajes)
       //Fluttertoast.showToast(msg: responseApi.errors.toString());
 
-      Fluttertoast.showToast(msg: responseApi.detail);
-      Fluttertoast.showToast(msg: responseApi.detail);
+      Fluttertoast.showToast(msg: responseApi.detail ?? '');
+      Fluttertoast.showToast(msg: responseApi.detail ?? '');
       //ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(responseApi.message)));
     }
   }

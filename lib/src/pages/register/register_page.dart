@@ -7,7 +7,7 @@ import 'package:bonilla_portal/src/pages/register/register_controller.dart';
 import 'package:bonilla_portal/src/utils/my_colors.dart';
 
 class RegisterPage extends StatefulWidget {
-  const RegisterPage({Key key}) : super(key: key);
+  const RegisterPage({Key? key}) : super(key: key);
 
   @override
   _RegisterPageState createState() => _RegisterPageState();
@@ -348,7 +348,7 @@ class _RegisterPageState extends State<RegisterPage> {
         onPressed: _con.register,
         child: Text('REGISTRARSE'),
         style: ElevatedButton.styleFrom(
-            primary: MyColors.secondyColor,
+            backgroundColor: MyColors.primarycolor,
             shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(30)
             ),

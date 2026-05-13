@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -15,17 +16,16 @@ import '../utils/apiHelper.dart';
 
 class UsersProvider {
 
-  final String _url = Environment.API_BONILLA_PORTAL;
+  final String _url = Environment.apiBonillaPortal;
   final String _api = '/api/ApiAccess';
 
-  BuildContext context;
-  User sessionUser;
-  String token;  // Variable para almacenar token si es necesario
+  BuildContext? context;
+  User? sessionUser;
+  String token = '';
 
-  Future<void> init(BuildContext context, {String token}) {
+  Future<void> init(BuildContext? context, {String? token}) async {
     this.context = context;
-    this.sessionUser;
-    this.token = token;  // Asegúrate de guardar el token si es pasado
+    this.token = token ?? '';
   }
 
   Future<ResponseApi> create(String firstName, String lastName, String userName, String email, String password, String confirmPassword) async {
@@ -115,7 +115,7 @@ class UsersProvider {
       }
     } catch (e) {
       print('Error: $e');
-      return null;
+      rethrow;
     }
   }
 
@@ -150,7 +150,7 @@ class UsersProvider {
     }
     catch(e) {
       print('Error: $e');
-      return null; // Otra instrucción de retorno, en caso de error
+      return <User>[];
     }
   }
 
@@ -172,7 +172,7 @@ class UsersProvider {
 
   } catch (e) {
     print('Error: $e');
-    return null;
+    return ResponseApi(title: 'Error', detail: e.toString(), status: 500);
   }
  }
 
@@ -201,7 +201,7 @@ class UsersProvider {
   }
  */
 
-  Future<Stream> update(User user, File image) async {
+  Future<Stream> update(User user, File? image) async {
     try {
       Uri url = Uri.http(_url, '$_api/update');
       final request = http.MultipartRequest('PUT', url);
@@ -230,7 +230,7 @@ class UsersProvider {
     }
     catch(e) {
       print('Error: $e');
-      return null;
+      return Stream<String>.empty();
     }
   }
 
@@ -251,7 +251,7 @@ class UsersProvider {
     }
     catch(e) {
       print('Error: $e');
-      return null;
+      return ResponseApi(title: 'Error', detail: e.toString(), status: 500);
     }
   }
 
@@ -360,7 +360,7 @@ class UsersProvider {
     } catch (e) {
       // Ocurrió un error durante la solicitud
       print('Error: $e');
-      return null;
+      return ResponseApi(title: 'Error', detail: e.toString(), status: 500);
     }
   }
 

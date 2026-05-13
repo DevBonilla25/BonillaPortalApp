@@ -17,11 +17,11 @@ import '../pallets/detail/pallets_detail_page.dart';
 
 class ClientCategoriesListController {
 
-  BuildContext context;
+  BuildContext? context;
   final SharedPref _sharedPref = SharedPref();
   GlobalKey<ScaffoldState> key = GlobalKey<ScaffoldState>();
-  Function refresh;
-  User user;
+  Function? refresh;
+  User? user;
   final CategoriesProvider _categoriesProvider = CategoriesProvider();
   final PalletsProvider _productsProvider = PalletsProvider();
   final SubCategoriesProvider _subCategoriesProvider = SubCategoriesProvider();
@@ -29,14 +29,14 @@ class ClientCategoriesListController {
 
   List<Category> categories = [];
   List<SubCategory> subcategories = [];
-  String idCategory;//ALMACENAR EL ID DE LA CATEGORIA SELECCIONADA
-  String idSubCategory;
+  String? idCategory;//ALMACENAR EL ID DE LA CATEGORIA SELECCIONADA
+  String? idSubCategory;
 
-  Timer searchOnStoppedTyping;
-  String productName = '';
-  String subcategoryName = '';
-  String categoryName = '';
-  String option;
+  Timer? searchOnStoppedTyping;
+  String? productName = '';
+  String? subcategoryName = '';
+  String? categoryName = '';
+  String? option;
 
 
   Future init(BuildContext context, Function refresh) async{
@@ -53,33 +53,32 @@ class ClientCategoriesListController {
   }
 
   void getSubCategoriesById(option) async {
-    subcategories = await _subCategoriesProvider.getBySubCategory(idCategory);
-    refresh();
+    subcategories = await _subCategoriesProvider.getBySubCategory(idCategory ?? '');
+    refresh?.call();
 
   }
 
   void getSubCategories() async {
     subcategories = await _subCategoriesProvider.getAll();
-    refresh();
+    refresh?.call();
 
   }
 
   void goToContactPage() {
-    Navigator.pushNamed(context, 'client/contact');
+    final ctx = context;
+    if (ctx == null) return;
+    Navigator.pushNamed(ctx, 'client/contact');
   }
 
   void onChangeText (String text) {
     Duration duration = const Duration(milliseconds: 800);
 
-    if (searchOnStoppedTyping != null) {
-      searchOnStoppedTyping.cancel();
-      refresh();
-    }
+    searchOnStoppedTyping?.cancel();
 
     searchOnStoppedTyping = Timer(duration, () {
       productName = text;
 
-      refresh();
+      refresh?.call();
       print('TEXTO COMPLETO: $productName');
     });
   }
@@ -87,37 +86,36 @@ class ClientCategoriesListController {
   void onChangeTextCategory (String text) {
     Duration duration = const Duration(milliseconds: 800);
 
-    if (searchOnStoppedTyping != null) {
-      searchOnStoppedTyping.cancel();
-      refresh();
-    }
+    searchOnStoppedTyping?.cancel();
 
     searchOnStoppedTyping = Timer(duration, () {
       categoryName = text;
 
-      refresh();
+      refresh?.call();
       print('TEXTO COMPLETO: $categoryName');
     });
   }
 
-  Future<List<Pallet>> getProductsBySubcategory(String idSubcategory, String productName) async {
-    if (productName.isEmpty) {
+  Future<List<Pallet>> getProductsBySubcategory(String idSubcategory, String? productName) async {
+    final pn = productName ?? '';
+    if (pn.isEmpty) {
       return await _productsProvider.getBySubcategory(idSubcategory);
     }
     else {
-      return await _productsProvider.getByCategoryAndProductName(idSubcategory, productName);
+      return await _productsProvider.getByCategoryAndProductName(idSubcategory, pn);
 
     }
 
   }
 
-  Future<List<Pallet>> getProducts(String idCategory, String productName) async {
-
-    if (productName.isEmpty) {
-      return await _productsProvider.getByCategory(idCategory);
+  Future<List<Pallet>> getProducts(String? idCategory, String? productName) async {
+    final cid = idCategory ?? '';
+    final pn = productName ?? '';
+    if (pn.isEmpty) {
+      return await _productsProvider.getByCategory(cid);
     }
     else {
-      return await _productsProvider.getByCategoryAndProductName(idCategory, productName);
+      return await _productsProvider.getByCategoryAndProductName(cid, pn);
 
     }
 
@@ -126,7 +124,7 @@ class ClientCategoriesListController {
 
   void getCategories() async {
     categories = await _categoriesProvider.getAll();
-    refresh();
+    refresh?.call();
   }
 
   /*
@@ -139,10 +137,12 @@ class ClientCategoriesListController {
    */
 
   void openBottomSheet(Pallet pallet) {
+    final ctx = context;
+    if (ctx == null) return;
     showMaterialModalBottomSheet(
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.vertical(top: Radius.circular(40)),),
-        context: context,
+        context: ctx,
         builder: (context) => UserPalletsDetailPage(pallet: pallet,)
     );
   }
@@ -152,27 +152,37 @@ class ClientCategoriesListController {
   }
 
   void openDrawer() {
-    key.currentState.openDrawer();
+    key.currentState?.openDrawer();
   }
 
   void goToUpdatePage() {
-    Navigator.pushNamed(context, 'client/update');
+    final ctx = context;
+    if (ctx == null) return;
+    Navigator.pushNamed(ctx, 'client/update');
   }
 
   void goToHomePage() {
-    Navigator.pushNamed(context, 'home');
+    final ctx = context;
+    if (ctx == null) return;
+    Navigator.pushNamed(ctx, 'home');
   }
 
   void goToCategoriesClientPage() {
-    Navigator.pushNamed(context, 'client/categories/list');
+    final ctx = context;
+    if (ctx == null) return;
+    Navigator.pushNamed(ctx, 'client/categories/list');
   }
 
   void goToOrderCreatePage() {
-    Navigator.pushNamed(context, 'client/orders/list');
+    final ctx = context;
+    if (ctx == null) return;
+    Navigator.pushNamed(ctx, 'client/orders/list');
   }
 
   void goToRoles() {
-    Navigator.pushNamedAndRemoveUntil(context, 'roles', (route) => false);
+    final ctx = context;
+    if (ctx == null) return;
+    Navigator.pushNamedAndRemoveUntil(ctx, 'roles', (route) => false);
   }
 
 }

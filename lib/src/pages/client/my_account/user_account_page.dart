@@ -7,7 +7,7 @@ import 'package:bonilla_portal/src/utils/my_colors.dart';
 
 
 class UserAccountPage extends StatefulWidget {
-  const UserAccountPage({Key key}) : super(key: key);
+  const UserAccountPage({Key? key}) : super(key: key);
 
   @override
   _UserAccountPageState createState() => _UserAccountPageState();
@@ -177,7 +177,7 @@ class _UserAccountPageState extends State<UserAccountPage> {
           ],
         ),
         style: ElevatedButton.styleFrom(
-            primary: MyColors.primarycolor,
+            backgroundColor: MyColors.primarycolor,
             shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(30)
             ),

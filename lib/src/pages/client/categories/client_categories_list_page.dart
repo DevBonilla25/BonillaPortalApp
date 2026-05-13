@@ -17,7 +17,7 @@ import '../../../utils/myBottomNavigationBar.dart';
 import 'client_categories_list_controller.dart';
 
 class CategoryPage extends StatefulWidget {
-  const CategoryPage({Key key}) : super(key: key);
+  const CategoryPage({Key? key}) : super(key: key);
 
   @override
   _ClientCategoriesPageState createState() => _ClientCategoriesPageState();
@@ -267,7 +267,6 @@ class _ClientCategoriesPageState extends State<CategoryPage> {
                         child: Text(_con.categories[index].name ?? '',
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
-                          semanticsLabel: opt = _con.categories[index].id,
                           style: TextStyle(
                               fontSize: 16, color: Colors.black
                           )),
@@ -422,7 +421,7 @@ class _ClientCategoriesPageState extends State<CategoryPage> {
                   itemCount: _con.categories.length,
                   itemBuilder: (context, index) {
                     return ListTile(
-                      title: Text(_con.categories[index].name),
+                      title: Text(_con.categories[index].name ?? ''),
                     );
                   },
                 ),
@@ -531,7 +530,7 @@ class _ClientCategoriesPageState extends State<CategoryPage> {
                 print('Categoria seleccionada $option');
                 _con.getSubCategoriesById(option);
               },
-                child: Text(categoria.name + categoria.id)),
+                child: Text('${categoria.name ?? ''}${categoria.id ?? ''}')),
             children: [
               Column(
                 children: [
@@ -551,15 +550,14 @@ class _ClientCategoriesPageState extends State<CategoryPage> {
   }
 
   Widget popo () {
-    _con.getSubCategoriesById;
     return ListView.builder(
       shrinkWrap: true,
       itemCount: _con.subcategories.length,
       itemBuilder: (context, index) {
-        final item = subcategories[index];
+        final item = _con.subcategories[index];
 
         return ListTile(
-          title: Text(item.name),
+          title: Text(item.name ?? ''),
           onTap: () {
             //item.llamarFuncion();
           },
@@ -662,15 +660,15 @@ class _ClientCategoriesPageState extends State<CategoryPage> {
             filled: false,
             fillColor: Colors.white,
             //fillColor: Color(0xfff6f8fe),
-            prefixIcon: Icon(Icons.search_sharp,size: 25, color: Colors.grey[400] ,),
+            prefixIcon: Icon(Icons.search_sharp,size: 25, color: Colors.grey.shade400 ,),
             hintText: 'Buscar productos y palabras claves',
-            hintStyle: TextStyle(fontSize: 13, color: Colors.grey[400] ),
+            hintStyle: TextStyle(fontSize: 13, color: Colors.grey.shade400 ),
             enabledBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(5),
-                borderSide: BorderSide(color: Colors.grey[400])),
+                borderSide: BorderSide(color: Colors.grey.shade400)),
             focusedBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(5),
-                borderSide: BorderSide(color:Colors.grey[400])),
+                borderSide: BorderSide(color:Colors.grey.shade400)),
             //borderSide: BorderSide(color: Colors.grey[300])),
             contentPadding:  EdgeInsets.all(1)),
       ),
@@ -833,6 +831,7 @@ class _ClientCategoriesPageState extends State<CategoryPage> {
       width: MediaQuery.of(context).size.width,
       height: 190,
       child: Swiper(
+        itemCount: 4,
         onIndexChanged: (index){
           refresh();
         },

@@ -5,7 +5,7 @@ class Carousel {
 }
 
 List<Carousel> carousels =
-    carouselsData.map((item) => Carousel(item['image'])).toList();
+    carouselsData.map((item) => Carousel(item['image']!)).toList();
 
 var carouselsData = [
   {"image": "assets/img/MóvilbannerPintBoni.png"},

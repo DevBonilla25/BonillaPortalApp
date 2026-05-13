@@ -3,8 +3,8 @@ class Environment {
   //static const String API_QUENETUR = "https://quenetur-app-backend.onrender.com";
 
 
-  //static const String API_BONILLA_PORTAL = "http://10.10.10.20:7291";
-  static const String API_BONILLA_PORTAL = "https://equipoti-001-site1.ftempurl.com";
+  //static const String apiBonillaPortal = "http://10.10.10.20:7291";
+  static const String apiBonillaPortal = "https://equipoti-001-site1.ftempurl.com";
 
   //static const String API_QUENETUR = "192.168.3.22:3000";
 }

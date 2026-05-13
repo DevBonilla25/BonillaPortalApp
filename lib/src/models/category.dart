@@ -8,10 +8,10 @@ String categoryToJson(Category data) => json.encode(data.toJson());
 
 class Category {
 
-  String id;
-  String name;
-  String description;
-  String icon;
+  String? id;
+  String? name;
+  String? description;
+  String? icon;
   List<Category> toList = [];
 
   Category({

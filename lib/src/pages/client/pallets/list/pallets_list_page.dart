@@ -11,7 +11,7 @@ import '../../../../widgets/loading_text_widget.dart';
 import '../../transfers/list/pallet_transfers_history_page.dart';
 
 class PalletsListPage extends StatefulWidget {
-  const PalletsListPage({Key key}) : super(key: key);
+  const PalletsListPage({Key? key}) : super(key: key);
 
   @override
   _PalletsListPageState createState() => _PalletsListPageState();
@@ -124,14 +124,14 @@ class _PalletsListPageState extends State<PalletsListPage> {
           ),
           child: ListTile(
             leading: Image.asset('assets/img/pallet.png', width: 30, height:30),
-            title: Text(pallet.descripcion),
+            title: Text(pallet.descripcion ?? ''),
             trailing: Consumer<PalletsListController>(
               builder: (context, controller, child) {
                 return Container(
                     height: MediaQuery.of(context).size.height * 0.05,
                     width: MediaQuery.of(context).size.width * 0.30,
-                    decoration: BoxDecoration( borderRadius:  BorderRadius.circular(5), color: controller.getColorForStatus(pallet.descEstado)),
-                    child: Center(child: Text(pallet.descEstado, style: TextStyle(color: Colors.white, fontSize: 12,),)));
+                    decoration: BoxDecoration( borderRadius:  BorderRadius.circular(5), color: controller.getColorForStatus(pallet.descEstado ?? '')),
+                    child: Center(child: Text(pallet.descEstado ?? '', style: TextStyle(color: Colors.white, fontSize: 12,),)));
               }
             ),
             //subtitle: Text(pallet.descEstado),

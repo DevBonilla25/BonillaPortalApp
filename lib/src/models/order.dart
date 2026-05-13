@@ -11,13 +11,13 @@ Order orderFromJson(String str) => Order.fromJson(json.decode(str));
 String orderToJson(Order data) => json.encode(data.toJson());
 
 class Order {
-  String id;
-  String status;
-  int timestamp;
-  List<Pallet> products = [];
-  List<Order> toList = [];
-  User client;
-  String phone;
+  String? id;
+  String? status;
+  int? timestamp;
+  List<Pallet>? products = [];
+  List<Order>? toList = [];
+  User? client;
+  String? phone;
 
   Order({
     this.id,
@@ -57,7 +57,6 @@ class Order {
     for (var item in jsonList) {
       Order order = Order.fromJson(item);
       //print('hola direccion ${order.direccion}');
-      toList.add(order);
     }
   }
 

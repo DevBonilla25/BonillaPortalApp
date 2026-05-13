@@ -11,28 +11,28 @@ import '../detail/pallets_detail_page.dart';
 
 
 class PalletsListController with ChangeNotifier {
-  BuildContext context;
+  late BuildContext context;
   GlobalKey<ScaffoldState> key = GlobalKey<ScaffoldState>();
-  Function refresh;
+  late VoidCallback refresh;
   final PalletsProvider _palletsProvider = PalletsProvider();
-  User user;
+  late User user;
   final SharedPref _sharedPref = SharedPref();
   List<Pallet> pallet = [];
   String palletDescripcion = '';
   int radioValue = 0;
 
-  bool isCreated;
+  bool isCreated = false;
 
-  Map<String, dynamic> dataIsCreated;
+  Map<String, dynamic> dataIsCreated = {};
   bool isSearching = false; // Nueva bandera para saber si estamos buscando
 
   String searchTerm = '';
-  Timer searchOnStoppedTyping;
+  Timer? searchOnStoppedTyping;
   bool isLoading = false; // Para indicar si se están cargando datos
   int currentPage = 1; // Página actual para la paginación
   bool hasMoreData = true; // Para saber si hay más datos por cargar
 
-  Future init(BuildContext context, Function refresh) async {
+  Future init(BuildContext context, VoidCallback refresh) async {
     this.context = context;
     this.refresh = refresh;
     user = User.fromJson(await _sharedPref.read('user'));
@@ -48,9 +48,7 @@ class PalletsListController with ChangeNotifier {
 // Función para manejar el cambio de texto en el buscador
   void onChangeText(String text) {
     const duration = Duration(milliseconds: 800); // Esperar 800ms antes de ejecutar la búsqueda
-    if (searchOnStoppedTyping != null) {
-      searchOnStoppedTyping.cancel(); // Cancelar el temporizador anterior si ya estaba corriendo
-    }
+    searchOnStoppedTyping?.cancel(); // Cancelar el temporizador anterior si ya estaba corriendo
 
     searchOnStoppedTyping = Timer(duration, () {
       searchTerm = text; // Actualizar el término de búsqueda
@@ -84,7 +82,7 @@ class PalletsListController with ChangeNotifier {
 
     try {
       List<Pallet> newPallets = await _palletsProvider.getPaletsByUser(
-        user.id,
+        user.id ?? '',
         searchTerm: searchTerm,
         page: currentPage,
         pageSize: 10, // Solo se usa para paginación
@@ -247,7 +245,7 @@ class PalletsListController with ChangeNotifier {
   }
 
   void openDrawer() {
-    key.currentState.openDrawer();
+    key.currentState?.openDrawer();
   }
 
   void goToUpdatePage() {

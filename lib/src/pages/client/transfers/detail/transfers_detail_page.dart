@@ -15,7 +15,7 @@ import '../../../../widgets/loading_text_widget.dart';
 class TransfersDetailPage extends StatefulWidget {
   final Transfer transfer;
 
-  TransfersDetailPage({Key key, @required this.transfer}) : super(key: key);
+  TransfersDetailPage({Key? key, required this.transfer}) : super(key: key);
 
   @override
   _TransfersDetailPageState createState() => _TransfersDetailPageState();
@@ -29,14 +29,15 @@ class _TransfersDetailPageState extends State<TransfersDetailPage> {
   @override
   void initState() {
     super.initState();
-    SchedulerBinding.instance.addPostFrameCallback((timeStamp) async {
+      SchedulerBinding.instance.addPostFrameCallback((timeStamp) async {
       _con.init(context, refresh);
-      await _con.setTransferById(widget.transfer);  // Cargar los datos de la transferencia
+      _con.setTransferById(widget.transfer);
       await _con.fetchTransferById();
+      if (!mounted) return;
       setState(() {
-        isLoading = false;  // Finalizar la carga de datos
-        refresh();
+        isLoading = false;
       });
+      refresh();
     });
   }
 
@@ -89,7 +90,7 @@ class _TransfersDetailPageState extends State<TransfersDetailPage> {
     /*
     //Estas lineas comentadas sirven para obtener y mostrar la imagen que se sube al servidor de ASP.NET DE MANERA LOCAL
     // Construir la URL de la imagen
-    String baseUrl = Environment.API_BONILLA_PORTAL; // Asegúrate de que esto esté correctamente definido
+    String baseUrl = Environment.apiBonillaPortal; // Asegúrate de que esto esté correctamente definido
     String folder = '/thumbnails/';
     String fotoUrl;
     if (_con.transfer.foto != null  && _con.transfer.foto.isNotEmpty) {
@@ -108,9 +109,9 @@ class _TransfersDetailPageState extends State<TransfersDetailPage> {
         child: ClipRRect(
           borderRadius: BorderRadius.circular(10), // Aplicar el mismo radio aquí
           child: FadeInImage(
-            image: _con.transfer.foto != null  && _con.transfer.foto.isNotEmpty
-                ? NetworkImage(_con.transfer.foto)
-                : AssetImage('assets/img/no-image.png'),
+            image: (_con.transfer.foto != null && _con.transfer.foto!.isNotEmpty)
+                ? NetworkImage(_con.transfer.foto!)
+                : AssetImage('assets/img/no-image.png') as ImageProvider,
             fit: BoxFit.contain,
             fadeInDuration: Duration(milliseconds: 50),
             //PLACEHOLDER se muestra mientras se carga la imagen final (la que decide el condicional) y luego desaparece.
@@ -160,9 +161,9 @@ class _TransfersDetailPageState extends State<TransfersDetailPage> {
                       child: ClipRRect(
                         borderRadius: BorderRadius.circular(15),
                         child: FadeInImage(
-                          image: _con.transfer.fotoFile != null
-                              ? NetworkImage(_con.transfer.fotoFile)
-                              : AssetImage('assets/img/pallet.png'),
+                          image: (_con.transfer.fotoFile != null && _con.transfer.fotoFile!.isNotEmpty)
+                              ? NetworkImage(_con.transfer.fotoFile!)
+                              : AssetImage('assets/img/pallet.png') as ImageProvider,
                           fit: BoxFit.contain,
                           fadeInDuration: Duration(milliseconds: 50),
                           //placeholder: AssetImage('assets/img/no-image.png'),
@@ -176,7 +177,7 @@ class _TransfersDetailPageState extends State<TransfersDetailPage> {
                       child: Column( mainAxisAlignment: MainAxisAlignment.spaceAround,
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          _buildTextInfTransf('ID: ', _con.transfer.codigoInterno),
+                          _buildTextInfTransf('ID: ', _con.transfer.codigoInterno ?? ''),
                           Row( children: [
                             _buildTextInfTransf('Estado:     ', ''),
                             _buttonPorRecibir(),
@@ -195,7 +196,7 @@ class _TransfersDetailPageState extends State<TransfersDetailPage> {
                       _viewTransferPhoto(),
                       SizedBox(height: 10,),
                       //_buildTextInfTransf('Id envía Usuario: ', _con.transfer.idUserEnvia),
-                      _buildTextInfTransf('Envia Usuario: ', _con.transfer.nombreUserEnvia),
+                      _buildTextInfTransf('Envia Usuario: ', _con.transfer.nombreUserEnvia ?? ''),
                       _buildDateText('Fecha Envío: ', _con.transfer.fechaEnvio),
                       //_buildTextInfTransf('Id Recibe Usuario: ', _con.transfer.idUserRecibe),
                       _buildTextInfTransf('Recibe Usuario: ', _con.transfer.nombreUserRecibe ?? _con.transfer.idUserRecibe),
@@ -203,7 +204,7 @@ class _TransfersDetailPageState extends State<TransfersDetailPage> {
                       _buildDateText('Fecha Rechazado: ', _con.transfer.fechaRechazo),
                       _buildDateText('Fecha Anulado: ', _con.transfer.fechaAnulado),
                       _buildTextInfTransf('Palets Transferidos: ', ''),
-                      _listPalets(transfer.palets),
+                      _listPalets(transfer.palets ?? []),
                       SizedBox(height: 15,),
                       _buildTextInfTransf('Observaciones: ' , ''),
                       _textFieldObservaciones(),
@@ -220,7 +221,7 @@ class _TransfersDetailPageState extends State<TransfersDetailPage> {
   }
 
 
-  Widget _alertConfirm( String title, String content, Function onPress, String textButton) {
+  void _alertConfirm( String title, String content, Function onPress, String textButton) {
     showDialog(
       context: context,
       builder: (BuildContext context) {
@@ -256,10 +257,10 @@ class _TransfersDetailPageState extends State<TransfersDetailPage> {
 
   Widget _botonesDeProcesos(Transfer transfer) {
     // Determinar el tipo de operación
-    String tipoOperacion = transfer?.descEstado == 'Por recibir' ? 'transferencia' : 'reclamo';
+    String tipoOperacion = transfer.descEstado == 'Por recibir' ? 'transferencia' : 'reclamo';
 
     // Si no es un estado válido, retornar un contenedor vacío
-    if (transfer?.descEstado != 'Por recibir' && transfer?.descEstado != 'Por reclamar') {
+    if (transfer.descEstado != 'Por recibir' && transfer.descEstado != 'Por reclamar') {
       print('La operación no está en un estado válido para procesar.');
       return Container();
     }
@@ -302,7 +303,7 @@ class _TransfersDetailPageState extends State<TransfersDetailPage> {
                 _alertConfirm(
                   "Confirmación",
                   "¿Confirma rechazar esta $tipoOperacion?",
-                      () => _con.rejectOperation(transfer.id, tipoOperacion),
+                      () => _con.rejectOperation(transfer.id ?? '', tipoOperacion),
                   "Rechazar",
                 );
               },
@@ -325,7 +326,7 @@ class _TransfersDetailPageState extends State<TransfersDetailPage> {
                 _alertConfirm(
                   "Confirmación",
                   "¿Confirma aceptar esta $tipoOperacion?",
-                      () => _con.acceptOperation(transfer.id, tipoOperacion),
+                      () => _con.acceptOperation(transfer.id ?? '', tipoOperacion),
                   "Aceptar",
                 );
               },
@@ -364,13 +365,13 @@ class _TransfersDetailPageState extends State<TransfersDetailPage> {
           print("La transferencia no puede ser anulada");
         }
       },
-      color: _con.getColorForStatus(_con.transfer.descEstado),
+      color: _con.getColorForStatus(_con.transfer.descEstado ?? ''),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(7),
       ),
       child: Center(
         child: Text(
-          _con.transfer.descEstado,
+          _con.transfer.descEstado ?? '',
           style: TextStyle(
             color: Colors.white,
             fontSize: 12,
@@ -396,13 +397,13 @@ class _TransfersDetailPageState extends State<TransfersDetailPage> {
           print("La transferencia no puede ser anulada");
         }
       },
-      color: _con.getColorForStatus(_con.transfer.descEstado),
+      color: _con.getColorForStatus(_con.transfer.descEstado ?? ''),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(7),
       ),
       child: Center(
         child: Text(
-          _con.transfer.descEstado,
+          _con.transfer.descEstado ?? '',
           style: TextStyle(
             color: Colors.white,
             fontSize: 12,
@@ -444,7 +445,7 @@ class _TransfersDetailPageState extends State<TransfersDetailPage> {
             mainAxisAlignment: MainAxisAlignment.spaceAround,
             children: [
               Image.asset('assets/img/pallet.png', width: 20, height:20),
-              Text(pallets[index].descripcion),
+              Text(pallets[index].descripcion ?? ''),
               Icon(Icons.check, color: Colors.green,),
             ],
           )
@@ -474,7 +475,7 @@ class _TransfersDetailPageState extends State<TransfersDetailPage> {
     );
   }
 
-  Widget _buildTextInfTransf(String title, String description) {
+  Widget _buildTextInfTransf(String title, String? description) {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 6 ),
       child: RichText(
@@ -489,7 +490,7 @@ class _TransfersDetailPageState extends State<TransfersDetailPage> {
               ),
             ),
             TextSpan(
-              text: description,
+              text: description ?? '',
               style: TextStyle(
                 fontWeight: FontWeight.w500,
                 fontSize: 14,
@@ -504,7 +505,10 @@ class _TransfersDetailPageState extends State<TransfersDetailPage> {
     );
   }
 
-  Widget _buildDateText(String title, DateTime date) {
+  Widget _buildDateText(String title, DateTime? date) {
+    if (date == null) {
+      return SizedBox.shrink();
+    }
     String formattedDate = _formatDate(date);
     if (formattedDate == "N/A") {
       return Container();
@@ -578,7 +582,7 @@ class _TransfersDetailPageState extends State<TransfersDetailPage> {
         maxLength: 255,
         decoration: InputDecoration(
           filled: false,
-          hintText:  _con.transfer.observaciones, // Texto sugerido para el usuario
+          hintText: _con.transfer.observaciones ?? '',
           hintStyle: TextStyle(fontSize: 14, color: Colors.black),
           border: InputBorder.none,
           contentPadding: EdgeInsets.all(10),

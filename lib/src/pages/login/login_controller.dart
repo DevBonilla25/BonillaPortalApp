@@ -1,11 +1,9 @@
-import 'package:email_validator/email_validator.dart';
 import 'package:flutter/material.dart';
 import 'package:fluttertoast/fluttertoast.dart';
 import 'package:bonilla_portal/src/models/response_api.dart';
 import 'package:bonilla_portal/src/models/user.dart';
 import 'package:bonilla_portal/src/provider/push_notifications_provider.dart';
 import 'package:bonilla_portal/src/provider/users_provider.dart';
-import 'package:bonilla_portal/src/utils/my_colors.dart';
 import 'package:bonilla_portal/src/utils/my_snackbar.dart';
 import 'package:bonilla_portal/src/utils/shared_pref.dart';
 
@@ -17,7 +15,7 @@ import 'package:firebase_messaging/firebase_messaging.dart';
 
 class LoginController {
 
-  BuildContext context;
+  BuildContext? context;
   TextEditingController emailController = TextEditingController();
   TextEditingController passwordController = TextEditingController();
 
@@ -26,7 +24,7 @@ class LoginController {
 
   PushNotificationsProvider pushNotificationsProvider = PushNotificationsProvider();
 
-  String firebaseToken;
+  String? firebaseToken;
 
   Future<void> init(BuildContext context) async {
     this.context = context;
@@ -38,11 +36,11 @@ class LoginController {
     // Obtener el Firebase Token y almacenarlo
     await _getFirebaseToken();
 
-    if (user?.firebaseToken != null) {
+    if (user.firebaseToken != null && user.firebaseToken!.isNotEmpty) {
       // Guardar token si está disponible
       //pushNotificationsProvider.saveToken(user, context);
       // Verificar si el usuario tiene el token Firebase
-      if (user.firebaseToken.length <= 1) {
+      if (user.firebaseToken!.length <= 1) {
         Navigator.pushNamedAndRemoveUntil(context, 'client/home', (route) => false);
       }
     }
@@ -64,19 +62,19 @@ class LoginController {
   void login() async {
     String email = emailController.text.trim();
     String password = passwordController.text.trim();
-    String token = firebaseToken; // Usar el token de Firebase obtenido
+    String token = firebaseToken!; // Usar el token de Firebase obtenido
 
     if (email.isEmpty || password.isEmpty) {
-      MySnackbar.show(context, "Debes ingresar todos los campos");
+      MySnackbar.show(context!, "Debes ingresar todos los campos");
       return;
     }
 
     // Verificar conectividad antes de mostrar el diálogo de carga
-    bool hasConnection = await NetworkHelper.checkInternetConnection(context);
+    bool hasConnection = await NetworkHelper.checkInternetConnection(context!);
     if (!hasConnection) return;
 
     // Mostrar el diálogo de carga
-    NetworkHelper.showLoadingDialog(context);
+    NetworkHelper.showLoadingDialog(context!);
 
     // Realizar el proceso de login con el token de Firebase
     dynamic responseApi = await usersProvider.login(email, password, token);
@@ -86,16 +84,16 @@ class LoginController {
     print('Respuesta: ${responseApi.toJson()}');
 
     // Cerrar el indicador de carga
-    Navigator.pop(context);
+    Navigator.pop(context!);
 
     if (responseApi is User) {
       // Login exitoso
       _sharedPref.save('user', responseApi.toJson());
       Fluttertoast.showToast(msg:  ' Bienvenido ' '${responseApi.nombres}!');
-      Navigator.pushNamedAndRemoveUntil(context, 'client/home', (route) => false);
+      Navigator.pushNamedAndRemoveUntil(context!, 'client/home', (route) => false);
     } else if (responseApi is ResponseApi) {
       // Manejo de errores
-      Fluttertoast.showToast(msg: responseApi.detail);
+      Fluttertoast.showToast(msg: responseApi.detail ?? '');
     } else {
       // Manejo de respuesta inesperada
       Fluttertoast.showToast(msg: 'Error inesperado');
@@ -103,7 +101,7 @@ class LoginController {
   }
 
   void goToRegisterPage() {
-    Navigator.pushNamed(context, 'register');
+    Navigator.pushNamed(context!, 'register');
   }
 
 }

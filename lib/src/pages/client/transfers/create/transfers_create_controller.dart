@@ -21,29 +21,29 @@ import 'package:image_picker/image_picker.dart';
 
 class TransfersCreateController with ChangeNotifier {
 
-  BuildContext context;
-  Function refresh;
+  late BuildContext context;
+  late VoidCallback refresh;
   List<User> users = [];
   List<Pallet> pallet = [];
   UsersProvider _usersProvider = UsersProvider();
   final PalletsProvider _palletsProvider = PalletsProvider();
   final TransfersProvider _transfersProvider = TransfersProvider();
-  User user;
+  late User user;
 
-  Timer searchOnStoppedTyping;
+  Timer? searchOnStoppedTyping;
   String userName = '';
 
 
   // Agrega esta variable para controlar si está enviando la transferencia
   String searchQuery = '';
-  String selectedUserId;
-  String selectedUserName;
-  String selectedUserLastName;
-  String selectedUserToken;
-  String tokenUserEnvia;
+  String selectedUserId = '';
+  String selectedUserName = '';
+  String selectedUserLastName = '';
+  String selectedUserToken = '';
+  String tokenUserEnvia = '';
 
   String selectedPaletDescription = '';
-  String selectedPaletId;
+  String selectedPaletId = '';
 
   bool isSearchExpanded = false; // Controla si el buscador está expandido
   bool isLoading = false; // Para indicar si se están cargando datos
@@ -53,21 +53,20 @@ class TransfersCreateController with ChangeNotifier {
 
 
   // IMAGENES
-  PickedFile pickedFile;
-  File imageFile;
+  File? imageFile;
 
   FocusNode focusNode = FocusNode(); // Controlar el enfoque del TextField
-  String errorMessage;      // Almacena el mensaje de error
+  String errorMessage = '';
   ConnectivityResult _connectionStatus = ConnectivityResult.none;
   final Connectivity _connectivity = Connectivity();
 
 
   final SharedPref _sharedPref =  SharedPref();
 
-  Future init(BuildContext context, Function refresh) async {
+  Future init(BuildContext context, VoidCallback refresh) async {
     this.context = context;
     this.refresh = refresh;
-    user = User.fromJson(await _sharedPref.read('user'));
+    user = User.fromJson(await _sharedPref.read('user') ?? {});
     _palletsProvider.init(context, user);
     refreshData();
     // Cargar la primera página de datos
@@ -140,13 +139,13 @@ class TransfersCreateController with ChangeNotifier {
     Transfer transfer = Transfer(
       codigoInterno: DateTime.now().toString(),
       fechaEnvio: DateTime.now(),
-      idUserEnvia: user.id,
+      idUserEnvia: user.id ?? '',
       nombreUserEnvia: "${user.nombres} ${user.apellidos}",
       idUserRecibe: selectedUserId,
       nombreUserRecibe: "$selectedUserName $selectedUserLastName",
       estado: "Por Recibir",
-      palets: pallet.where((p) => p.isSelected).toList(),
-      jsonPalets: jsonEncode(pallet.where((p) => p.isSelected).map((p) => int.parse(p.id)).toList()),
+      palets: pallet.where((p) => p.isSelected == true).toList(),
+      jsonPalets: jsonEncode(pallet.where((p) => p.isSelected == true).map((p) => int.tryParse(p.id ?? '0') ?? 0).toList()),
     );
 
     print('ID del usuario receptor: $selectedUserName - $selectedUserId');
@@ -212,22 +211,35 @@ class TransfersCreateController with ChangeNotifier {
   }
 
   void showAlertDialog() {
+    final imagePickButtonStyle = ElevatedButton.styleFrom(
+      backgroundColor: MyColors.secondyColor,
+      foregroundColor: Colors.white,
+    );
+
     Widget galleryButton = ElevatedButton(
+        style: imagePickButtonStyle,
         onPressed: () {
           selectImage(ImageSource.gallery);
         },
-        child: Text('GALERIA')
+        child: const Text('GALERIA')
     );
 
     Widget cameraButton = ElevatedButton(
+        style: imagePickButtonStyle,
         onPressed: () {
           selectImage(ImageSource.camera);
         },
-        child: Text('CAMARA')
+        child: const Text('CAMARA')
     );
 
     AlertDialog alertDialog = AlertDialog(
-      title: Text('Selecciona una imagen'),
+      title: Text(
+        'Selecciona una imagen',
+        style: TextStyle(
+          fontSize: 18,
+          fontWeight: FontWeight.w600,
+        ),
+      ),
       actions: [
         galleryButton,
         cameraButton
@@ -257,7 +269,7 @@ class TransfersCreateController with ChangeNotifier {
     try {
       // Obtener la lista de pallets paginada
       List<Pallet> newPallets = await _palletsProvider.getPaletsByUser(
-        user.id,
+        user.id ?? '',
         page: currentPage,
         pageSize: 10, // Página actual con un tamaño fijo
       );
@@ -329,12 +341,12 @@ class TransfersCreateController with ChangeNotifier {
   Future<void> getPaletsAll() async {
     try {
       isLoading = true;   // Inicia el estado de carga
-      errorMessage = null; // Resetea el mensaje de error
+      errorMessage = ''; // Resetea el mensaje de error
       refresh();          // Actualiza la vista
 
       pallet = await _palletsProvider.getAllPalets();
 
-      if (pallet == null || pallet.isEmpty) {
+      if (pallet.isEmpty) {
         throw Exception('No se pudieron cargar los pallets');
       }
 
@@ -360,7 +372,7 @@ class TransfersCreateController with ChangeNotifier {
   }
 
   List<Pallet> getFilteredPalets() {
-    if (pallet == null || pallet.isEmpty) {
+    if (pallet.isEmpty) {
       return [];
     }
 
@@ -379,7 +391,7 @@ class TransfersCreateController with ChangeNotifier {
     currentPage = 1;
     hasMoreData = true;
     pallet.clear(); // Limpiar la lista de pallets antes de refrescar
-    selectUser(selectedUserId = null, selectedUserName = null, selectedUserLastName = null, selectedUserToken = null, refresh);
+    selectUser('', '', '', '', refresh);
     imageFile = null;
     await loadPalletsById(); // Volver a cargar con el término actual (o sin búsqueda)
     refresh();
@@ -410,7 +422,8 @@ class TransfersCreateController with ChangeNotifier {
 
   Future<void> _initConnectivity() async {
     try {
-      _connectionStatus = await _connectivity.checkConnectivity();
+      final result = await _connectivity.checkConnectivity();
+      _connectionStatus = result;
       if (_connectionStatus != ConnectivityResult.none) {
         await getUsers();  // Si hay conectividad, cargamos los usuarios al iniciar
       }
@@ -423,12 +436,12 @@ class TransfersCreateController with ChangeNotifier {
   Future<void> getUsers() async {
     try {
       isLoading = true;   // Inicia el estado de carga
-      errorMessage = null; // Resetea el mensaje de error
+      errorMessage = ''; // Resetea el mensaje de error
       refresh();          // Actualiza la vista
 
       users = await _usersProvider.getUsers();
 
-      if (users == null || users.isEmpty) {
+      if (users.isEmpty) {
         throw Exception('No se pudieron cargar los usuarios');
       }
 
@@ -456,7 +469,7 @@ class TransfersCreateController with ChangeNotifier {
   }
 
   List<User> getFilteredUsers() {
-    if (users == null || users.isEmpty) {
+    if (users.isEmpty) {
       return [];
     }
 
@@ -505,7 +518,7 @@ class TransfersCreateController with ChangeNotifier {
   }
 
   void cancelAlert() {
-    Navigator.pop;
+    Navigator.pop(context);
   }
 
   void cancel() {

@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:animate_do/animate_do.dart';
 import 'package:email_validator/email_validator.dart';
 import 'package:flutter/material.dart';
@@ -7,11 +5,10 @@ import 'package:flutter/scheduler.dart';
 import 'package:lottie/lottie.dart';
 
 import '../../utils/my_colors.dart';
-import '../../utils/my_snackbar.dart';
 import 'login_controller.dart';
 
 class LoginPage extends StatefulWidget {
-  const LoginPage({Key key}) : super(key: key);
+  const LoginPage({Key? key}) : super(key: key);
 
   @override
   State<LoginPage> createState() => _LoginPageState();
@@ -98,7 +95,7 @@ class _LoginPageState extends State<LoginPage> {
           onPressed: _con.login,
           child: const Text('INGRESAR'),
         style: ElevatedButton.styleFrom(
-          primary: MyColors.primarycolor,
+          backgroundColor: MyColors.primarycolor,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(30)
           ),
@@ -198,6 +195,7 @@ class _LoginPageState extends State<LoginPage> {
                                 if (!EmailValidator.validate(value ?? '')) {
                                   return 'Correo Invalido!';
                                 }
+                                return null;
                               },
                               decoration: const InputDecoration(
                                 hintText: "Email",

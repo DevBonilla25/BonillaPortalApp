@@ -10,15 +10,12 @@ import 'package:http/http.dart' as http;
 
 class CategoriesProvider {
 
-  final String _url = Environment.API_BONILLA_PORTAL;
+  final String _url = Environment.apiBonillaPortal;
   final String _api = '/api/v1';
-  BuildContext context;
-  User sessionUser;
+  late BuildContext context;
 
-  Future init(BuildContext context) {
-  //Future init(BuildContext context, User sessionUser) {
+  Future<void> init(BuildContext context) async {
     this.context = context;
-    //this.sessionUser = sessionUser;
   }
 
 
@@ -93,7 +90,7 @@ class CategoriesProvider {
     }
     catch(e) {
       print('Error: $e');
-      return null;
+      return ResponseApi(title: 'Error', detail: e.toString(), status: 500);
     }
   }
 

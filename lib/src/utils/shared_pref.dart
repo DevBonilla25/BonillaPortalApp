@@ -11,7 +11,8 @@ class SharedPref {
   }
 
   void saveDeviceToken() async {
-    String token = await FirebaseMessaging.instance.getToken();
+    final token = await FirebaseMessaging.instance.getToken();
+    if (token == null) return;
     print('Token de FCM: $token');
 
     // Guardar el token en Firestore o donde prefieras
@@ -31,7 +32,7 @@ class SharedPref {
     
     if(prefs.getString(key) == null) return null;
 
-    return json.decode(prefs.getString(key));
+    return json.decode(prefs.getString(key)!);
   }
 
   Future<bool> contains (String key) async {
@@ -44,8 +45,9 @@ class SharedPref {
     return prefs.remove(key);
   }
 
-  void logout(BuildContext context) async {
+  void logout(BuildContext? context) async {
     await remove('user');
+    if (context == null) return;
     Navigator.pushNamedAndRemoveUntil(context, 'login', (route) => false);
   }
 

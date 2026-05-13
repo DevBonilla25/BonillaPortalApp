@@ -14,11 +14,11 @@ import '../../../provider/sub_categories_provider.dart';
 import '../pallets/detail/pallets_detail_page.dart';
 
 class ClientSubSubcategoriesController {
-  BuildContext context;
+  late BuildContext context;
   final SharedPref _sharedPref = SharedPref();
   GlobalKey<ScaffoldState> key = GlobalKey<ScaffoldState>();
-  Function refresh;
-  User user;
+  late Function refresh;
+  User? user;
   final CategoriesProvider _categoriesProvider = CategoriesProvider();
   final PalletsProvider _productsProvider = PalletsProvider();
   final SubCategoriesProvider _subCategoriesProvider = SubCategoriesProvider();
@@ -26,14 +26,14 @@ class ClientSubSubcategoriesController {
 
   List<Category> categories = [];
   List<SubCategory> subcategories = [];
-  String idCategory;//ALMACENAR EL ID DE LA CATEGORIA SELECCIONADA
-  String idSubCategory;
+  String? idCategory;//ALMACENAR EL ID DE LA CATEGORIA SELECCIONADA
+  String? idSubCategory;
 
-  Timer searchOnStoppedTyping;
+  Timer? searchOnStoppedTyping;
   String productName = '';
   String subcategoryName = '';
   String categoryName = '';
-  String option;
+  String? option;
 
 
   Future init(BuildContext context, Function refresh) async{
@@ -50,7 +50,7 @@ class ClientSubSubcategoriesController {
   }
 
   void getSubCategoriesById(option) async {
-    subcategories = await _subCategoriesProvider.getBySubCategory(idCategory);
+    subcategories = await _subCategoriesProvider.getBySubCategory(idCategory ?? '');
     refresh();
 
   }
@@ -64,10 +64,7 @@ class ClientSubSubcategoriesController {
   void onChangeText (String text) {
     Duration duration = const Duration(milliseconds: 800);
 
-    if (searchOnStoppedTyping != null) {
-      searchOnStoppedTyping.cancel();
-      refresh();
-    }
+    searchOnStoppedTyping?.cancel();
 
     searchOnStoppedTyping = Timer(duration, () {
       productName = text;
@@ -80,10 +77,7 @@ class ClientSubSubcategoriesController {
   void onChangeTextCategory (String text) {
     Duration duration = const Duration(milliseconds: 800);
 
-    if (searchOnStoppedTyping != null) {
-      searchOnStoppedTyping.cancel();
-      refresh();
-    }
+    searchOnStoppedTyping?.cancel();
 
     searchOnStoppedTyping = Timer(duration, () {
       categoryName = text;
@@ -93,24 +87,26 @@ class ClientSubSubcategoriesController {
     });
   }
 
-  Future<List<Pallet>> getProductsBySubcategory(String idSubcategory, String productName) async {
-    if (productName.isEmpty) {
+  Future<List<Pallet>> getProductsBySubcategory(String idSubcategory, String? productName) async {
+    final pn = productName ?? '';
+    if (pn.isEmpty) {
       return await _productsProvider.getBySubcategory(idSubcategory);
     }
     else {
-      return await _productsProvider.getByCategoryAndProductName(idSubcategory, productName);
+      return await _productsProvider.getByCategoryAndProductName(idSubcategory, pn);
 
     }
 
   }
 
-  Future<List<Pallet>> getProducts(String idCategory, String productName) async {
-
-    if (productName.isEmpty) {
-      return await _productsProvider.getByCategory(idCategory);
+  Future<List<Pallet>> getProducts(String? idCategory, String? productName) async {
+    final cid = idCategory ?? '';
+    final pn = productName ?? '';
+    if (pn.isEmpty) {
+      return await _productsProvider.getByCategory(cid);
     }
     else {
-      return await _productsProvider.getByCategoryAndProductName(idCategory, productName);
+      return await _productsProvider.getByCategoryAndProductName(cid, pn);
 
     }
 

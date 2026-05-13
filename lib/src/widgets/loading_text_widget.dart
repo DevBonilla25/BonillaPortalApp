@@ -5,10 +5,10 @@ import '../utils/utils.dart';
 
 class LoadingTextWidget extends StatelessWidget {
 
-  String text;
-  double fontSize;
+  String? text;
+  double? fontSize;
 
-  LoadingTextWidget({Key key, this.text, this.fontSize }) : super(key: key);
+  LoadingTextWidget({Key? key, this.text, this.fontSize }) : super(key: key);
 
   @override
   Widget build(BuildContext context) {
@@ -31,7 +31,7 @@ class LoadingTextWidget extends StatelessWidget {
       //margin: EdgeInsets.symmetric(horizontal: 25, vertical: 15),
       padding: EdgeInsets.all(25),
       child: Text(
-        text,
+        text ?? '',
         textAlign: TextAlign.center,
         style: SafeGoogleFont (
             'Plus Jakarta Sans',

@@ -11,9 +11,9 @@ import '../../../../models/pallet.dart';
 import '../../../../utils/utils.dart';
 
 class PalletTransfersHistoryPage extends StatefulWidget {
-  final Pallet pallet;
+  final Pallet? pallet;
 
-  const PalletTransfersHistoryPage({Key key, @required this.pallet}) : super(key: key);
+  const PalletTransfersHistoryPage({Key? key, this.pallet}) : super(key: key);
 
   @override
   _PalletTransfersHistoryPageState createState() => _PalletTransfersHistoryPageState();
@@ -30,7 +30,9 @@ class _PalletTransfersHistoryPageState extends State<PalletTransfersHistoryPage>
     SchedulerBinding.instance.addPostFrameCallback((timeStamp) {
       _con = TransfersHistoryController();
       _con.init(context, refresh);
-      _con.setPalletId(widget.pallet); // Establece el ID del pallet
+      if (widget.pallet != null) {
+        _con.setPalletId(widget.pallet!); // Establece el ID del pallet
+      }
       _fetchTransferHistory();
     });
   }
@@ -47,7 +49,7 @@ class _PalletTransfersHistoryPageState extends State<PalletTransfersHistoryPage>
       ),
       body: Column(
         children: [
-          _textTitle('Pallet:   ', _con.pallet?.descripcion),
+          _textTitle('Pallet:   ', _con.pallet?.descripcion ?? ''),
           Expanded(
             child: FutureBuilder<List<Transfer>>(
               future: _fetchTransferHistory(),
@@ -61,14 +63,16 @@ class _PalletTransfersHistoryPageState extends State<PalletTransfersHistoryPage>
                   );
                 } else if (snapshot.hasError) {
                   return Center(child: Text('Error: ${snapshot.error}'));
-                } else if (!snapshot.hasData || snapshot.data.isEmpty) {
-                  return Center(child: NoDataWidget(text: 'No tienes historial de transferencias'));
                 } else {
+                  final list = snapshot.data;
+                  if (list == null || list.isEmpty) {
+                    return Center(child: NoDataWidget(text: 'No tienes historial de transferencias'));
+                  }
                   return ListView.builder(
                     padding: EdgeInsets.symmetric(horizontal: 10, vertical: 0),
-                    itemCount: snapshot.data.length,
+                    itemCount: list.length,
                     itemBuilder: (context, index) {
-                      final transfer = snapshot.data[index];
+                      final transfer = list[index];
                       return _buildTransferItem(transfer);
                     },
                   );
@@ -111,9 +115,9 @@ class _PalletTransfersHistoryPageState extends State<PalletTransfersHistoryPage>
                       child: ClipRRect(
                         borderRadius: BorderRadius.circular(10),
                         child: FadeInImage(
-                          image: transfer?.fotoFile != null
-                              ? NetworkImage(transfer.fotoFile)
-                              : AssetImage('assets/img/no-image.png'),
+                          image: (transfer.fotoFile != null && transfer.fotoFile!.isNotEmpty)
+                              ? NetworkImage(transfer.fotoFile!)
+                              : AssetImage('assets/img/no-image.png') as ImageProvider,
                           fit: BoxFit.contain,
                           fadeInDuration: Duration(milliseconds: 50),
                           placeholder: AssetImage('assets/img/no-image.png'),
@@ -129,13 +133,13 @@ class _PalletTransfersHistoryPageState extends State<PalletTransfersHistoryPage>
                       child: Column( mainAxisAlignment: MainAxisAlignment.spaceAround,
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          _buildTextInfTransf('ID: ', transfer.codigoInterno),
+                          _buildTextInfTransf('ID: ', transfer.codigoInterno ?? ''),
                           Row( children: [
                             _buildTextInfTransf('Estado:     ', ''),
                             Center(child: Container(
                                 padding: EdgeInsets.all(6),
-                                decoration: BoxDecoration( borderRadius:  BorderRadius.circular(5), color: _con.getColorForStatus(transfer.descEstado)),
-                                child: Text(transfer.descEstado, style: TextStyle(color: Colors.white, fontSize: 12,),))
+                                decoration: BoxDecoration( borderRadius:  BorderRadius.circular(5), color: _con.getColorForStatus(transfer.descEstado ?? '')),
+                                child: Text(transfer.descEstado ?? '', style: TextStyle(color: Colors.white, fontSize: 12,),))
                             ),
                           ],
                           )
@@ -148,9 +152,9 @@ class _PalletTransfersHistoryPageState extends State<PalletTransfersHistoryPage>
                   //color: Colors.green,
                   child: Column( crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      _buildTextInfTransf('Envia Usuario: ', transfer.nombreUserEnvia),
+                      _buildTextInfTransf('Envia Usuario: ', transfer.nombreUserEnvia ?? ''),
                       _buildDateText('Fecha Envío: ', transfer.fechaEnvio),
-                      _buildTextInfTransf('Recibe Usuario: ', transfer?.nombreUserRecibe),
+                      _buildTextInfTransf('Recibe Usuario: ', transfer.nombreUserRecibe),
                       _buildDateText('Fecha Recibido: ', transfer.fechaRecibo),
                       _buildDateText('Fecha Rechazado: ', transfer.fechaRechazo),
                       _buildDateText('Fecha Anulado: ', transfer.fechaAnulado),
@@ -181,7 +185,7 @@ class _PalletTransfersHistoryPageState extends State<PalletTransfersHistoryPage>
     );
   }
 
-  Widget _buildTextInfTransf(String title, String description) {
+  Widget _buildTextInfTransf(String title, String? description) {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 8),
       child: RichText(
@@ -196,7 +200,7 @@ class _PalletTransfersHistoryPageState extends State<PalletTransfersHistoryPage>
               ),
             ),
             TextSpan(
-              text: description,
+              text: description ?? '',
               style: TextStyle(
               fontWeight: FontWeight.w500,
               fontSize: 14,
@@ -210,7 +214,10 @@ class _PalletTransfersHistoryPageState extends State<PalletTransfersHistoryPage>
     );
   }
 
-  Widget _buildDateText(String title, DateTime date) {
+  Widget _buildDateText(String title, DateTime? date) {
+    if (date == null) {
+      return Container();
+    }
     String formattedDate = _formatDate(date);
     if (formattedDate == "N/A") {
       return Container();
