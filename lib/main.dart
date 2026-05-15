@@ -1,30 +1,24 @@
-import 'package:bonilla_portal/src/pages/client/my_account/user_account_page.dart';
-import 'package:bonilla_portal/src/pages/client/pallets/detail/pallets_detail_page.dart';
-import 'package:bonilla_portal/src/pages/client/pallets/list/pallets_list_controller.dart';
-import 'package:bonilla_portal/src/pages/client/pallets/list/pallets_list_page.dart';
-import 'package:bonilla_portal/src/pages/client/transfers/create/reclame/reclame_create_controlles.dart';
-import 'package:bonilla_portal/src/pages/client/transfers/create/reclame/reclame_create_page.dart';
-import 'package:bonilla_portal/src/pages/client/transfers/create/transfers_create_controller.dart';
-import 'package:bonilla_portal/src/pages/client/transfers/create/transfers_create_page.dart';
-import 'package:bonilla_portal/src/pages/client/transfers/list/pallet_transfers_history_page.dart';
-import 'package:bonilla_portal/src/pages/client/transfers/list/transfers_history_controller.dart';
-import 'package:bonilla_portal/src/pages/client/transfers/list/user_transfers_history_page.dart';
-import 'package:bonilla_portal/src/provider/push_notifications_provider.dart';
+import 'package:bonilla_portal/features/account/presentation/account_page.dart';
+import 'package:bonilla_portal/features/pallets/presentation/pallets_list_page.dart';
+import 'package:bonilla_portal/features/transfers/presentation/reclame_create_page.dart';
+import 'package:bonilla_portal/features/transfers/presentation/transfers_create_page.dart';
+import 'package:bonilla_portal/features/transfers/presentation/transfers_list_page.dart';
+import 'package:bonilla_portal/features/transfers/presentation/pallet_transfer_history_page.dart';
+import 'package:bonilla_portal/core/notifications/push_notifications_provider.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/material.dart';
-import 'package:bonilla_portal/src/pages/Contact/client_contact_page.dart';
-import 'package:bonilla_portal/src/pages/client/categories/client_categories_list_page.dart';
-import 'package:bonilla_portal/src/pages/client/favorites/client_favorites_page.dart';
-import 'package:bonilla_portal/src/pages/client/sub_subcategories/client_sub_subcategories_page.dart';
-import 'package:bonilla_portal/src/pages/client/subcategories/client_subcategories_page.dart';
-import 'package:bonilla_portal/src/pages/home/client_home_page.dart';
-import 'package:bonilla_portal/src/pages/login/login_page.dart';
-import 'package:bonilla_portal/src/pages/register/register_page.dart';
-import 'package:bonilla_portal/src/utils/my_colors.dart';
-import 'package:bonilla_portal/src/utils/splashScreen.dart';
+import 'package:bonilla_portal/features/catalog/presentation/catalog_category_list_page.dart';
+import 'package:bonilla_portal/features/catalog/presentation/catalog_home_page.dart';
+import 'package:bonilla_portal/features/catalog/presentation/catalog_product_list_page.dart';
+import 'package:bonilla_portal/features/catalog/presentation/catalog_sub_subcategory_list_page.dart';
+import 'package:bonilla_portal/features/catalog/presentation/catalog_subcategory_list_page.dart';
+import 'package:bonilla_portal/features/auth/presentation/login_page.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:bonilla_portal/features/auth/presentation/register_page.dart';
+import 'package:bonilla_portal/core/utils/my_colors.dart';
+import 'package:bonilla_portal/core/utils/splashScreen.dart';
 import 'package:flutter/services.dart';
-import 'package:provider/provider.dart';
 
 PushNotificationsProvider pushNotificationsProvider = PushNotificationsProvider();
 
@@ -47,7 +41,11 @@ void main() async {
     DeviceOrientation.portraitUp,
     DeviceOrientation.portraitDown,
   ]).then((_) {
-    runApp(MyApp(pushNotificationsProvider: pushNotificationsProvider));  // Pasa la instancia del provider
+    runApp(
+      ProviderScope(
+        child: MyApp(pushNotificationsProvider: pushNotificationsProvider),
+      ),
+    );
   });
 }
 
@@ -83,42 +81,40 @@ class _MyAppState extends State<MyApp> {
 
   @override
   Widget build(BuildContext context) {
-    return MultiProvider(
-      providers: [
-        // Aquí definimos todos los providers que vas a necesitar en la aplicación
-        ChangeNotifierProvider(create: (_) => PalletsListController()),
-        ChangeNotifierProvider(create: (_) => TransfersHistoryController()),
-        ChangeNotifierProvider(create: (_) => TransfersCreateController()),
-        ChangeNotifierProvider(create: (_) => ReclameCreateController()),
-        // Agrega más providers si los necesitas
-      ],
-      child: MaterialApp(
+    return MaterialApp(
         title: 'Grupo Bonilla',
         debugShowCheckedModeBanner: false,
         initialRoute: 'splashscreen',
         routes: {
           'splashscreen': (BuildContext context) => const SplashScreen(),
           'login': (BuildContext context) => const LoginPage(),
-          'client/home': (BuildContext context) => const ClientHomePage(),
-          'user/account': (BuildContext context) => const UserAccountPage(),
           'register': (BuildContext context) => const RegisterPage(),
-
+          // Home catálogo (mismo destino con rutas legacy y cortas)
+          'home': (BuildContext context) => const CatalogHomePage(),
+          'user/account': (BuildContext context) => const AccountPage(),
+          'categories/list': (BuildContext context) => const CatalogCategoryListPage(),
+          'subcategories/list': (BuildContext context) => const CatalogSubcategoryListPage(),
+          'sub/subcategories/list': (BuildContext context) => const CatalogSubSubcategoryListPage(),
+          'products/list': (BuildContext context) => const CatalogProductListPage(),
           'pallets/list': (BuildContext context) => const PalletsListPage(),
-          'client/categories/list': (BuildContext context) => const CategoryPage(),
-          'client/subcategories/list': (BuildContext context) => const ClientSubcategoriesListPage(),
-          'client/subsubcategories/list': (BuildContext context) => const ClientSubSubcategoriesListPage(),
           'user/pallets/list': (BuildContext context) => const PalletsListPage(),
-          'user/pallets/detail': (BuildContext context) => const UserPalletsDetailPage(pallet: null),
           'transfers/create': (BuildContext context) => const TransfersCreatePage(),
           'reclame/create': (BuildContext context) => const ReclameCreatePage(),
-
-          'transfers/list': (BuildContext context) => const UserTransfersHistoryPage(),
-          'pallet/transfer/history': (BuildContext context) => const PalletTransfersHistoryPage(pallet: null),
-          'client/favorites': (BuildContext context) => const ClientFavoritesPage(),
-          'client/contact': (BuildContext context) => const ClientContactPage(),
+          'transfers/list': (BuildContext context) => const TransfersListPage(),
+          'pallet/transfer/history': (BuildContext context) =>  const PalletTransferHistoryPage(pallet: null),
+          'roles': (BuildContext context) => Scaffold(
+                appBar: AppBar(title: const Text('Seleccionar rol')),
+                body: const Center(
+                  child: Text('Pendiente de pantalla de roles.'),
+                ),
+              ),
         },
         theme: ThemeData(
-          colorScheme: const ColorScheme.light().copyWith(primary: MyColors.secondyColor),
+          useMaterial3: true,
+          colorScheme: ColorScheme.fromSeed(
+            seedColor: MyColors.secondyColor,
+            brightness: Brightness.light,
+          ),
           appBarTheme: AppBarTheme(
             elevation: 0,
             backgroundColor: MyColors.secondyColor,
@@ -133,7 +129,6 @@ class _MyAppState extends State<MyApp> {
             ),
           ),
         ),
-      ),
     );
   }
 
