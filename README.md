@@ -1,6 +1,19 @@
 # bonilla_portal
 
-Aplicación dedicada especialmente para el manejo de colaboradores de Mega Ferreteria Bonilla, en la cual se llevará acabo varias funciones dependiendo el usuario.
+Restructura APP - Patrón MVVM - Arquitectura limpia
+
+App Flutter para colaboradores de Mega Ferretería Bonilla: login/registro, catálogo de productos, gestión de pallets, transferencias entre usuarios, reclamos, cuenta de usuario y notificaciones push (Firebase).
+
+Stack: 
+Flutter SDK ≥3.10, 
+Riverpod 2.x (migración en curso), 
+Dio + http, 
+Firebase Core/Messaging, 
+shared_preferences, 
+conectividad,
+UI con Material 3.
+
+
 
 ## Getting Started
 
