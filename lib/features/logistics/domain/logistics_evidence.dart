@@ -1,0 +1,44 @@
+class LogisticsEvidence {
+  const LogisticsEvidence({
+    this.id,
+    this.type,
+    this.url,
+    this.localPath,
+    this.createdAt,
+  });
+
+  final String? id;
+  final String? type;
+  final String? url;
+  final String? localPath;
+  final DateTime? createdAt;
+
+  factory LogisticsEvidence.fromJson(Map<String, dynamic> json) {
+    return LogisticsEvidence(
+      id: _toString(json['id']),
+      type: _toString(json['type'] ?? json['tipo']),
+      url: _toString(json['url'] ?? json['fileUrl'] ?? json['file_url']),
+      localPath: _toString(json['localPath'] ?? json['local_path']),
+      createdAt: _toDate(json['createdAt'] ?? json['created_at']),
+    );
+  }
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'type': type,
+        'url': url,
+        'localPath': localPath,
+        'createdAt': createdAt?.toIso8601String(),
+      };
+
+  static String? _toString(dynamic value) {
+    if (value == null) return null;
+    return value.toString();
+  }
+
+  static DateTime? _toDate(dynamic value) {
+    if (value == null) return null;
+    if (value is DateTime) return value;
+    return DateTime.tryParse(value.toString());
+  }
+}
