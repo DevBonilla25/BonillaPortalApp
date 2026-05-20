@@ -495,6 +495,20 @@ class _CatalogHomePageState extends ConsumerState<CatalogHomePage> {
           ListTile(
             onTap: () {
               Navigator.pop(context);
+              Navigator.pushNamed(context, 'logistics/home');
+            },
+            title: Text(
+              'Logistica',
+              style: TextStyle(color: MyColors.secondyColor),
+            ),
+            trailing: Icon(
+              Icons.local_shipping_outlined,
+              color: MyColors.primarycolor,
+            ),
+          ),
+          ListTile(
+            onTap: () {
+              Navigator.pop(context);
               Navigator.pushNamed(context, 'user/account');
             },
             title: Text(

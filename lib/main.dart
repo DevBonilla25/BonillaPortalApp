@@ -1,4 +1,7 @@
 import 'package:bonilla_portal/features/account/presentation/account_page.dart';
+import 'package:bonilla_portal/features/logistics/presentation/logistics_home_page.dart';
+import 'package:bonilla_portal/features/logistics/presentation/logistics_ticket_detail_page.dart';
+import 'package:bonilla_portal/features/logistics/presentation/logistics_tickets_list_page.dart';
 import 'package:bonilla_portal/features/pallets/presentation/pallets_list_page.dart';
 import 'package:bonilla_portal/features/transfers/presentation/reclame_create_page.dart';
 import 'package:bonilla_portal/features/transfers/presentation/transfers_create_page.dart';
@@ -102,6 +105,9 @@ class _MyAppState extends State<MyApp> {
           'reclame/create': (BuildContext context) => const ReclameCreatePage(),
           'transfers/list': (BuildContext context) => const TransfersListPage(),
           'pallet/transfer/history': (BuildContext context) =>  const PalletTransferHistoryPage(pallet: null),
+          'logistics/home': (BuildContext context) => const LogisticsHomePage(),
+          'logistics/tickets': (BuildContext context) => const LogisticsTicketsListPage(),
+          'logistics/ticket/detail': (BuildContext context) => const LogisticsTicketDetailPage(),
           'roles': (BuildContext context) => Scaffold(
                 appBar: AppBar(title: const Text('Seleccionar rol')),
                 body: const Center(
