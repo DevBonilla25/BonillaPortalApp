@@ -13,6 +13,7 @@ import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/material.dart';
 import 'package:bonilla_portal/features/catalog/presentation/catalog_category_list_page.dart';
 import 'package:bonilla_portal/features/catalog/presentation/catalog_home_page.dart';
+import 'package:bonilla_portal/features/dashboard/presentation/dashboard_page.dart';
 import 'package:bonilla_portal/features/catalog/presentation/catalog_product_list_page.dart';
 import 'package:bonilla_portal/features/catalog/presentation/catalog_sub_subcategory_list_page.dart';
 import 'package:bonilla_portal/features/catalog/presentation/catalog_subcategory_list_page.dart';
@@ -92,8 +93,10 @@ class _MyAppState extends State<MyApp> {
           'splashscreen': (BuildContext context) => const SplashScreen(),
           'login': (BuildContext context) => const LoginPage(),
           'register': (BuildContext context) => const RegisterPage(),
-          // Home catálogo (mismo destino con rutas legacy y cortas)
-          'home': (BuildContext context) => const CatalogHomePage(),
+          // Página principal por defecto (dashboard)
+          'home': (BuildContext context) => const DashboardPage(),
+          'dashboard': (BuildContext context) => const DashboardPage(),
+          'catalog/home': (BuildContext context) => const CatalogHomePage(),
           'user/account': (BuildContext context) => const AccountPage(),
           'categories/list': (BuildContext context) => const CatalogCategoryListPage(),
           'subcategories/list': (BuildContext context) => const CatalogSubcategoryListPage(),
