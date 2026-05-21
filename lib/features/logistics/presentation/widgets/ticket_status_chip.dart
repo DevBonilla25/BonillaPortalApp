@@ -40,7 +40,8 @@ class TicketStatusChip extends StatelessWidget {
     if (normalized.contains('ruta') || normalized.contains('despach')) {
       return Colors.blue;
     }
-    if (normalized.contains('carg')) {
+    if (normalized.contains('prepar') ||
+        normalized.contains('carg')) {
       return Colors.orange;
     }
     return Colors.grey;
