@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:bonilla_portal/features/transfers/presentation/transfer_detail_notifier.dart';
-import 'package:bonilla_portal/features/transfers/presentation/transfers_providers.dart';
+import 'package:bonilla_portal/features/pallets/transfers/presentation/transfer_detail_notifier.dart';
+import 'package:bonilla_portal/core/session/session_user_provider.dart';
 import 'package:bonilla_portal/features/pallets/domain/pallet.dart';
-import 'package:bonilla_portal/features/transfers/domain/transfer.dart';
+import 'package:bonilla_portal/features/pallets/transfers/domain/transfer.dart';
 import 'package:bonilla_portal/core/domain/user.dart';
 import 'package:bonilla_portal/core/utils/my_colors.dart';
 import 'package:bonilla_portal/core/widgets/loading_text_widget.dart';
@@ -40,7 +40,7 @@ class _TransfersDetailPageState extends ConsumerState<TransfersDetailPage> {
   @override
   Widget build(BuildContext context) {
     final detailAsync = ref.watch(transferDetailProvider(_arg));
-    final sessionAsync = ref.watch(transfersSessionUserProvider);
+    final sessionAsync = ref.watch(sessionUserProvider);
 
     return Scaffold(
       backgroundColor: MyColors.secondyColor,

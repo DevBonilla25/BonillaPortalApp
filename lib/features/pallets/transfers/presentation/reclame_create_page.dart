@@ -1,4 +1,4 @@
-import 'package:bonilla_portal/features/transfers/presentation/reclame_create_notifier.dart';
+import 'package:bonilla_portal/features/pallets/transfers/presentation/reclame_create_notifier.dart';
 import 'package:bonilla_portal/core/utils/my_colors.dart';
 import 'package:bonilla_portal/core/utils/my_snackbar.dart';
 import 'package:bonilla_portal/core/utils/utils.dart';

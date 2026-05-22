@@ -2,11 +2,10 @@ import 'package:bonilla_portal/features/account/presentation/account_page.dart';
 import 'package:bonilla_portal/features/logistics/presentation/logistics_home_page.dart';
 import 'package:bonilla_portal/features/logistics/presentation/logistics_ticket_detail_page.dart';
 import 'package:bonilla_portal/features/logistics/presentation/logistics_tickets_list_page.dart';
-import 'package:bonilla_portal/features/pallets/presentation/pallets_list_page.dart';
-import 'package:bonilla_portal/features/transfers/presentation/reclame_create_page.dart';
-import 'package:bonilla_portal/features/transfers/presentation/transfers_create_page.dart';
-import 'package:bonilla_portal/features/transfers/presentation/transfers_list_page.dart';
-import 'package:bonilla_portal/features/transfers/presentation/pallet_transfer_history_page.dart';
+import 'package:bonilla_portal/core/navigation/app_route_generator.dart';
+import 'package:bonilla_portal/features/pallets/transfers/presentation/reclame_create_page.dart';
+import 'package:bonilla_portal/features/pallets/transfers/presentation/transfers_create_page.dart';
+import 'package:bonilla_portal/features/pallets/transfers/presentation/pallet_transfer_history_page.dart';
 import 'package:bonilla_portal/core/notifications/push_notifications_provider.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
@@ -89,6 +88,7 @@ class _MyAppState extends State<MyApp> {
         title: 'Grupo Bonilla',
         debugShowCheckedModeBanner: false,
         initialRoute: 'splashscreen',
+        onGenerateRoute: AppRouteGenerator.onGenerateRoute,
         routes: {
           'splashscreen': (BuildContext context) => const SplashScreen(),
           'login': (BuildContext context) => const LoginPage(),
@@ -102,11 +102,8 @@ class _MyAppState extends State<MyApp> {
           'subcategories/list': (BuildContext context) => const CatalogSubcategoryListPage(),
           'sub/subcategories/list': (BuildContext context) => const CatalogSubSubcategoryListPage(),
           'products/list': (BuildContext context) => const CatalogProductListPage(),
-          'pallets/list': (BuildContext context) => const PalletsListPage(),
-          'user/pallets/list': (BuildContext context) => const PalletsListPage(),
           'transfers/create': (BuildContext context) => const TransfersCreatePage(),
           'reclame/create': (BuildContext context) => const ReclameCreatePage(),
-          'transfers/list': (BuildContext context) => const TransfersListPage(),
           'pallet/transfer/history': (BuildContext context) =>  const PalletTransferHistoryPage(pallet: null),
           'logistics/home': (BuildContext context) => const LogisticsHomePage(),
           'logistics/tickets': (BuildContext context) => const LogisticsTicketsListPage(),

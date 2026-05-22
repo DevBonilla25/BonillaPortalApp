@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'package:bonilla_portal/core/domain/user.dart';
 import 'package:bonilla_portal/core/navigation/app_drawer_item.dart';
+import 'package:bonilla_portal/core/navigation/pallets_hub_routes.dart';
 
 /// Definición centralizada del menú lateral (una sola fuente de verdad).
 class AppDrawerMenu {
@@ -24,13 +25,8 @@ class AppDrawerMenu {
     ),
     AppDrawerItem(
       title: 'Pallets',
-      route: 'pallets/list',
+      route: PalletsHubRoutes.hub,
       assetIcon: 'assets/img/pallet.png',
-    ),
-    AppDrawerItem(
-      title: 'Historial transferencias',
-      route: 'transfers/list',
-      icon: Icons.history,
     ),
     AppDrawerItem(
       title: 'Mi cuenta',

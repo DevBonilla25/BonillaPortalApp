@@ -1,7 +1,7 @@
 import 'dart:io';
 
 import 'package:dio/dio.dart';
-import 'package:bonilla_portal/features/transfers/domain/transfer.dart';
+import 'package:bonilla_portal/features/pallets/transfers/domain/transfer.dart';
 
 /// Acceso HTTP a endpoints de transferencias (antes en [TransfersProvider] con `http`).
 class TransfersRepository {
