@@ -2,8 +2,8 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:bonilla_portal/features/transfers/presentation/transfers_providers.dart';
-import 'package:bonilla_portal/features/transfers/domain/transfer.dart';
+import 'package:bonilla_portal/features/pallets/transfers/presentation/transfers_providers.dart';
+import 'package:bonilla_portal/features/pallets/transfers/domain/transfer.dart';
 
 /// Estado del listado de transferencias del usuario.
 class TransfersListUiState {

@@ -1,6 +1,7 @@
 import 'dart:io';
 
-import 'package:bonilla_portal/features/transfers/presentation/transfers_create_notifier.dart';
+import 'package:bonilla_portal/core/navigation/pallets_hub_routes.dart';
+import 'package:bonilla_portal/features/pallets/transfers/presentation/transfers_create_notifier.dart';
 import 'package:bonilla_portal/features/pallets/domain/pallet.dart';
 import 'package:bonilla_portal/core/utils/my_colors.dart';
 import 'package:bonilla_portal/core/utils/my_snackbar.dart';
@@ -490,7 +491,7 @@ class _TransfersCreatePageState extends ConsumerState<TransfersCreatePage> {
       if (success) {
         Fluttertoast.showToast(msg: 'Transferencia creada con éxito');
         notifier.sendNotificationToReceiver();
-        Navigator.of(context).pop(true);
+        _returnAfterTransferCreated(context);
       } else {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
@@ -505,5 +506,18 @@ class _TransfersCreatePageState extends ConsumerState<TransfersCreatePage> {
         SnackBar(content: Text('Error durante el envío: $e')),
       );
     }
+  }
+
+  /// Vuelve al hub en pestaña Transferencias (o hace pop con `true` si el hub está debajo).
+  void _returnAfterTransferCreated(BuildContext context) {
+    final navigator = Navigator.of(context);
+    if (navigator.canPop()) {
+      navigator.pop(true);
+      return;
+    }
+    navigator.pushNamedAndRemoveUntil(
+      PalletsHubRoutes.hubTransfers,
+      (route) => route.isFirst,
+    );
   }
 }

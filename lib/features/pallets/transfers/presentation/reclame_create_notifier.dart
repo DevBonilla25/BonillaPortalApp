@@ -5,10 +5,10 @@ import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:bonilla_portal/features/pallets/presentation/pallets_providers.dart';
-import 'package:bonilla_portal/features/transfers/presentation/transfers_providers.dart';
+import 'package:bonilla_portal/features/pallets/transfers/presentation/transfers_providers.dart';
 import 'package:bonilla_portal/main.dart' show pushNotificationsProvider;
 import 'package:bonilla_portal/features/pallets/domain/pallet.dart';
-import 'package:bonilla_portal/features/transfers/domain/transfer.dart';
+import 'package:bonilla_portal/features/pallets/transfers/domain/transfer.dart';
 import 'package:bonilla_portal/core/domain/user.dart';
 import 'package:bonilla_portal/core/utils/shared_pref.dart';
 

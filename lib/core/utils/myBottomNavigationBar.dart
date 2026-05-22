@@ -1,8 +1,8 @@
 
 import 'package:curved_navigation_bar/curved_navigation_bar.dart';
 import 'package:flutter/material.dart';
-import 'package:bonilla_portal/features/transfers/presentation/transfers_create_page.dart';
 import 'package:bonilla_portal/features/catalog/presentation/catalog_home_page.dart';
+import 'package:bonilla_portal/features/pallets/transfers/presentation/transfers_list_tab.dart';
 import 'my_colors.dart';
 
 class BottomNavBar extends StatefulWidget {
@@ -16,7 +16,7 @@ class _BottomNavBarState extends State<BottomNavBar> {
 
   final List<Widget> _pages = [
     const CatalogHomePage(),
-    TransfersCreatePage(),
+    const TransfersListTab(),
   ];
 
   @override

@@ -20,8 +20,6 @@ class DashboardPage extends ConsumerStatefulWidget {
 }
 
 class _DashboardPageState extends ConsumerState<DashboardPage> {
-  static const _bodyBackground = Color(0xFFEDECF2);
-
   @override
   Widget build(BuildContext context) {
     final userAsync = ref.watch(dashboardSessionUserProvider);
@@ -86,7 +84,7 @@ class _DashboardBody extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ColoredBox(
-      color: _DashboardPageState._bodyBackground,
+      color: MyColors.screenBackground,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -108,7 +106,7 @@ class _DashboardBody extends StatelessWidget {
           Expanded(
             child: Container(
               decoration: const BoxDecoration(
-                color: _DashboardPageState._bodyBackground,
+                color: MyColors.screenBackground,
                 borderRadius: BorderRadius.only(
                   topLeft: Radius.circular(24),
                   topRight: Radius.circular(24),
