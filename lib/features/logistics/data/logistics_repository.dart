@@ -1,6 +1,7 @@
 import 'package:dio/dio.dart';
 
 import 'package:bonilla_portal/features/logistics/data/logistics_api_paths.dart';
+import 'package:bonilla_portal/features/logistics/data/logistics_mock_data.dart';
 import 'package:bonilla_portal/features/logistics/domain/logistics_event.dart';
 import 'package:bonilla_portal/features/logistics/domain/logistics_ticket.dart';
 
@@ -25,9 +26,13 @@ class LogisticsRepository {
           'pageSize': pageSize,
         },
       );
-      return _ticketListFrom(res.data);
+      final tickets = _ticketListFrom(res.data);
+      if (tickets.isEmpty && (res.statusCode ?? 0) >= 400) {
+        return LogisticsMockData.tickets;
+      }
+      return tickets;
     } on DioException {
-      return [];
+      return LogisticsMockData.tickets;
     }
   }
 
@@ -36,10 +41,12 @@ class LogisticsRepository {
     try {
       final res = await _dio.get(LogisticsApiPaths.ticketDetail(ticketId));
       final data = _payloadMap(res.data);
-      if (data == null) return null;
+      if (data == null || (res.statusCode ?? 0) >= 400) {
+        return LogisticsMockData.findById(ticketId);
+      }
       return LogisticsTicket.fromJson(data);
     } on DioException {
-      return null;
+      return LogisticsMockData.findById(ticketId);
     }
   }
 

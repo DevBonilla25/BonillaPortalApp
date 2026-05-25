@@ -1,8 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'package:bonilla_portal/core/utils/my_colors.dart';
 import 'package:bonilla_portal/features/logistics/domain/logistics_ticket.dart';
 import 'package:bonilla_portal/features/logistics/presentation/logistics_ticket_detail_notifier.dart';
+import 'package:bonilla_portal/features/logistics/presentation/widgets/ticket_action_panel.dart';
+import 'package:bonilla_portal/features/logistics/presentation/widgets/ticket_customer_card.dart';
+import 'package:bonilla_portal/features/logistics/presentation/widgets/ticket_guide_preview.dart';
 import 'package:bonilla_portal/features/logistics/presentation/widgets/ticket_products_list.dart';
 import 'package:bonilla_portal/features/logistics/presentation/widgets/ticket_status_chip.dart';
 import 'package:bonilla_portal/features/logistics/presentation/widgets/ticket_timeline.dart';
@@ -25,7 +29,11 @@ class LogisticsTicketDetailPage extends ConsumerWidget {
     final ticketAsync = ref.watch(provider);
 
     return Scaffold(
-      appBar: AppBar(title: Text(routeSeed?.code ?? 'Detalle de ticket')),
+      backgroundColor: MyColors.screenBackground,
+      appBar: AppBar(
+        title: Text(routeSeed?.code ?? 'Detalle de ticket'),
+        elevation: 0,
+      ),
       body: ticketAsync.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (error, _) => Center(child: Text(error.toString())),
@@ -34,40 +42,31 @@ class LogisticsTicketDetailPage extends ConsumerWidget {
             return const Center(child: Text('No se pudo cargar el ticket.'));
           }
           return ListView(
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
             children: [
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(
-                    child: Text(
-                      ticket.customerName ?? 'Cliente sin nombre',
-                      style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                            fontWeight: FontWeight.w700,
-                          ),
-                    ),
-                  ),
-                  TicketStatusChip(status: ticket.status ?? ''),
-                ],
+              _HeaderCard(ticket: ticket),
+              const SizedBox(height: 12),
+              TicketCustomerCard(ticket: ticket),
+              const SizedBox(height: 12),
+              _SectionHeader(title: 'PRODUCTOS', icon: Icons.inventory_2_outlined),
+              const SizedBox(height: 6),
+              TicketProductsList(products: ticket.products),
+              const SizedBox(height: 12),
+              _SectionHeader(title: 'GUÍA', icon: Icons.image_outlined),
+              const SizedBox(height: 6),
+              TicketGuidePreview(imageUrl: ticket.guideImageUrl),
+              const SizedBox(height: 12),
+              _SectionHeader(title: 'CAMBIAR ESTADO', icon: Icons.swap_horiz_outlined),
+              const SizedBox(height: 6),
+              TicketActionPanel(
+                role: ticket.assignedRole ?? '',
+                status: ticket.status ?? '',
               ),
               const SizedBox(height: 12),
-              _InfoRow(label: 'Prioridad', value: ticket.priority),
-              _InfoRow(label: 'Telefono', value: ticket.customerPhone),
-              _InfoRow(label: 'Direccion', value: ticket.address),
-              _InfoRow(label: 'Referencia', value: ticket.reference),
-              _InfoRow(label: 'Zona', value: ticket.zone),
-              _InfoRow(label: 'Observaciones', value: ticket.observations),
-              const SizedBox(height: 18),
-              _SectionTitle(title: 'Productos'),
-              TicketProductsList(products: ticket.products),
-              const SizedBox(height: 18),
-              _SectionTitle(title: 'Timeline'),
+              _SectionHeader(title: 'TIMELINE', icon: Icons.timeline_outlined),
+              const SizedBox(height: 6),
               TicketTimeline(events: ticket.events),
-              const SizedBox(height: 18),
-              _SectionTitle(title: 'Acciones'),
-              const Text(
-                'Las acciones de cambio de estado se habilitaran en la Fase 3.',
-              ),
+              const SizedBox(height: 24),
             ],
           );
         },
@@ -85,50 +84,175 @@ class LogisticsTicketDetailPage extends ConsumerWidget {
   }
 }
 
-class _SectionTitle extends StatelessWidget {
-  const _SectionTitle({required this.title});
+class _HeaderCard extends StatelessWidget {
+  const _HeaderCard({required this.ticket});
 
-  final String title;
+  final LogisticsTicket ticket;
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
-      child: Text(
-        title,
-        style: Theme.of(context).textTheme.titleMedium?.copyWith(
-              fontWeight: FontWeight.w700,
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(14),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.05),
+            blurRadius: 10,
+            offset: const Offset(0, 2),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              Container(
+                width: 42,
+                height: 42,
+                decoration: BoxDecoration(
+                  color: MyColors.secondyColor.withOpacity(0.1),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Icon(
+                  Icons.person_outlined,
+                  color: MyColors.secondyColor,
+                  size: 22,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      ticket.customerName ?? 'Cliente sin nombre',
+                      style: TextStyle(
+                        color: MyColors.secondyColor,
+                        fontWeight: FontWeight.w700,
+                        fontSize: 17,
+                      ),
+                    ),
+                    if (ticket.code != null)
+                      Text(
+                        ticket.code!,
+                        style: TextStyle(
+                          color: MyColors.secondyColorOpacity,
+                          fontSize: 13,
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+              TicketStatusChip(status: ticket.status ?? ''),
+            ],
+          ),
+          const SizedBox(height: 14),
+          const Divider(height: 1),
+          const SizedBox(height: 14),
+          Row(
+            children: [
+              _MetaTag(
+                icon: Icons.flag_outlined,
+                label: ticket.priority ?? 'Sin prioridad',
+                color: _priorityColor(ticket.priority),
+              ),
+              const SizedBox(width: 10),
+              _MetaTag(
+                icon: Icons.badge_outlined,
+                label: ticket.assignedRole ?? 'Rol no definido',
+                color: MyColors.secondyColor,
+              ),
+              const SizedBox(width: 10),
+              _MetaTag(
+                icon: Icons.inventory_2_outlined,
+                label: '${ticket.products.length} prod.',
+                color: Colors.teal,
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Color _priorityColor(String? priority) {
+    final p = (priority ?? '').toLowerCase();
+    if (p.contains('alta') || p.contains('urgent')) return Colors.red;
+    if (p.contains('media') || p.contains('normal')) return Colors.orange;
+    return Colors.blueGrey;
+  }
+}
+
+class _MetaTag extends StatelessWidget {
+  const _MetaTag({
+    required this.icon,
+    required this.label,
+    required this.color,
+  });
+
+  final IconData icon;
+  final String label;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return Expanded(
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+        decoration: BoxDecoration(
+          color: color.withOpacity(0.08),
+          borderRadius: BorderRadius.circular(8),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, size: 14, color: color),
+            const SizedBox(width: 4),
+            Flexible(
+              child: Text(
+                label,
+                style: TextStyle(
+                  color: color,
+                  fontSize: 11,
+                  fontWeight: FontWeight.w600,
+                ),
+                overflow: TextOverflow.ellipsis,
+              ),
             ),
+          ],
+        ),
       ),
     );
   }
 }
 
-class _InfoRow extends StatelessWidget {
-  const _InfoRow({
-    required this.label,
-    required this.value,
-  });
+class _SectionHeader extends StatelessWidget {
+  const _SectionHeader({required this.title, required this.icon});
 
-  final String label;
-  final String? value;
+  final String title;
+  final IconData icon;
 
   @override
   Widget build(BuildContext context) {
-    if (value == null || value!.isEmpty) return const SizedBox.shrink();
     return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.only(top: 4, bottom: 2),
       child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          SizedBox(
-            width: 110,
-            child: Text(
-              label,
-              style: const TextStyle(fontWeight: FontWeight.w700),
+          Icon(icon, size: 18, color: MyColors.secondyColor),
+          const SizedBox(width: 8),
+          Text(
+            title,
+            style: TextStyle(
+              color: MyColors.secondyColor,
+              fontWeight: FontWeight.w800,
+              fontSize: 13,
+              letterSpacing: 0.8,
             ),
           ),
-          Expanded(child: Text(value!)),
         ],
       ),
     );
