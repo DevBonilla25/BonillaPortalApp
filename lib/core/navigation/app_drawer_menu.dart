@@ -19,7 +19,7 @@ class AppDrawerMenu {
       icon: Icons.local_shipping_outlined,
     ),
     AppDrawerItem(
-      title: 'Catalogo',
+      title: 'Productos',
       route: 'catalog/home',
       icon: Icons.storefront_outlined,
     ),

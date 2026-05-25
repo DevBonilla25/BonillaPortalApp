@@ -99,7 +99,11 @@ class _TicketListTab extends StatelessWidget {
         return DashboardTicketCard(
           ticket: ticket,
           onTap: () {
-            // Detalle: conectar cuando exista ruta con argumentos.
+            Navigator.pushNamed(
+              context,
+              'logistics/ticket/detail',
+              arguments: {'id': ticket.id},
+            );
           },
         );
       },

@@ -4,7 +4,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:bonilla_portal/core/widgets/no_data_widget.dart';
 import 'package:bonilla_portal/features/logistics/domain/logistics_ticket.dart';
 import 'package:bonilla_portal/features/logistics/presentation/logistics_providers.dart';
-import 'package:bonilla_portal/features/logistics/presentation/logistics_ticket_detail_page.dart';
 import 'package:bonilla_portal/features/logistics/presentation/logistics_tickets_list_notifier.dart';
 import 'package:bonilla_portal/features/logistics/presentation/widgets/pending_sync_banner.dart';
 import 'package:bonilla_portal/features/logistics/presentation/widgets/ticket_status_chip.dart';
@@ -84,11 +83,10 @@ class _LogisticsTicketsListPageState extends ConsumerState<LogisticsTicketsListP
                 for (final ticket in vm.tickets)
                   _TicketCard(
                     ticket: ticket,
-                    onTap: () => Navigator.push(
+                    onTap: () => Navigator.pushNamed(
                       context,
-                      MaterialPageRoute<void>(
-                        builder: (_) => LogisticsTicketDetailPage(seed: ticket),
-                      ),
+                      'logistics/ticket/detail',
+                      arguments: ticket,
                     ),
                   ),
                 if (vm.isLoading)
@@ -124,17 +122,45 @@ class _TicketCard extends StatelessWidget {
         side: BorderSide(color: Colors.grey.shade300),
       ),
       child: ListTile(
+        contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
         onTap: onTap,
-        title: Text(ticket.code ?? 'Ticket ${ticket.id ?? ''}'),
-        subtitle: Text(
-          [
-            if (ticket.customerName != null) ticket.customerName,
-            if (ticket.address != null) ticket.address,
-          ].join(' - '),
-          maxLines: 2,
-          overflow: TextOverflow.ellipsis,
+        title: Row(
+          children: [
+            Expanded(
+              child: Text(
+                ticket.code ?? 'Ticket ${ticket.id ?? ''}',
+                style: const TextStyle(fontWeight: FontWeight.w700),
+              ),
+            ),
+            TicketStatusChip(status: ticket.status ?? ''),
+          ],
         ),
-        trailing: TicketStatusChip(status: ticket.status ?? ''),
+        subtitle: Padding(
+          padding: const EdgeInsets.only(top: 8),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                ticket.customerName ?? 'Cliente sin nombre',
+                style: const TextStyle(fontWeight: FontWeight.w600),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                [
+                  if (ticket.address != null) ticket.address,
+                  if (ticket.zone != null) ticket.zone,
+                ].join(' - '),
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+              ),
+              const SizedBox(height: 8),
+              Text(
+                '${ticket.priority ?? 'Sin prioridad'} | ${ticket.products.length} productos',
+                style: TextStyle(color: Colors.grey.shade600, fontSize: 12),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }

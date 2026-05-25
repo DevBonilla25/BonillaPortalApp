@@ -12,19 +12,33 @@ class TicketStatusChip extends StatelessWidget {
   Widget build(BuildContext context) {
     final color = colorFor(status);
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
       decoration: BoxDecoration(
         color: color.withOpacity(0.12),
-        borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: color.withOpacity(0.35)),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: color.withOpacity(0.3)),
       ),
-      child: Text(
-        status.isEmpty ? 'Sin estado' : status,
-        style: TextStyle(
-          color: color,
-          fontWeight: FontWeight.w700,
-          fontSize: 12,
-        ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: 7,
+            height: 7,
+            decoration: BoxDecoration(
+              color: color,
+              shape: BoxShape.circle,
+            ),
+          ),
+          const SizedBox(width: 6),
+          Text(
+            status.isEmpty ? 'Sin estado' : status,
+            style: TextStyle(
+              color: color,
+              fontWeight: FontWeight.w700,
+              fontSize: 12,
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -40,8 +54,7 @@ class TicketStatusChip extends StatelessWidget {
     if (normalized.contains('ruta') || normalized.contains('despach')) {
       return Colors.blue;
     }
-    if (normalized.contains('prepar') ||
-        normalized.contains('carg')) {
+    if (normalized.contains('prepar') || normalized.contains('carg')) {
       return Colors.orange;
     }
     return Colors.grey;
