@@ -2,51 +2,87 @@ import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:dio/dio.dart';
 import 'package:bonilla_portal/core/domain/response_api.dart';
 import 'package:bonilla_portal/core/domain/user.dart';
-import 'package:bonilla_portal/core/utils/shared_pref.dart';
 
-/// Login contra el API y lectura/escritura mínima en preferencias.
+/// Resultado del login contra el portal ASP.NET (pallets).
+class PortalLoginAttempt {
+  const PortalLoginAttempt._({
+    this.user,
+    this.errorMessage = '',
+  });
+
+  const PortalLoginAttempt.success(User user) : this._(user: user);
+
+  const PortalLoginAttempt.fail(String message)
+      : this._(errorMessage: message);
+
+  final User? user;
+  final String errorMessage;
+
+  bool get isSuccess => user != null;
+}
+
+/// Login y registro contra el API portal ASP.NET (sin persistencia local).
 class AuthRepository {
-  AuthRepository({required Dio dio, SharedPref? sharedPref})
-      : _dio = dio,
-        _prefs = sharedPref ?? SharedPref();
+  AuthRepository({required Dio dio}) : _dio = dio;
 
   final Dio _dio;
-  final SharedPref _prefs;
 
   static const _loginPath = '/api/ApiAccess/Login';
   static const _registerPath = '/api/ApiAccess/register';
 
   Future<Object> login(String email, String password, String firebaseToken) async {
+    final attempt = await tryLoginPortal(email, password, firebaseToken);
+    if (attempt.isSuccess && attempt.user != null) {
+      return attempt.user!;
+    }
+    if (attempt.errorMessage.isNotEmpty) {
+      return ResponseApi(title: 'Error', detail: attempt.errorMessage, status: 401);
+    }
+    return ResponseApi(title: 'Error', detail: 'Error de autenticación', status: 401);
+  }
+
+  /// Login ASP.NET (usuario o correo + contraseña). [firebaseToken] puede ir vacío.
+  Future<PortalLoginAttempt> tryLoginPortal(
+    String userOrEmail,
+    String password,
+    String firebaseToken,
+  ) async {
     try {
       final res = await _dio.get(
         _loginPath,
         queryParameters: {
-          'User': email,
+          'User': userOrEmail,
           'Password': password,
           'firebaseToken': firebaseToken,
         },
       );
       final body = _toMap(res.data);
       if (body == null) {
-        return ResponseApi(title: 'Error', detail: 'Respuesta inválida', status: res.statusCode);
+        return const PortalLoginAttempt.fail('Respuesta inválida');
       }
       final code = res.statusCode ?? 0;
       if (code == 200 || code == 201) {
-        return User.fromJson(body);
+        return PortalLoginAttempt.success(User.fromJson(body));
       }
-      return ResponseApi.fromJson(body);
+      try {
+        return PortalLoginAttempt.fail(
+          ResponseApi.fromJson(body).detail ?? 'Credenciales inválidas',
+        );
+      } catch (_) {
+        return const PortalLoginAttempt.fail('Credenciales inválidas');
+      }
     } on DioException catch (e) {
       final body = _toMap(e.response?.data);
       if (body != null) {
-        return ResponseApi.fromJson(body);
+        try {
+          return PortalLoginAttempt.fail(
+            ResponseApi.fromJson(body).detail ?? e.message ?? 'Sin conexión',
+          );
+        } catch (_) {}
       }
-      return ResponseApi(
-        title: 'Error',
-        detail: e.message ?? 'Sin conexión',
-        status: e.response?.statusCode ?? 500,
-      );
+      return PortalLoginAttempt.fail(e.message ?? 'Sin conexión');
     } catch (e) {
-      return ResponseApi(title: 'Error', detail: e.toString(), status: 500);
+      return PortalLoginAttempt.fail(e.toString());
     }
   }
 
@@ -54,19 +90,6 @@ class AuthRepository {
     if (data is Map<String, dynamic>) return data;
     if (data is Map) return Map<String, dynamic>.from(data);
     return null;
-  }
-
-  void saveUser(User user) {
-    _prefs.save('user', user.toJson());
-  }
-
-  Future<Map<String, dynamic>?> readUserJson() async {
-    final raw = await _prefs.read('user');
-    return _toMap(raw);
-  }
-
-  void saveFirebaseToken(String? token) {
-    _prefs.save('firebaseToken', token);
   }
 
   /// Alta de usuario (mismo contrato que el antiguo `UsersProvider.create`).

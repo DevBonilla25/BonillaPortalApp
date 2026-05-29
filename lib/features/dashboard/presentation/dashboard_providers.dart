@@ -1,16 +1,10 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:bonilla_portal/core/domain/user.dart';
-import 'package:bonilla_portal/core/utils/shared_pref.dart';
+import 'package:bonilla_portal/features/logistics/presentation/logistics_providers.dart';
 
-/// Sesión del usuario para el dashboard (misma clave que auth).
+/// Sesión del usuario para el dashboard — delega al provider de logística
+/// que llama a GET /api/v1/auth/me y mantiene la sesión actualizada.
 final dashboardSessionUserProvider = FutureProvider<User>((ref) async {
-  final raw = await SharedPref().read('user');
-  if (raw is Map<String, dynamic>) {
-    return User.fromJson(raw);
-  }
-  if (raw is Map) {
-    return User.fromJson(Map<String, dynamic>.from(raw));
-  }
-  return User.fromJson({});
+  return ref.watch(logisticsSessionUserProvider.future);
 });

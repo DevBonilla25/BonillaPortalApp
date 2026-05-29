@@ -1,12 +1,15 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:bonilla_portal/core/domain/user.dart';
 import 'package:bonilla_portal/core/navigation/app_drawer_item.dart';
 import 'package:bonilla_portal/core/navigation/app_drawer_menu.dart';
+import 'package:bonilla_portal/core/navigation/pallets_hub_routes.dart';
 import 'package:bonilla_portal/core/utils/my_colors.dart';
+import 'package:bonilla_portal/features/logistics/presentation/logistics_providers.dart';
 
 /// Drawer reutilizable para dashboard, catálogo y otras pantallas con menú global.
-class AppDrawer extends StatelessWidget {
+class AppDrawer extends ConsumerWidget {
   const AppDrawer({
     super.key,
     required this.user,
@@ -25,19 +28,22 @@ class AppDrawer extends StatelessWidget {
   final bool replaceStackOnNavigate;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final menuItems = items ?? AppDrawerMenu.itemsFor(user);
+    final logisticsUser = ref.watch(logisticsSessionUserProvider).valueOrNull;
 
     return Drawer(
       width: 272,
       child: ListView(
         padding: EdgeInsets.zero,
         children: [
-          _AppDrawerHeader(user: user),
-          ...menuItems.map((item) => _AppDrawerTile(
-                item: item,
-                replaceStack: replaceStackOnNavigate || item.route == 'roles',
-              )),
+          _AppDrawerHeader(user: logisticsUser ?? user),
+          ...menuItems.map(
+            (item) => _AppDrawerTile(
+              item: item,
+              replaceStack: replaceStackOnNavigate || item.route == 'roles',
+            ),
+          ),
           const Divider(),
           ListTile(
             leading: Icon(Icons.logout, color: MyColors.primarycolor),
@@ -82,47 +88,47 @@ class _AppDrawerHeader extends StatelessWidget {
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 14),
             child: Row(
-          children: [
-            CircleAvatar(
-              radius: 22,
-              backgroundColor: MyColors.secondyColor,
-              child: Text(
-                inicial,
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontWeight: FontWeight.bold,
-                  fontSize: 16,
-                ),
-              ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    rol.isEmpty ? 'Hola' : 'Hola, $rol',
-                    style: TextStyle(
-                      fontSize: 12,
-                      color: Colors.white.withValues(alpha: 0.75),
-                    ),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    nombre.isEmpty ? 'Usuario' : nombre,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
+              children: [
+                CircleAvatar(
+                  radius: 22,
+                  backgroundColor: MyColors.secondyColor,
+                  child: Text(
+                    inicial,
                     style: const TextStyle(
-                      fontSize: 16,
                       color: Colors.white,
                       fontWeight: FontWeight.bold,
+                      fontSize: 16,
                     ),
                   ),
-                ],
-              ),
-            ),
-          ],
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        rol.isEmpty ? 'Hola' : 'Hola, $rol',
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: Colors.white.withValues(alpha: 0.75),
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        nombre.isEmpty ? 'Usuario' : nombre,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 16,
+                          color: Colors.white,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
             ),
           ),
         ),
@@ -140,21 +146,28 @@ class _AppDrawerTile extends StatelessWidget {
   final AppDrawerItem item;
   final bool replaceStack;
 
+  void _onTap(BuildContext context) {
+    Navigator.pop(context);
+
+    final route = PalletsHubRoutes.isHubRoute(item.route)
+        ? PalletsHubRoutes.hub
+        : item.route;
+
+    if (replaceStack) {
+      Navigator.pushNamedAndRemoveUntil(
+        context,
+        route,
+        (_) => false,
+      );
+    } else {
+      Navigator.pushNamed(context, route);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return ListTile(
-      onTap: () {
-        Navigator.pop(context);
-        if (replaceStack) {
-          Navigator.pushNamedAndRemoveUntil(
-            context,
-            item.route,
-            (route) => false,
-          );
-        } else {
-          Navigator.pushNamed(context, item.route);
-        }
-      },
+      onTap: () => _onTap(context),
       title: Text(
         item.title,
         style: TextStyle(color: MyColors.secondyColor),

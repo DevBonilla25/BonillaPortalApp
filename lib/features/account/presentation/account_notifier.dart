@@ -8,6 +8,8 @@ import 'package:image_picker/image_picker.dart';
 import 'package:bonilla_portal/features/account/data/account_repository.dart';
 import 'package:bonilla_portal/features/account/presentation/account_providers.dart';
 import 'package:bonilla_portal/core/domain/user.dart';
+import 'package:bonilla_portal/core/session/session_user_provider.dart';
+import 'package:bonilla_portal/features/logistics/presentation/logistics_providers.dart';
 import 'package:bonilla_portal/core/utils/my_snackbar.dart';
 import 'package:bonilla_portal/core/network/network_helper.dart';
 
@@ -67,11 +69,13 @@ class AccountNotifier extends AutoDisposeNotifier<AccountUiState> {
 
   Future<void> _bootstrap() async {
     try {
-      final user = await _repo.loadCachedUser();
-      if (user == null) {
+      final authRepo = ref.read(logisticsAuthRepositoryProvider);
+      var user = await authRepo.me();
+      user ??= await authRepo.readCachedUser();
+      if (user == null || (user.id ?? '').isEmpty) {
         state = state.copyWith(
           isLoading: false,
-          errorMessage: 'No se encontró información de sesión',
+          errorMessage: 'No se encontró sesión de logística. Inicia sesión de nuevo.',
         );
         return;
       }
@@ -136,7 +140,9 @@ class AccountNotifier extends AutoDisposeNotifier<AccountUiState> {
       if (responseApi.status == 201) {
         Fluttertoast.showToast(msg: responseApi.detail ?? '');
         final fresh = await _repo.fetchUserById(myUser.id ?? '');
-        _repo.persistUser(fresh);
+        await _repo.persistPortalUser(fresh);
+        ref.invalidate(sessionUserProvider);
+        ref.invalidate(logisticsSessionUserProvider);
         if (context.mounted) {
           Navigator.pushNamedAndRemoveUntil(
             context,

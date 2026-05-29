@@ -1,79 +1,116 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
-import 'package:bonilla_portal/core/utils/shared_pref.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:video_player/video_player.dart';
 
 import 'package:bonilla_portal/features/auth/presentation/login_page.dart';
+import 'package:bonilla_portal/features/logistics/presentation/logistics_providers.dart';
 
-
-class SplashScreen extends StatefulWidget {
-  const SplashScreen({Key? key}) : super(key: key);
+/// Splash: video en pantalla; sesión Laravel en paralelo → login o home al terminar.
+class SplashScreen extends ConsumerStatefulWidget {
+  const SplashScreen({super.key});
 
   @override
-  _SplashScreenState createState() => _SplashScreenState();
+  ConsumerState<SplashScreen> createState() => _SplashScreenState();
 }
 
-class _SplashScreenState extends State<SplashScreen> {
-  final SharedPref _sharedPref = SharedPref();
-  late VideoPlayerController _controller;
-  bool _videoEnded = false; // Variable para controlar si el video ha terminado
+class _SplashScreenState extends ConsumerState<SplashScreen> {
+  static const _videoAsset = 'assets/screenshot/splashgb.mp4';
+
+  late final Future<bool> _sessionFuture;
+
+  VideoPlayerController? _controller;
+  bool _left = false;
+  bool _videoEnded = false;
 
   @override
   void initState() {
     super.initState();
-    _controller = VideoPlayerController.asset('assets/screenshot/splashgb.mp4')
-      ..initialize().then((_) {
-        setState(() {});
-        _controller.play();
-        // Agrega un listener para detectar cuando el video llega al final
-        _controller.addListener(() async {
-          final pos = _controller.value.position;
-          final dur = _controller.value.duration;
-          if (dur == Duration.zero || pos < dur || _videoEnded) return;
+    _sessionFuture =
+        ref.read(logisticsAuthRepositoryProvider).hasValidSession();
+    _controller = VideoPlayerController.asset(_videoAsset)
+      ..addListener(_onVideoUpdate);
+    unawaited(_startVideo());
+  }
 
-          _videoEnded = true;
-          if (!mounted) return;
+  Future<void> _startVideo() async {
+    try {
+      await _controller!.initialize();
+      if (!mounted) return;
+      await _controller!.play();
+    } catch (_) {
+      _videoEnded = true;
+      unawaited(_tryLeave());
+    }
+  }
 
-          final userData = await _sharedPref.read('user');
-          if (userData != null) {
-            if (!mounted) return;
-            Navigator.pushNamedAndRemoveUntil(
-              context,
-              'home',
-              (route) => false,
-            );
-          } else {
-            if (!mounted) return;
-            Navigator.of(context).pushReplacement(
-              MaterialPageRoute<void>(
-                builder: (context) => const LoginPage(),
-              ),
-            );
-          }
-        });
-      });
+  void _onVideoUpdate() {
+    final ctrl = _controller;
+    if (ctrl == null || !mounted) return;
+
+    if (ctrl.value.isInitialized) {
+      setState(() {});
+    }
+
+    if (ctrl.value.isCompleted && !_videoEnded) {
+      _videoEnded = true;
+      unawaited(_tryLeave());
+    }
+  }
+
+  /// Navega cuando el video terminó y la sesión ya se resolvió (o espera lo mínimo).
+  Future<void> _tryLeave() async {
+    if (_left || !mounted) return;
+
+    final goHome = await _sessionFuture;
+    if (!mounted || _left) return;
+    _leave(goHome);
+  }
+
+  void _leave(bool goHome) {
+    if (_left || !mounted) return;
+    _left = true;
+
+    if (goHome) {
+      Navigator.pushNamedAndRemoveUntil(context, 'home', (_) => false);
+    } else {
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute<void>(builder: (_) => const LoginPage()),
+      );
+    }
   }
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      child: Scaffold(
-        backgroundColor: Colors.white,
-          body: Center(
-            child: _controller.value.isInitialized
-                ? AspectRatio(
-              aspectRatio: _controller.value.aspectRatio,
-              child: VideoPlayer(_controller),
-            )
-                : Container(), // En lugar de CircularProgressIndicator(), usa un Container vacío o cualquier otro widget que desees mostrar mientras se carga el video.
-          )
+    final ctrl = _controller;
+    final ready = ctrl != null && ctrl.value.isInitialized;
 
-      ),
+    return Scaffold(
+      backgroundColor: Colors.white,
+      body: ready
+          ? Stack(
+              fit: StackFit.expand,
+              children: [
+                FittedBox(
+                  fit: BoxFit.contain,
+                  child: SizedBox(
+                    width: ctrl.value.size.width,
+                    height: ctrl.value.size.height,
+                    child: VideoPlayer(ctrl),
+                  ),
+                ),
+              ],
+            )
+          : const SizedBox.shrink(),
     );
   }
 
   @override
   void dispose() {
+    _controller?.removeListener(_onVideoUpdate);
+    _controller?.dispose();
     super.dispose();
-    _controller.dispose();
   }
 }

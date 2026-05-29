@@ -1,16 +1,10 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:bonilla_portal/core/domain/user.dart';
-import 'package:bonilla_portal/core/utils/shared_pref.dart';
+import 'package:bonilla_portal/core/session/portal_session.dart';
 
-/// Usuario en sesión (preferencias). Fuente única para features del portal.
+/// Usuario de sesión portal ASP.NET (pallets / transferencias).
 final sessionUserProvider = FutureProvider<User>((ref) async {
-  final raw = await SharedPref().read('user');
-  if (raw is Map<String, dynamic>) {
-    return User.fromJson(raw);
-  }
-  if (raw is Map) {
-    return User.fromJson(Map<String, dynamic>.from(raw));
-  }
-  return User.fromJson({});
+  final user = await PortalSession.readUser();
+  return user ?? User.fromJson({});
 });

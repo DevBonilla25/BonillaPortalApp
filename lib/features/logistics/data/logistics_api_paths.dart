@@ -1,12 +1,20 @@
 class LogisticsApiPaths {
   const LogisticsApiPaths._();
 
-  // Contrato preliminar para el backend logistico. Ajustar en Fase 8 cuando
-  // el README/API real este disponible en el workspace.
-  static const String base = '/api/logistics/mobile';
-  static const String tickets = '$base/tickets';
-  static const String syncEvents = '$base/sync/events';
+  static const String _base = '/api/v1';
+
+  // Auth (Laravel Sanctum)
+  static const String authLogin = '$_base/auth/login';
+  static const String authLogout = '$_base/auth/logout';
+  static const String authMe = '$_base/auth/me';
+
+  // Tickets
+  static const String tickets = '$_base/driver/tickets';
+  static const String driverLocation = '$_base/driver/location';
 
   static String ticketDetail(String ticketId) => '$tickets/$ticketId';
-  static String ticketEvents(String ticketId) => '$tickets/$ticketId/events';
+  static String changeStatus(String ticketId) =>
+      '$tickets/$ticketId/change-status';
+  static String evidence(String ticketId) => '$tickets/$ticketId/evidence';
+  static String novelties(String ticketId) => '$tickets/$ticketId/novelties';
 }

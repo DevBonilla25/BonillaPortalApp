@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:bonilla_portal/core/session/session_user_provider.dart';
+import 'package:bonilla_portal/features/pallets/presentation/widgets/portal_session_prompt.dart';
 import 'package:bonilla_portal/core/utils/my_colors.dart';
 import 'package:bonilla_portal/core/utils/utils.dart';
 import 'package:bonilla_portal/core/widgets/loading_text_widget.dart';
@@ -72,7 +73,9 @@ class PalletsListTabState extends ConsumerState<PalletsListTab>
       data: (user) {
         final id = user.id ?? '';
         if (id.isEmpty) {
-          return const Center(child: Text('Sesión no válida'));
+          return const PortalSessionPrompt(
+            message: 'Inicia sesión en el portal para ver tus pallets.',
+          );
         }
 
         final listState = ref.watch(palletsListNotifierProvider(id));
@@ -95,7 +98,7 @@ class PalletsListTabState extends ConsumerState<PalletsListTab>
             slivers: [
               const SliverToBoxAdapter(child: SizedBox(height: 10)),
               SliverToBoxAdapter(
-                child: _textCualquiera('Mis Pallets', 18),
+                child: _textCualquiera('${user.nombres} -  Mis Pallets ', 18),
               ),
               SliverToBoxAdapter(
                 child: _textFieldSearchPallet(listState, listNotifier),

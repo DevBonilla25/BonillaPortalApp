@@ -28,7 +28,7 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
       backgroundColor: Colors.white,
       drawer: AppDrawer(
         user: userAsync.valueOrNull,
-        onLogout: () => LogoutHelper.confirmAndLogout(context),
+        onLogout: () => LogoutHelper.confirmAndLogout(context, ref),
       ),
       appBar: PreferredSize(
         preferredSize: const Size.fromHeight(60),

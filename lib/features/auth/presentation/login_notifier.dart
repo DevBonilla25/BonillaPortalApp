@@ -1,13 +1,8 @@
-import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:bonilla_portal/features/auth/data/auth_repository.dart';
-import 'package:bonilla_portal/features/auth/presentation/auth_providers.dart';
-import 'package:bonilla_portal/core/domain/response_api.dart';
-import 'package:bonilla_portal/core/domain/user.dart';
-import 'package:bonilla_portal/core/network/network_helper.dart';
+import 'package:bonilla_portal/features/logistics/presentation/logistics_providers.dart';
 
-/// Resultado del login: [isSuccess] y nombre para el toast, o mensaje de error (vacío = sin toast).
+/// Resultado del login.
 class LoginSubmitResult {
   const LoginSubmitResult._({
     required this.isSuccess,
@@ -28,13 +23,12 @@ class LoginSubmitResult {
   final String errorMessage;
 }
 
-/// Pantalla de login: [state] es solo `true` mientras espera respuesta del servidor.
+/// Login contra el backend logístico (Laravel Sanctum).
 class LoginNotifier extends AutoDisposeNotifier<bool> {
   final TextEditingController emailController = TextEditingController();
   final TextEditingController passwordController = TextEditingController();
-  String? _firebaseToken;
 
-  AuthRepository get _repo => ref.read(authRepositoryProvider);
+  get _authRepo => ref.read(logisticsAuthRepositoryProvider);
 
   @override
   bool build() {
@@ -50,22 +44,9 @@ class LoginNotifier extends AutoDisposeNotifier<bool> {
     state = value;
   }
 
-  Future<void> _refreshFirebaseToken() async {
-    try {
-      _firebaseToken = await FirebaseMessaging.instance.getToken();
-      _repo.saveFirebaseToken(_firebaseToken);
-    } catch (e) {
-      debugPrint('FCM token: $e');
-    }
-  }
-
-  /// Al abrir la pantalla: token FCM y misma regla que antes para ir al home.
+  /// Solo true si hay sesión Laravel válida (misma regla que el splash).
   Future<bool> bootstrap() async {
-    final raw = await _repo.readUserJson();
-    final user = User.fromJson(raw ?? {});
-    await _refreshFirebaseToken();
-    final t = user.firebaseToken;
-    return t != null && t.isNotEmpty && t.length <= 1;
+    return _authRepo.hasValidSession();
   }
 
   Future<LoginSubmitResult> submit(BuildContext context) async {
@@ -76,33 +57,24 @@ class LoginNotifier extends AutoDisposeNotifier<bool> {
       return const LoginSubmitResult.error('Debes ingresar todos los campos');
     }
 
-    if (_firebaseToken == null || _firebaseToken!.isEmpty) {
-      await _refreshFirebaseToken();
-    }
-    if (!context.mounted) {
-      return const LoginSubmitResult.silent();
-    }
-
-    final token = _firebaseToken ?? '';
-    if (token.isEmpty) {
-      return const LoginSubmitResult.error('No se pudo obtener el token del dispositivo');
-    }
-
-    if (!await NetworkHelper.checkInternetConnection(context)) {
-      return const LoginSubmitResult.silent();
-    }
-
     _loading(true);
     try {
-      final data = await _repo.login(email, password, token);
-      if (data is User) {
-        _repo.saveUser(data);
-        return LoginSubmitResult.success(data.nombres ?? '');
+      final result = await _authRepo.login(email, password);
+      if (result.success && result.user != null) {
+        ref.invalidate(logisticsSessionUserProvider);
+        final name = result.user!.nombres ??
+            result.user!.fullName ??
+            result.user!.email ??
+            '';
+        return LoginSubmitResult.success(name);
       }
-      if (data is ResponseApi) {
-        return LoginSubmitResult.error(data.detail ?? '');
-      }
-      return const LoginSubmitResult.error('Error inesperado');
+      return LoginSubmitResult.error(
+        result.errorMessage.isNotEmpty
+            ? result.errorMessage
+            : 'Credenciales inválidas',
+      );
+    } catch (e) {
+      return LoginSubmitResult.error('Error de conexión: $e');
     } finally {
       _loading(false);
     }
