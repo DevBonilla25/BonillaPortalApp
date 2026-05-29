@@ -37,19 +37,16 @@ void main() async {
   // Configurar el manejo de mensajes en segundo plano
   FirebaseMessaging.onBackgroundMessage(_firebaseMessagingBackgroundHandler);
 
-  // Inicializar las notificaciones push y configurar canales
-  await pushNotificationsProvider.initPushNotifications();
-  // Configurar las orientaciones de pantalla
-  SystemChrome.setPreferredOrientations([
+  await SystemChrome.setPreferredOrientations([
     DeviceOrientation.portraitUp,
     DeviceOrientation.portraitDown,
-  ]).then((_) {
-    runApp(
-      ProviderScope(
-        child: MyApp(pushNotificationsProvider: pushNotificationsProvider),
-      ),
-    );
-  });
+  ]);
+
+  runApp(
+    ProviderScope(
+      child: MyApp(pushNotificationsProvider: pushNotificationsProvider),
+    ),
+  );
 }
 
 class MyApp extends StatefulWidget {
@@ -65,12 +62,11 @@ class _MyAppState extends State<MyApp> {
   @override
   void initState() {
     super.initState();
-
-    // Utiliza la instancia de PushNotificationsProvider pasada desde el main
-    widget.pushNotificationsProvider.onMessageListener();  // Escuchar mensajes de notificación
-
-    // (Opcional) Solicitar permisos de notificación en iOS si es necesario
-    _requestNotificationPermissions();
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      await widget.pushNotificationsProvider.initPushNotifications();
+      widget.pushNotificationsProvider.onMessageListener();
+      _requestNotificationPermissions();
+    });
   }
 
   // Solicitar permisos de notificación para iOS (si aplica)

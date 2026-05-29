@@ -50,6 +50,7 @@ class LogisticsRepository {
     }
   }
 
+  /*
   Future<bool> registerEvent(LogisticsEvent event) async {
     final ticketId = event.ticketId ?? '';
     if (ticketId.isEmpty) return false;
@@ -64,6 +65,8 @@ class LogisticsRepository {
       return false;
     }
   }
+
+   */
 
   List<LogisticsTicket> _ticketListFrom(dynamic data) {
     final list = _payloadList(data);

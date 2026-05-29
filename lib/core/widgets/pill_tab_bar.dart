@@ -27,8 +27,9 @@ class PillTabBar extends StatelessWidget {
         margin: margin,
         height: height,
         decoration: BoxDecoration(
-          color: Colors.grey[300],
+          //color: Colors.grey[300],
           borderRadius: BorderRadius.circular(25),
+          border: Border.all(color: MyColors.secondyColor),
         ),
         child: TabBar(
           controller: controller,

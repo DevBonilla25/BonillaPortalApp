@@ -3,15 +3,21 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:bonilla_portal/core/domain/user.dart';
 import 'package:bonilla_portal/core/network/environment.dart';
-import 'package:bonilla_portal/core/utils/shared_pref.dart';
+import 'package:bonilla_portal/features/logistics/data/logistics_auth_repository.dart';
 import 'package:bonilla_portal/features/logistics/data/logistics_repository.dart';
 
-final logisticsDioProvider = Provider<Dio>((ref) {
+// ── Dio base (sin token) — usado solo por LogisticsAuthRepository ────────
+
+final _logisticsBaseDioProvider = Provider<Dio>((ref) {
   final dio = Dio(
     BaseOptions(
-      baseUrl: Environment.apiBonillaPortal,
+      baseUrl: Environment.apiLogistics,
       connectTimeout: const Duration(seconds: 30),
       receiveTimeout: const Duration(seconds: 30),
+      headers: {
+        'Accept': 'application/json',
+        'Content-Type': 'application/json',
+      },
       validateStatus: (code) => code != null,
     ),
   );
@@ -19,29 +25,62 @@ final logisticsDioProvider = Provider<Dio>((ref) {
   return dio;
 });
 
+// ── Auth repository ──────────────────────────────────────────────────────
+
+final logisticsAuthRepositoryProvider = Provider<LogisticsAuthRepository>((ref) {
+  return LogisticsAuthRepository(dio: ref.watch(_logisticsBaseDioProvider));
+});
+
+// ── Dio autenticado (con Bearer token) — usado por LogisticsRepository ──
+
+final logisticsDioProvider = Provider<Dio>((ref) {
+  final dio = Dio(
+    BaseOptions(
+      baseUrl: Environment.apiLogistics,
+      connectTimeout: const Duration(seconds: 30),
+      receiveTimeout: const Duration(seconds: 30),
+      headers: {
+        'Accept': 'application/json',
+        'Content-Type': 'application/json',
+      },
+      validateStatus: (code) => code != null,
+    ),
+  );
+  dio.interceptors.add(
+    InterceptorsWrapper(
+      onRequest: (options, handler) async {
+        final token = await ref.read(logisticsAuthRepositoryProvider).readToken();
+        if (token != null && token.isNotEmpty) {
+          options.headers['Authorization'] = 'Bearer $token';
+        }
+        handler.next(options);
+      },
+    ),
+  );
+  ref.onDispose(dio.close);
+  return dio;
+});
+
+// ── Repository de tickets ────────────────────────────────────────────────
+
 final logisticsRepositoryProvider = Provider<LogisticsRepository>((ref) {
   return LogisticsRepository(dio: ref.watch(logisticsDioProvider));
 });
 
+// ── Sesión: usuario logístico actual ─────────────────────────────────────
+
 final logisticsSessionUserProvider = FutureProvider<User>((ref) async {
-  final raw = await SharedPref().read('user');
-  if (raw is Map<String, dynamic>) {
-    return User.fromJson(raw);
-  }
-  if (raw is Map) {
-    return User.fromJson(Map<String, dynamic>.from(raw));
-  }
+  final authRepo = ref.watch(logisticsAuthRepositoryProvider);
+  final user = await authRepo.me();
+  if (user != null) return user;
+
+  final cached = await authRepo.readCachedUser();
+  if (cached != null && (cached.id ?? '').isNotEmpty) return cached;
+
   return User.fromJson({});
 });
 
-/// Filtro por rol (chofer, auxiliar, bodega). Desactivado en el drawer del home;
-/// reactivar cuando el backend entregue roles logísticos consistentes.
+/// Filtro por rol (chofer, auxiliar, bodega). Desactivado temporalmente.
 bool isLogisticsRole(String? role) {
   return true;
-  // final normalized = (role ?? '').toLowerCase();
-  // return normalized.contains('chofer') ||
-  //     normalized.contains('driver') ||
-  //     normalized.contains('auxiliar') ||
-  //     normalized.contains('bodega') ||
-  //     normalized.contains('log');
 }

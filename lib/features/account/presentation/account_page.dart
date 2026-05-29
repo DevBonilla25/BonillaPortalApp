@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:bonilla_portal/features/account/presentation/account_notifier.dart';
 import 'package:bonilla_portal/core/utils/my_colors.dart';
 
+
 /// Pantalla Mi cuenta (MVVM + Riverpod).
 class AccountPage extends ConsumerStatefulWidget {
   const AccountPage({super.key});
@@ -113,60 +114,18 @@ class _AccountPageState extends ConsumerState<AccountPage> {
                             vm.user?.email ?? '',
                           ),
                           _readOnlyRow(
-                            Icons.badge_outlined,
-                            'Documento / usuario',
-                            vm.user?.documento?.isNotEmpty == true
-                                ? vm.user!.documento!
-                                : (vm.user?.userName ?? ''),
-                          ),
-                          const SizedBox(height: 24),
-                          Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 40),
-                            child: SizedBox(
-                              width: double.infinity,
-                              child: ElevatedButton(
-                                onPressed: vm.isSaving
-                                    ? null
-                                    : () => notifier.save(context),
-                                style: ElevatedButton.styleFrom(
-                                  backgroundColor: MyColors.primarycolor,
-                                  shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(30),
-                                  ),
-                                  padding: const EdgeInsets.symmetric(vertical: 12),
-                                ),
-                                child: const Row(
-                                  mainAxisAlignment: MainAxisAlignment.center,
-                                  children: [
-                                    Icon(Icons.save_outlined, color: Colors.white,),
-                                    SizedBox(width: 10),
-                                    Text('Guardar cambios', style: TextStyle(color: Colors.white),),
-                                  ],
-                                ),
-                              ),
-                            ),
+                            Icons.work_outline,
+                            'Rol',
+                            vm.user?.rol ?? '',
                           ),
                           Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 40),
-                            child: SizedBox(
-                              width: double.infinity,
-                              child: ElevatedButton(
-                                onPressed: () {},
-                                style: ElevatedButton.styleFrom(
-                                  backgroundColor: MyColors.primarycolor,
-                                  shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(30),
-                                  ),
-                                  padding: const EdgeInsets.symmetric(vertical: 12),
-                                ),
-                                child: const Row(
-                                  mainAxisAlignment: MainAxisAlignment.center,
-                                  children: [
-                                    Icon(Icons.change_circle_outlined, color: Colors.white,),
-                                    SizedBox(width: 10),
-                                    Text('Cambiar Contraseña', style: TextStyle(color: Colors.white),),
-                                  ],
-                                ),
+                            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 8),
+                            child: Text(
+                              'Datos de tu sesión de logística (Laravel).',
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: MyColors.secondyColorOpacity,
                               ),
                             ),
                           ),

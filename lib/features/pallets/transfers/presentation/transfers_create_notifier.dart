@@ -12,8 +12,8 @@ import 'package:bonilla_portal/main.dart' show pushNotificationsProvider;
 import 'package:bonilla_portal/features/pallets/domain/pallet.dart';
 import 'package:bonilla_portal/features/pallets/transfers/domain/transfer.dart';
 import 'package:bonilla_portal/core/domain/user.dart';
+import 'package:bonilla_portal/core/session/session_user_provider.dart';
 import 'package:bonilla_portal/features/auth/data/users_provider.dart';
-import 'package:bonilla_portal/core/utils/shared_pref.dart';
 
 /// Estado de «Nueva transferencia».
 class TransfersCreateUiState {
@@ -117,14 +117,15 @@ class TransfersCreateNotifier extends AutoDisposeNotifier<TransfersCreateUiState
 
   Future<void> _bootstrap() async {
     state = state.copyWith(palletsLoading: true);
-    final raw = await SharedPref().read('user');
-    final user = User.fromJson(
-      raw is Map<String, dynamic>
-          ? raw
-          : raw is Map
-              ? Map<String, dynamic>.from(raw)
-              : {},
-    );
+    final user = await ref.read(sessionUserProvider.future);
+    if ((user.id ?? '').isEmpty) {
+      state = state.copyWith(
+        palletsLoading: false,
+        errorMessage:
+            'No hay sesión del portal. Inicia sesión desde el menú Pallets.',
+      );
+      return;
+    }
     state = state.copyWith(user: user);
     await pushNotificationsProvider.initPushNotifications();
     await fetchUsers();

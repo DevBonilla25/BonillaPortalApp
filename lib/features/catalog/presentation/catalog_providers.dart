@@ -3,23 +3,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:bonilla_portal/features/catalog/data/catalog_repository.dart';
 import 'package:bonilla_portal/features/catalog/data/mock_catalog_repository.dart';
 import 'package:bonilla_portal/features/catalog/domain/catalog_entity.dart';
-import 'package:bonilla_portal/core/domain/user.dart';
-import 'package:bonilla_portal/core/utils/shared_pref.dart';
+import 'package:bonilla_portal/features/logistics/presentation/logistics_providers.dart';
 
 final catalogRepositoryProvider = Provider<CatalogRepository>((ref) {
   return MockCatalogRepository();
 });
 
-final catalogSessionUserProvider = FutureProvider<User>((ref) async {
-  final raw = await SharedPref().read('user');
-  if (raw is Map<String, dynamic>) {
-    return User.fromJson(raw);
-  }
-  if (raw is Map) {
-    return User.fromJson(Map<String, dynamic>.from(raw));
-  }
-  return User.fromJson({});
-});
+/// Misma sesión que el home (Laravel). Preferir [logisticsSessionUserProvider].
+final catalogSessionUserProvider = logisticsSessionUserProvider;
 
 /// Argumentos de navegación en el árbol del catálogo.
 @immutable

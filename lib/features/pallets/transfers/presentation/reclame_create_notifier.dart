@@ -10,7 +10,7 @@ import 'package:bonilla_portal/main.dart' show pushNotificationsProvider;
 import 'package:bonilla_portal/features/pallets/domain/pallet.dart';
 import 'package:bonilla_portal/features/pallets/transfers/domain/transfer.dart';
 import 'package:bonilla_portal/core/domain/user.dart';
-import 'package:bonilla_portal/core/utils/shared_pref.dart';
+import 'package:bonilla_portal/core/session/session_user_provider.dart';
 
 /// Estado de la pantalla «Crear reclamo».
 class ReclameCreateUiState {
@@ -97,14 +97,15 @@ class ReclameCreateNotifier extends AutoDisposeNotifier<ReclameCreateUiState> {
 
   Future<void> _bootstrap() async {
     state = state.copyWith(isLoading: true);
-    final raw = await SharedPref().read('user');
-    final user = User.fromJson(
-      raw is Map<String, dynamic>
-          ? raw
-          : raw is Map
-              ? Map<String, dynamic>.from(raw)
-              : {},
-    );
+    final user = await ref.read(sessionUserProvider.future);
+    if ((user.id ?? '').isEmpty) {
+      state = state.copyWith(
+        isLoading: false,
+        errorMessage:
+            'No hay sesión del portal. Inicia sesión desde el menú Pallets.',
+      );
+      return;
+    }
     state = state.copyWith(user: user);
     await pushNotificationsProvider.initPushNotifications();
     await loadPallets();

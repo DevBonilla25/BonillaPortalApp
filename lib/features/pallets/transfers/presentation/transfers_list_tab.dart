@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:bonilla_portal/core/session/session_user_provider.dart';
+import 'package:bonilla_portal/features/pallets/presentation/widgets/portal_session_prompt.dart';
 import 'package:bonilla_portal/core/utils/my_colors.dart';
 import 'package:bonilla_portal/core/widgets/loading_text_widget.dart';
 import 'package:bonilla_portal/features/pallets/transfers/domain/transfer.dart';
@@ -69,7 +70,9 @@ class TransfersListTabState extends ConsumerState<TransfersListTab>
       data: (user) {
         final id = user.id ?? '';
         if (id.isEmpty) {
-          return const Center(child: Text('Sesión no válida'));
+          return const PortalSessionPrompt(
+            message: 'Inicia sesión en el portal para ver tus transferencias.',
+          );
         }
 
         final listState = ref.watch(transfersListNotifierProvider(id));

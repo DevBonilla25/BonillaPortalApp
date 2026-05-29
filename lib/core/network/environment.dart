@@ -6,5 +6,9 @@ class Environment {
   //static const String apiBonillaPortal = "http://10.10.10.20:7291";
   static const String apiBonillaPortal = "https://equipoti-001-site1.ftempurl.com";
 
+  /// Backend logístico local (Laravel).
+  /// En emulador Android usar 10.0.2.2 en lugar de 127.0.0.1.
+  static const String apiLogistics = "http://10.10.10.225:8000";
+
   //static const String API_QUENETUR = "192.168.3.22:3000";
 }
