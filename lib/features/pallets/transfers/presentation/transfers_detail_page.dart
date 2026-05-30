@@ -516,10 +516,10 @@ class _TransfersDetailPageState extends ConsumerState<TransfersDetailPage> {
   }
 
   String _formatDate(DateTime date) {
-    if (date == DateTime(1, 1, 1)) {
+    if (date.year == 1) {
       return 'N/A';
     }
-    return DateFormat('dd \'de\' MMMM yyyy,  h:mm a').format(date);
+    return DateFormat('dd \'de\' MMMM yyyy,  h:mm a').format(date.toLocal());
   }
 
   Widget _standartPallet() {

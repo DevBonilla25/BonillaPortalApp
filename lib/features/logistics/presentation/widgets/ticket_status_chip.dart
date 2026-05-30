@@ -45,16 +45,29 @@ class TicketStatusChip extends StatelessWidget {
 
   static Color colorFor(String status) {
     final normalized = status.toLowerCase();
-    if (normalized.contains('entregado') || normalized.contains('complet')) {
+    if (normalized.contains('entregado') ||
+        normalized.contains('complet') ||
+        normalized == 'delivered' ||
+        normalized == 'loaded' ||
+        normalized == 'arrived_back') {
       return Colors.green;
     }
-    if (normalized.contains('novedad') || normalized.contains('fall')) {
+    if (normalized.contains('novedad') ||
+        normalized.contains('fall') ||
+        normalized == 'delivery_failed' ||
+        normalized == 'cancelled') {
       return Colors.red;
     }
-    if (normalized.contains('ruta') || normalized.contains('despach')) {
+    if (normalized.contains('ruta') ||
+        normalized.contains('despach') ||
+        normalized == 'in_route' ||
+        normalized == 'dispatched') {
       return Colors.blue;
     }
-    if (normalized.contains('prepar') || normalized.contains('carg')) {
+    if (normalized.contains('prepar') ||
+        normalized.contains('carg') ||
+        normalized == 'picking' ||
+        normalized == 'loading') {
       return Colors.orange;
     }
     return Colors.grey;

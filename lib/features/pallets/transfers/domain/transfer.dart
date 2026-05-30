@@ -55,10 +55,10 @@ class Transfer {
   factory Transfer.fromJson(Map<String, dynamic> json) => Transfer(
         id: json["id"] is int ? json["id"].toString() : json["id"],
         codigoInterno: json["codigoInterno"],
-        fechaEnvio: DateTime.parse(json["fechaEnvio"]),
-        fechaRecibo: DateTime.parse(json["fechaRecibo"]),
-        fechaRechazo: DateTime.parse(json["fechaRechazo"]),
-        fechaAnulado: DateTime.parse(json["fechaAnulado"]),
+        fechaEnvio: _toDate(json["fechaEnvio"]),
+        fechaRecibo: _toDate(json["fechaRecibo"]),
+        fechaRechazo: _toDate(json["fechaRechazo"]),
+        fechaAnulado: _toDate(json["fechaAnulado"]),
         idUserEnvia: json["idUserEnvia"] is int
             ? json["idUserEnvia"].toString()
             : json["idUserEnvia"],
@@ -96,10 +96,10 @@ class Transfer {
   Map<String, dynamic> toJson() => {
         "id": id,
         "codigoInterno": codigoInterno,
-        "fechaEnvio": fechaEnvio?.toIso8601String(),
-        "fechaRecibo": fechaRecibo?.toIso8601String(),
-        "fechaRechazo": fechaRechazo?.toIso8601String(),
-        "fechaAnulado": fechaAnulado?.toIso8601String(),
+        "fechaEnvio": _toUtcIso(fechaEnvio),
+        "fechaRecibo": _toUtcIso(fechaRecibo),
+        "fechaRechazo": _toUtcIso(fechaRechazo),
+        "fechaAnulado": _toUtcIso(fechaAnulado),
         "idUserEnvia": idUserEnvia,
         "nombreUserEnvia": nombreUserEnvia,
         "idUserRecibe": idUserRecibe,
@@ -115,4 +115,17 @@ class Transfer {
         "userList": userList,
         "imageArray": imageArray,
       };
+
+  static DateTime? _toDate(dynamic value) {
+    if (value == null) return null;
+    if (value is DateTime) return value;
+    final raw = value.toString();
+    if (raw.isEmpty) return null;
+    return DateTime.tryParse(raw);
+  }
+
+  static String? _toUtcIso(DateTime? value) {
+    if (value == null) return null;
+    return value.toUtc().toIso8601String();
+  }
 }
