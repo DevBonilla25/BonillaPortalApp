@@ -67,6 +67,8 @@ final logisticsRepositoryProvider = Provider<LogisticsRepository>((ref) {
   return LogisticsRepository(dio: ref.watch(logisticsDioProvider));
 });
 
+final logisticsTicketsRefreshSignalProvider = StateProvider<int>((ref) => 0);
+
 // ── Sesión: usuario logístico actual ─────────────────────────────────────
 
 final logisticsSessionUserProvider = FutureProvider<User>((ref) async {

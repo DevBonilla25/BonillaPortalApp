@@ -39,20 +39,23 @@ class LogisticsTicketsListArgs {
   const LogisticsTicketsListArgs({
     required this.userId,
     required this.role,
+    this.status,
   });
 
   final String userId;
   final String role;
+  final String? status;
 
   @override
   bool operator ==(Object other) {
     return other is LogisticsTicketsListArgs &&
         other.userId == userId &&
-        other.role == role;
+        other.role == role &&
+        other.status == status;
   }
 
   @override
-  int get hashCode => Object.hash(userId, role);
+  int get hashCode => Object.hash(userId, role, status);
 }
 
 class LogisticsTicketsListNotifier
@@ -62,6 +65,7 @@ class LogisticsTicketsListNotifier
   @override
   LogisticsTicketsListUiState build(LogisticsTicketsListArgs arg) {
     _args = arg;
+    ref.watch(logisticsTicketsRefreshSignalProvider);
     Future.microtask(refresh);
     return const LogisticsTicketsListUiState(isLoading: true);
   }
@@ -96,6 +100,7 @@ class LogisticsTicketsListNotifier
       final page = await ref.read(logisticsRepositoryProvider).getAssignedTickets(
             userId: _args.userId,
             role: _args.role,
+            status: _args.status,
             page: state.currentPage,
           );
 

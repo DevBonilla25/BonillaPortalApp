@@ -16,12 +16,16 @@ class LogisticsTicketsListPage extends ConsumerStatefulWidget {
       _LogisticsTicketsListPageState();
 }
 
-class _LogisticsTicketsListPageState extends ConsumerState<LogisticsTicketsListPage> {
+class _LogisticsTicketsListPageState
+    extends ConsumerState<LogisticsTicketsListPage>
+    with WidgetsBindingObserver {
   final ScrollController _scrollController = ScrollController();
+  var _selectedTab = _TicketsTab.todos;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _scrollController.addListener(_onScroll);
   }
 
@@ -34,13 +38,33 @@ class _LogisticsTicketsListPageState extends ConsumerState<LogisticsTicketsListP
       final args = LogisticsTicketsListArgs(
         userId: user.id ?? '',
         role: user.rol ?? '',
+        status: _selectedTab.statusQuery,
       );
       ref.read(logisticsTicketsListNotifierProvider(args).notifier).loadMore();
     }
   }
 
+  Future<void> _refreshVisibleTab() async {
+    final user = ref.read(logisticsSessionUserProvider).valueOrNull;
+    if (user == null) return;
+    final args = LogisticsTicketsListArgs(
+      userId: user.id ?? '',
+      role: user.rol ?? '',
+      status: _selectedTab.statusQuery,
+    );
+    await ref.read(logisticsTicketsListNotifierProvider(args).notifier).refresh();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      _refreshVisibleTab();
+    }
+  }
+
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _scrollController.removeListener(_onScroll);
     _scrollController.dispose();
     super.dispose();
@@ -60,10 +84,12 @@ class _LogisticsTicketsListPageState extends ConsumerState<LogisticsTicketsListP
             LogisticsTicketsListArgs(
               userId: user.id ?? '',
               role: user.rol ?? '',
+              status: _selectedTab.statusQuery,
             ),
           );
           final vm = ref.watch(provider);
           final notifier = ref.read(provider.notifier);
+          final tickets = _selectedTab.filter(vm.tickets);
 
           return RefreshIndicator(
             onRefresh: notifier.refresh,
@@ -78,9 +104,14 @@ class _LogisticsTicketsListPageState extends ConsumerState<LogisticsTicketsListP
                     padding: const EdgeInsets.only(bottom: 12),
                     child: Text(vm.errorMessage),
                   ),
-                if (vm.tickets.isEmpty && !vm.isLoading)
+                _TicketsTabBar(
+                  selected: _selectedTab,
+                  onChanged: (tab) => setState(() => _selectedTab = tab),
+                ),
+                const SizedBox(height: 12),
+                if (tickets.isEmpty && !vm.isLoading)
                   Center(child: NoDataWidget(text: 'No tienes tickets asignados')),
-                for (final ticket in vm.tickets)
+                for (final ticket in tickets)
                   _TicketCard(
                     ticket: ticket,
                     onTap: () => Navigator.pushNamed(
@@ -132,7 +163,7 @@ class _TicketCard extends StatelessWidget {
                 style: const TextStyle(fontWeight: FontWeight.w700),
               ),
             ),
-            TicketStatusChip(status: ticket.status ?? ''),
+            TicketStatusChip(status: ticket.displayStatus),
           ],
         ),
         subtitle: Padding(
@@ -161,6 +192,88 @@ class _TicketCard extends StatelessWidget {
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+enum _TicketsTab {
+  todos('Todos'),
+  asignados('Asignados'),
+  enRuta('En ruta'),
+  entregados('Entregados'),
+  novedades('Novedades');
+
+  const _TicketsTab(this.label);
+  final String label;
+
+  String? get statusQuery {
+    switch (this) {
+      case _TicketsTab.enRuta:
+        return 'in_route';
+      case _TicketsTab.entregados:
+        return 'delivered';
+      case _TicketsTab.novedades:
+        return 'delivery_failed';
+      case _TicketsTab.todos:
+      case _TicketsTab.asignados:
+        return null;
+    }
+  }
+
+  List<LogisticsTicket> filter(List<LogisticsTicket> tickets) {
+    switch (this) {
+      case _TicketsTab.todos:
+        return tickets;
+      case _TicketsTab.asignados:
+        return tickets.where((ticket) {
+          final status = (ticket.status ?? '').toLowerCase();
+          return status != 'in_route' &&
+              status != 'delivered' &&
+              status != 'delivery_failed';
+        }).toList();
+      case _TicketsTab.enRuta:
+        return tickets
+            .where((ticket) => (ticket.status ?? '').toLowerCase() == 'in_route')
+            .toList();
+      case _TicketsTab.entregados:
+        return tickets
+            .where((ticket) => (ticket.status ?? '').toLowerCase() == 'delivered')
+            .toList();
+      case _TicketsTab.novedades:
+        return tickets
+            .where((ticket) =>
+                (ticket.status ?? '').toLowerCase() == 'delivery_failed')
+            .toList();
+    }
+  }
+}
+
+class _TicketsTabBar extends StatelessWidget {
+  const _TicketsTabBar({
+    required this.selected,
+    required this.onChanged,
+  });
+
+  final _TicketsTab selected;
+  final ValueChanged<_TicketsTab> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      child: Row(
+        children: [
+          for (final tab in _TicketsTab.values)
+            Padding(
+              padding: const EdgeInsets.only(right: 8),
+              child: ChoiceChip(
+                selected: selected == tab,
+                label: Text(tab.label),
+                onSelected: (_) => onChanged(tab),
+              ),
+            ),
+        ],
       ),
     );
   }

@@ -24,6 +24,14 @@ class TransfersRepository {
     return map;
   }
 
+  String _toUtcIso(DateTime? value) {
+    return (value ?? DateTime.now()).toUtc().toIso8601String();
+  }
+
+  String _nowUtcIso() {
+    return DateTime.now().toUtc().toIso8601String();
+  }
+
   Future<List<Transfer>> getTransfersByUser(
     String userId, {
     int page = 1,
@@ -107,7 +115,7 @@ class TransfersRepository {
     try {
       final map = <String, dynamic>{
         'codigoInterno': transfer.codigoInterno ?? '',
-        'fechaEnvio': transfer.fechaEnvio?.toIso8601String() ?? '',
+        'fechaEnvio': _toUtcIso(transfer.fechaEnvio),
         'idUserEnvia': transfer.idUserEnvia ?? '',
         'nombreUserEnvia': transfer.nombreUserEnvia ?? '',
         'idUserRecibe': transfer.idUserRecibe ?? '',
@@ -134,7 +142,7 @@ class TransfersRepository {
     try {
       final formData = FormData.fromMap({
         'codigoInterno': transfer.codigoInterno ?? '',
-        'fechaEnvio': transfer.fechaEnvio?.toIso8601String() ?? '',
+        'fechaEnvio': _toUtcIso(transfer.fechaEnvio),
         'idUserEnvia': transfer.idUserEnvia ?? '',
         'nombreUserEnvia': transfer.nombreUserEnvia ?? '',
         'estado': transfer.estado ?? '',
@@ -161,6 +169,7 @@ class TransfersRepository {
           'Estado': estado,
           'Observaciones': observaciones,
           'ImageArray': imageArray,
+          'FechaProceso': _nowUtcIso(),
         },
       );
       return res.statusCode == 201;
@@ -176,6 +185,7 @@ class TransfersRepository {
         data: {
           'TransferenciaId': transferenciaId,
           'Observaciones': observaciones,
+          'FechaAnulado': _nowUtcIso(),
         },
       );
       return res.statusCode == 201;

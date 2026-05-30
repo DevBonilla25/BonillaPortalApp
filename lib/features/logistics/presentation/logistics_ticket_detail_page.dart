@@ -27,6 +27,10 @@ class LogisticsTicketDetailPage extends ConsumerWidget {
       LogisticsTicketDetailArgs(ticketId: ticketId, seed: routeSeed),
     );
     final ticketAsync = ref.watch(provider);
+    final notifier = ref.read(provider.notifier);
+    final isSubmitting = ref.watch(
+      logisticsTicketStatusSubmittingProvider(ticketId),
+    );
 
     return Scaffold(
       backgroundColor: MyColors.screenBackground,
@@ -60,7 +64,23 @@ class LogisticsTicketDetailPage extends ConsumerWidget {
               const SizedBox(height: 6),
               TicketActionPanel(
                 role: ticket.assignedRole ?? '',
-                status: ticket.status ?? '',
+                status: ticket.displayStatus,
+                statusCode: ticket.status ?? '',
+                allowedNextStatuses: ticket.allowedNextStatuses,
+                isBusy: isSubmitting,
+                onStatusSelected: (status) async {
+                  final ok = await notifier.changeStatus(status);
+                  if (!context.mounted) return;
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text(
+                        ok
+                            ? 'Estado actualizado correctamente.'
+                            : 'No se pudo actualizar el estado.',
+                      ),
+                    ),
+                  );
+                },
               ),
               const SizedBox(height: 12),
               _SectionHeader(title: 'TIMELINE', icon: Icons.timeline_outlined),
@@ -147,7 +167,7 @@ class _HeaderCard extends StatelessWidget {
                   ],
                 ),
               ),
-              TicketStatusChip(status: ticket.status ?? ''),
+              TicketStatusChip(status: ticket.displayStatus),
             ],
           ),
           const SizedBox(height: 14),

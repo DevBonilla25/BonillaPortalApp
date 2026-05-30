@@ -57,7 +57,7 @@ class TicketTimeline extends StatelessWidget {
               event: events[i],
               isFirst: i == 0,
               isLast: i == events.length - 1,
-              color: _colorForStatus(events[i].status),
+              color: _colorForStatus(events[i].newStatus ?? events[i].status),
             ),
         ],
       ),
@@ -66,6 +66,13 @@ class TicketTimeline extends StatelessWidget {
 
   Color _colorForStatus(String? status) {
     final s = (status ?? '').toLowerCase();
+    if (s == 'delivered' || s == 'loaded' || s == 'arrived_back') {
+      return Colors.green;
+    }
+    if (s == 'delivery_failed' || s == 'cancelled') return Colors.red;
+    if (s == 'in_route' || s == 'dispatched') return Colors.blue;
+    if (s == 'picking' || s == 'loading') return Colors.orange;
+    if (s == 'returning') return const Color(0xFF071E4A);
     if (s.contains('entregado') || s.contains('complet')) return Colors.green;
     if (s.contains('novedad') || s.contains('fall')) return Colors.red;
     if (s.contains('ruta') || s.contains('despach')) return Colors.blue;
@@ -91,6 +98,10 @@ class _TimelineItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final title = _eventTitle(event);
+    final detail = _eventDetail(event);
+    final statusLabel = _statusLabel(event.newStatus ?? event.status);
+
     return IntrinsicHeight(
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -135,7 +146,7 @@ class _TimelineItem extends StatelessWidget {
                     children: [
                       Expanded(
                         child: Text(
-                          event.description ?? event.status ?? 'Evento',
+                          title,
                           style: TextStyle(
                             color: MyColors.secondyColor,
                             fontWeight: isFirst ? FontWeight.w700 : FontWeight.w500,
@@ -143,7 +154,7 @@ class _TimelineItem extends StatelessWidget {
                           ),
                         ),
                       ),
-                      if (event.status != null)
+                      if (statusLabel.isNotEmpty)
                         Container(
                           padding: const EdgeInsets.symmetric(
                               horizontal: 8, vertical: 2),
@@ -152,7 +163,7 @@ class _TimelineItem extends StatelessWidget {
                             borderRadius: BorderRadius.circular(6),
                           ),
                           child: Text(
-                            event.status!,
+                            statusLabel,
                             style: TextStyle(
                               color: color,
                               fontSize: 10,
@@ -163,6 +174,16 @@ class _TimelineItem extends StatelessWidget {
                     ],
                   ),
                   const SizedBox(height: 4),
+                  if (detail.isNotEmpty) ...[
+                    Text(
+                      detail,
+                      style: TextStyle(
+                        color: MyColors.secondyColorOpacity,
+                        fontSize: 11,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                  ],
                   Row(
                     children: [
                       if (event.userName != null &&
@@ -226,6 +247,92 @@ class _TimelineItem extends StatelessWidget {
       return DateFormat('dd MMM yyyy, HH:mm', 'es').format(date.toLocal());
     } catch (_) {
       return DateFormat('dd/MM/yyyy HH:mm').format(date.toLocal());
+    }
+  }
+
+  String _eventTitle(LogisticsEvent event) {
+    final previous = _statusLabel(event.previousStatus);
+    final next = _statusLabel(event.newStatus ?? event.status);
+    if (previous.isNotEmpty && next.isNotEmpty && previous != next) {
+      return '$previous -> $next';
+    }
+    if (next.isNotEmpty) return next;
+
+    final type = _eventTypeLabel(event.type);
+    if (type.isNotEmpty) return type;
+
+    final description = event.description ?? event.observation;
+    if (description != null && description.trim().isNotEmpty) {
+      return description.trim();
+    }
+    return 'Evento registrado';
+  }
+
+  String _eventDetail(LogisticsEvent event) {
+    final pieces = <String>[];
+    final type = _eventTypeLabel(event.type);
+    if (type.isNotEmpty) pieces.add(type);
+
+    final description = event.description?.trim();
+    if (description != null &&
+        description.isNotEmpty &&
+        description.toLowerCase() != 'cambio desde app') {
+      pieces.add(description);
+    }
+
+    final observation = event.observation?.trim();
+    if (observation != null && observation.isNotEmpty) {
+      pieces.add(observation);
+    }
+
+    return pieces.join(' - ');
+  }
+
+  String _eventTypeLabel(String? value) {
+    switch ((value ?? '').toLowerCase()) {
+      case 'status_changed':
+        return 'Cambio de estado';
+      case 'resources_assigned':
+        return 'Recursos asignados';
+      case 'sent_to_warehouse':
+        return 'Enviado a bodega';
+      case 'created':
+        return 'Creacion de ticket';
+      default:
+        return '';
+    }
+  }
+
+  String _statusLabel(String? value) {
+    switch ((value ?? '').toLowerCase()) {
+      case 'created':
+        return 'Creado';
+      case 'sent_to_warehouse':
+        return 'Enviado a bodega';
+      case 'assigned_to_warehouse':
+        return 'Asignado a bodega';
+      case 'picking':
+        return 'Preparacion';
+      case 'loading':
+        return 'Carga iniciada';
+      case 'loaded':
+        return 'Carga completada';
+      case 'dispatched':
+        return 'Despachado';
+      case 'in_route':
+        return 'En ruta';
+      case 'delivered':
+        return 'Entregado';
+      case 'delivery_failed':
+        return 'Novedad';
+      case 'returning':
+        return 'En retorno';
+      case 'arrived_back':
+        return 'Llegada registrada';
+      case 'cancelled':
+        return 'Cancelado';
+      default:
+        return value ?? '';
     }
   }
 }

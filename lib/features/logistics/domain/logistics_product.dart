@@ -23,7 +23,7 @@ class LogisticsProduct {
     return LogisticsProduct(
       id: _toString(json['id'] ?? json['productId'] ?? json['product_id']),
       code: _toString(json['code'] ?? json['codigo'] ?? json['sku']),
-      name: _toString(json['name'] ?? json['nombre'] ?? json['productName']),
+      name: _toString(json['name'] ?? json['nombre'] ?? json['product_name']),
       description: _toString(json['description'] ?? json['descripcion']),
       quantity: _toNum(json['quantity'] ?? json['cantidad']),
       unit: _toString(json['unit'] ?? json['unidad']),
