@@ -62,7 +62,7 @@ class LogisticsEvent {
       location: json['location'] is Map
           ? LogisticsLocation.fromJson(Map<String, dynamic>.from(json['location']))
           : null,
-      evidences: _evidencesFrom(json['evidences'] ?? json['evidencias']),
+      evidences: _evidencesFrom(json),
     );
   }
 
@@ -83,12 +83,58 @@ class LogisticsEvent {
         'evidences': evidences.map((e) => e.toJson()).toList(),
       };
 
-  static List<LogisticsEvidence> _evidencesFrom(dynamic data) {
-    if (data is! List) return const [];
-    return data
-        .whereType<Map>()
-        .map((e) => LogisticsEvidence.fromJson(Map<String, dynamic>.from(e)))
-        .toList();
+  static List<LogisticsEvidence> _evidencesFrom(Map<String, dynamic> json) {
+    final data = json['evidences'] ?? json['evidencias'];
+    if (data is List) {
+      return data
+          .whereType<Map>()
+          .expand((e) => _evidencesFromMap(Map<String, dynamic>.from(e)))
+          .toList();
+    }
+
+    final photos = json['photos'];
+    if (photos is List) {
+      return photos
+          .map((photo) {
+            if (photo is Map) {
+              return LogisticsEvidence.fromJson(Map<String, dynamic>.from(photo));
+            }
+            return LogisticsEvidence(
+              url: photo?.toString(),
+              type: json['type']?.toString(),
+            );
+          })
+          .where((evidence) => (evidence.url ?? '').isNotEmpty)
+          .toList();
+    }
+
+    final photoUrl = _toString(json['photo_url'] ?? json['photoUrl']);
+    if (photoUrl != null && photoUrl.isNotEmpty) {
+      return [LogisticsEvidence(url: photoUrl, type: json['type']?.toString())];
+    }
+
+    return const [];
+  }
+
+  static List<LogisticsEvidence> _evidencesFromMap(Map<String, dynamic> json) {
+    final photos = json['photos'];
+    if (photos is List) {
+      return photos
+          .map((photo) {
+            if (photo is Map) {
+              return LogisticsEvidence.fromJson(Map<String, dynamic>.from(photo));
+            }
+            return LogisticsEvidence(
+              id: _toString(json['id']),
+              type: _toString(json['type']),
+              url: photo?.toString(),
+              createdAt: _toDate(json['created_at'] ?? json['createdAt']),
+            );
+          })
+          .where((evidence) => (evidence.url ?? '').isNotEmpty)
+          .toList();
+    }
+    return [LogisticsEvidence.fromJson(json)];
   }
 
   static String? _toString(dynamic value) {

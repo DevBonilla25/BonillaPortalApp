@@ -11,6 +11,7 @@ class LogisticsApiPaths {
   // Tickets
   static const String tickets = '$_base/driver/tickets';
   static const String driverLocation = '$_base/driver/location';
+  static const String noveltyReasons = '$_base/driver/novelty-reasons';
 
   static String ticketDetail(String ticketId) => '$tickets/$ticketId';
   static String changeStatus(String ticketId) =>

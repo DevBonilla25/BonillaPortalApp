@@ -17,6 +17,7 @@ class SplashScreen extends ConsumerStatefulWidget {
 
 class _SplashScreenState extends ConsumerState<SplashScreen> {
   static const _videoAsset = 'assets/screenshot/splashgb.mp4';
+  static const _startupTimeout = Duration(seconds: 8);
 
   late final Future<bool> _sessionFuture;
 
@@ -36,7 +37,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
 
   Future<void> _startVideo() async {
     try {
-      await _controller!.initialize();
+      await _controller!.initialize().timeout(_startupTimeout);
       if (!mounted) return;
       await _controller!.play();
     } catch (_) {
@@ -63,7 +64,16 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
   Future<void> _tryLeave() async {
     if (_left || !mounted) return;
 
-    final goHome = await _sessionFuture;
+    bool goHome;
+    try {
+      goHome = await _sessionFuture.timeout(
+        _startupTimeout,
+        onTimeout: () => false,
+      );
+    } catch (_) {
+      goHome = false;
+    }
+
     if (!mounted || _left) return;
     _leave(goHome);
   }
@@ -103,7 +113,9 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
                 ),
               ],
             )
-          : const SizedBox.shrink(),
+          : const Center(
+              child: CircularProgressIndicator(),
+            ),
     );
   }
 

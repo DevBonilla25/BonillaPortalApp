@@ -1,6 +1,8 @@
 import 'package:dio/dio.dart';
 
 import 'package:bonilla_portal/features/logistics/data/logistics_api_paths.dart';
+import 'package:bonilla_portal/features/logistics/domain/delivery_confirmation.dart';
+import 'package:bonilla_portal/features/logistics/domain/logistics_novelty_reason.dart';
 import 'package:bonilla_portal/features/logistics/domain/logistics_ticket.dart';
 
 class LogisticsRepository {
@@ -31,7 +33,9 @@ class LogisticsRepository {
       }
       return tickets;
     } on DioException catch (e) {
-      throw Exception(e.message ?? 'No se pudieron cargar tickets');
+      throw Exception(
+        _errorMessage(e.response?.data, e.message ?? 'No se pudieron cargar tickets'),
+      );
     }
   }
 
@@ -47,7 +51,9 @@ class LogisticsRepository {
       if (data == null) return null;
       return LogisticsTicket.fromJson(data);
     } on DioException catch (e) {
-      throw Exception(e.message ?? 'No se pudo cargar el ticket');
+      throw Exception(
+        _errorMessage(e.response?.data, e.message ?? 'No se pudo cargar el ticket'),
+      );
     }
   }
 
@@ -86,7 +92,82 @@ class LogisticsRepository {
       if (data == null) return await getTicketById(ticketId);
       return LogisticsTicket.fromJson(data);
     } on DioException catch (e) {
-      throw Exception(e.message ?? 'No se pudo cambiar estado');
+      throw Exception(
+        _errorMessage(e.response?.data, e.message ?? 'No se pudo cambiar estado'),
+      );
+    }
+  }
+
+  Future<List<LogisticsNoveltyReason>> getNoveltyReasons() async {
+    try {
+      final res = await _dio.get(LogisticsApiPaths.noveltyReasons);
+      final code = res.statusCode ?? 0;
+      if (code < 200 || code >= 300) {
+        throw Exception(_errorMessage(res.data, 'No se pudieron cargar novedades'));
+      }
+      return _payloadList(res.data)
+          .whereType<Map>()
+          .map((e) => LogisticsNoveltyReason.fromJson(Map<String, dynamic>.from(e)))
+          .where((reason) => reason.id.isNotEmpty)
+          .toList();
+    } on DioException catch (e) {
+      throw Exception(
+        _errorMessage(e.response?.data, e.message ?? 'No se pudieron cargar novedades'),
+      );
+    }
+  }
+
+  Future<LogisticsTicket?> uploadEvidence(DeliveryConfirmation confirmation) async {
+    if (confirmation.ticketId.isEmpty) return null;
+    try {
+      final map = <String, dynamic>{
+        if (confirmation.type == 'novelty') ...{
+          'novelty_reason_id': confirmation.noveltyReasonId,
+          'description': confirmation.description,
+        } else ...{
+          'received_by_name': confirmation.receiverName,
+          'received_by_identification': confirmation.receiverIdentification,
+          'observation': confirmation.observation,
+        },
+        'latitude': confirmation.latitude,
+        'longitude': confirmation.longitude,
+        'accuracy': confirmation.accuracy,
+        'occurred_at': _nowUtcIso(),
+      }..removeWhere((_, value) => value == null || value == '');
+
+      final files = [
+        ...confirmation.photos,
+        if (confirmation.photo != null) confirmation.photo!,
+      ];
+      final existingFiles = <MultipartFile>[];
+      for (final file in files) {
+        if (!await file.exists()) continue;
+        final name = file.path.replaceAll(r'\', '/').split('/').last;
+        existingFiles.add(await MultipartFile.fromFile(file.path, filename: name));
+      }
+      if (existingFiles.length == 1) {
+        map['photo'] = existingFiles.first;
+      } else if (existingFiles.length > 1) {
+        map['photos[]'] = existingFiles;
+      }
+
+      final endpoint = confirmation.type == 'novelty'
+          ? LogisticsApiPaths.novelties(confirmation.ticketId)
+          : LogisticsApiPaths.evidence(confirmation.ticketId);
+      final res = await _dio.post(
+        endpoint,
+        data: FormData.fromMap(map),
+        options: Options(contentType: Headers.multipartFormDataContentType),
+      );
+      final code = res.statusCode ?? 0;
+      if (code < 200 || code >= 300) {
+        throw Exception(_errorMessage(res.data, 'No se pudo guardar la evidencia'));
+      }
+      return await getTicketById(confirmation.ticketId);
+    } on DioException catch (e) {
+      throw Exception(
+        _errorMessage(e.response?.data, e.message ?? 'No se pudo guardar la evidencia'),
+      );
     }
   }
 
@@ -112,7 +193,12 @@ class LogisticsRepository {
     if (data is Map) {
       final map = Map<String, dynamic>.from(data);
       final payload = map['data'] ?? map['ticket'];
-      if (payload is Map) return Map<String, dynamic>.from(payload);
+      if (payload is Map) {
+        final payloadMap = Map<String, dynamic>.from(payload);
+        final nestedTicket = payloadMap['ticket'];
+        if (nestedTicket is Map) return Map<String, dynamic>.from(nestedTicket);
+        return payloadMap;
+      }
       return map;
     }
     return null;

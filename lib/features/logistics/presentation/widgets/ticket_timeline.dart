@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
 import 'package:bonilla_portal/core/utils/my_colors.dart';
+import 'package:bonilla_portal/features/logistics/domain/logistics_evidence.dart';
 import 'package:bonilla_portal/features/logistics/domain/logistics_event.dart';
 
 class TicketTimeline extends StatelessWidget {
@@ -233,6 +234,10 @@ class _TimelineItem extends StatelessWidget {
                       ),
                     ),
                   ],
+                  if (event.evidences.isNotEmpty) ...[
+                    const SizedBox(height: 8),
+                    _EvidenceStrip(evidences: event.evidences),
+                  ],
                 ],
               ),
             ),
@@ -251,6 +256,12 @@ class _TimelineItem extends StatelessWidget {
   }
 
   String _eventTitle(LogisticsEvent event) {
+    if (_isNovelty(event.type) ||
+        _isNovelty(event.status) ||
+        _isNovelty(event.newStatus)) {
+      return 'Novedad';
+    }
+
     final previous = _statusLabel(event.previousStatus);
     final next = _statusLabel(event.newStatus ?? event.status);
     if (previous.isNotEmpty && next.isNotEmpty && previous != next) {
@@ -261,10 +272,6 @@ class _TimelineItem extends StatelessWidget {
     final type = _eventTypeLabel(event.type);
     if (type.isNotEmpty) return type;
 
-    final description = event.description ?? event.observation;
-    if (description != null && description.trim().isNotEmpty) {
-      return description.trim();
-    }
     return 'Evento registrado';
   }
 
@@ -292,6 +299,10 @@ class _TimelineItem extends StatelessWidget {
     switch ((value ?? '').toLowerCase()) {
       case 'status_changed':
         return 'Cambio de estado';
+      case 'evidence':
+      case 'evidence_uploaded':
+      case 'delivery_evidence':
+        return 'Evidencia de entrega';
       case 'resources_assigned':
         return 'Recursos asignados';
       case 'sent_to_warehouse':
@@ -301,6 +312,13 @@ class _TimelineItem extends StatelessWidget {
       default:
         return '';
     }
+  }
+
+  bool _isNovelty(String? value) {
+    final text = (value ?? '').toLowerCase();
+    return text.contains('novelty') ||
+        text.contains('novedad') ||
+        text == 'delivery_failed';
   }
 
   String _statusLabel(String? value) {
@@ -334,5 +352,50 @@ class _TimelineItem extends StatelessWidget {
       default:
         return value ?? '';
     }
+  }
+}
+
+class _EvidenceStrip extends StatelessWidget {
+  const _EvidenceStrip({required this.evidences});
+
+  final List<LogisticsEvidence> evidences;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      height: 58,
+      child: ListView.separated(
+        scrollDirection: Axis.horizontal,
+        itemCount: evidences.length,
+        separatorBuilder: (_, __) => const SizedBox(width: 8),
+        itemBuilder: (context, index) {
+          final evidence = evidences[index];
+          final url = evidence.url;
+          return ClipRRect(
+            borderRadius: BorderRadius.circular(8),
+            child: Container(
+              width: 58,
+              height: 58,
+              color: Colors.grey.withOpacity(0.12),
+              child: url != null && url.isNotEmpty
+                  ? Image.network(
+                      url,
+                      fit: BoxFit.cover,
+                      errorBuilder: (_, __, ___) => _placeholder(),
+                    )
+                  : _placeholder(),
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _placeholder() {
+    return Icon(
+      Icons.image_outlined,
+      size: 22,
+      color: MyColors.secondyColorOpacity,
+    );
   }
 }

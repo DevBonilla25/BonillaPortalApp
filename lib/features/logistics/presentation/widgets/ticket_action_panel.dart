@@ -10,6 +10,7 @@ class TicketActionPanel extends StatelessWidget {
     required this.statusCode,
     required this.allowedNextStatuses,
     required this.onStatusSelected,
+    required this.onNoveltySelected,
     this.isBusy = false,
   });
 
@@ -18,6 +19,7 @@ class TicketActionPanel extends StatelessWidget {
   final String statusCode;
   final List<LogisticsAllowedStatus> allowedNextStatuses;
   final ValueChanged<String> onStatusSelected;
+  final VoidCallback onNoveltySelected;
   final bool isBusy;
 
   @override
@@ -29,13 +31,13 @@ class TicketActionPanel extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (actions.isEmpty)
-          const Text('No hay acciones disponibles para este estado.'),
         if (normalActions.isNotEmpty) _buildActionGrid(normalActions),
         if (dangerAction.isNotEmpty) ...[
           const SizedBox(height: 10),
           for (final action in dangerAction) _buildDangerButton(action),
         ],
+        const SizedBox(height: 10),
+        _buildNoveltyButton(),
         if (isBusy) ...[
           const SizedBox(height: 10),
           const LinearProgressIndicator(minHeight: 3),
@@ -151,6 +153,33 @@ class TicketActionPanel extends StatelessWidget {
     );
   }
 
+  Widget _buildNoveltyButton() {
+    return SizedBox(
+      height: 50,
+      child: ElevatedButton.icon(
+        onPressed: isBusy ? null : onNoveltySelected,
+        icon: const Icon(Icons.warning_amber_rounded, size: 20, color: Colors.white),
+        label: const Text(
+          'Reportar novedad del ticket',
+          style: TextStyle(
+            fontSize: 14,
+            fontWeight: FontWeight.w700,
+            color: Colors.white,
+          ),
+        ),
+        style: ElevatedButton.styleFrom(
+          backgroundColor: const Color(0xFFC62828),
+          disabledBackgroundColor: const Color(0xFFC62828).withOpacity(0.55),
+          disabledForegroundColor: Colors.white,
+          elevation: 0,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+          ),
+        ),
+      ),
+    );
+  }
+
   List<_TicketAction> _actionsForRole(String role) {
     final byStatus = _actionsForStatus(statusCode);
     if (byStatus.isNotEmpty) return byStatus;
@@ -163,7 +192,10 @@ class TicketActionPanel extends StatelessWidget {
 
   List<_TicketAction> _actionsForCurrentState() {
     if (allowedNextStatuses.isNotEmpty) {
-      return allowedNextStatuses.map(_TicketAction.fromAllowed).toList();
+      return allowedNextStatuses
+          .where((status) => status.value != 'delivery_failed')
+          .map(_TicketAction.fromAllowed)
+          .toList();
     }
     return _actionsForRole(role);
   }
@@ -172,100 +204,32 @@ class TicketActionPanel extends StatelessWidget {
     switch (value.toLowerCase()) {
       case 'created':
       case 'sent_to_warehouse':
+        return const [];
       case 'assigned_to_warehouse':
-        return const [
-          _TicketAction(
-            'Preparacion',
-            'picking',
-            Icons.play_circle_outline,
-            Color(0xFFE88A1A),
-          ),
-        ];
       case 'picking':
         return const [
           _TicketAction(
-            'Carga iniciada',
+            'Iniciar carga',
             'loading',
             Icons.inventory_2_outlined,
             Color(0xFF1565C0),
-          ),
-          _TicketAction(
-            'Novedad',
-            'delivery_failed',
-            Icons.warning_amber_rounded,
-            Color(0xFFC62828),
-            isDanger: true,
           ),
         ];
       case 'loading':
         return const [
           _TicketAction(
-            'Carga completada',
+            'Marcar cargado',
             'loaded',
             Icons.task_alt_outlined,
             Color(0xFF00796B),
           ),
-          _TicketAction(
-            'Novedad',
-            'delivery_failed',
-            Icons.warning_amber_rounded,
-            Color(0xFFC62828),
-            isDanger: true,
-          ),
         ];
       case 'loaded':
-        return const [
-          _TicketAction(
-            'Despachado',
-            'dispatched',
-            Icons.local_shipping_outlined,
-            Color(0xFFD32F2F),
-          ),
-        ];
       case 'dispatched':
-        return const [
-          _TicketAction(
-            'En ruta',
-            'in_route',
-            Icons.route_outlined,
-            Color(0xFF1565C0),
-          ),
-        ];
       case 'in_route':
-        return const [
-          _TicketAction(
-            'Entregado',
-            'delivered',
-            Icons.task_alt_outlined,
-            Color(0xFF2E7D32),
-          ),
-          _TicketAction(
-            'Novedad',
-            'delivery_failed',
-            Icons.warning_amber_rounded,
-            Color(0xFFC62828),
-            isDanger: true,
-          ),
-        ];
       case 'delivered':
       case 'delivery_failed':
-        return const [
-          _TicketAction(
-            'En retorno',
-            'returning',
-            Icons.keyboard_return_outlined,
-            Color(0xFF071E4A),
-          ),
-        ];
       case 'returning':
-        return const [
-          _TicketAction(
-            'Llegada a bodega',
-            'arrived_back',
-            Icons.flag_outlined,
-            Color(0xFF00796B),
-          ),
-        ];
       case 'arrived_back':
       case 'cancelled':
         return const [];
@@ -276,75 +240,13 @@ class TicketActionPanel extends StatelessWidget {
 
   List<_TicketAction> _defaultActionsForRole(String role) {
     final normalized = role.toLowerCase();
-    if (normalized.contains('chofer') || normalized.contains('driver')) {
-      return const [
-        _TicketAction(
-          'En ruta',
-          'in_route',
-          Icons.route_outlined,
-          Color(0xFF1565C0),
-        ),
-        _TicketAction(
-          'Entregado',
-          'delivered',
-          Icons.task_alt_outlined,
-          Color(0xFF2E7D32),
-        ),
-        _TicketAction(
-          'En retorno',
-          'returning',
-          Icons.keyboard_return_outlined,
-          Color(0xFF071E4A),
-        ),
-        _TicketAction(
-          'Llegada a bodega',
-          'arrived_back',
-          Icons.flag_outlined,
-          Color(0xFF00796B),
-        ),
-        _TicketAction(
-          'Novedad',
-          'delivery_failed',
-          Icons.warning_amber_rounded,
-          Color(0xFFC62828),
-          isDanger: true,
-        ),
-      ];
+    if (normalized.contains('chofer') ||
+        normalized.contains('driver') ||
+        normalized.contains('auxiliar')) {
+      return const [];
     }
 
-    return const [
-      _TicketAction(
-        'Preparacion',
-        'picking',
-        Icons.play_circle_outline,
-        Color(0xFFE88A1A),
-      ),
-      _TicketAction(
-        'Carga iniciada',
-        'loading',
-        Icons.inventory_2_outlined,
-        Color(0xFF1565C0),
-      ),
-      _TicketAction(
-        'Carga completada',
-        'loaded',
-        Icons.task_alt_outlined,
-        Color(0xFF00796B),
-      ),
-      _TicketAction(
-        'Despachado',
-        'dispatched',
-        Icons.local_shipping_outlined,
-        Color(0xFFD32F2F),
-      ),
-      _TicketAction(
-        'Novedad',
-        'delivery_failed',
-        Icons.warning_amber_rounded,
-        Color(0xFFC62828),
-        isDanger: true,
-      ),
-    ];
+    return const [];
   }
 }
 
