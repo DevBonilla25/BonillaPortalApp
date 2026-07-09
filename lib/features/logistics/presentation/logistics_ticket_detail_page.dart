@@ -69,18 +69,40 @@ class LogisticsTicketDetailPage extends ConsumerWidget {
                 allowedNextStatuses: ticket.allowedNextStatuses,
                 isBusy: isSubmitting,
                 onStatusSelected: (status) async {
-                  final ok = await notifier.changeStatus(status);
-                  if (!context.mounted) return;
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(
-                      content: Text(
-                        ok
-                            ? 'Estado actualizado correctamente.'
-                            : 'No se pudo actualizar el estado.',
+                  if (status == 'delivered') {
+                    await _openEvidenceForm(
+                      context: context,
+                      notifier: notifier,
+                      ticket: ticket,
+                      type: 'delivery',
+                    );
+                    return;
+                  }
+                  try {
+                    final ok = await notifier.changeStatus(status);
+                    if (!context.mounted) return;
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Text(
+                          ok
+                              ? 'Estado actualizado correctamente.'
+                              : 'No se pudo actualizar el estado.',
+                        ),
                       ),
-                    ),
-                  );
+                    );
+                  } catch (e) {
+                    if (!context.mounted) return;
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(content: Text(_friendlyError(e))),
+                    );
+                  }
                 },
+                 onNoveltySelected: () => _openEvidenceForm(
+                  context: context,
+                  notifier: notifier,
+                  ticket: ticket,
+                  type: 'novelty',
+                ),
               ),
               const SizedBox(height: 12),
               _SectionHeader(title: 'TIMELINE', icon: Icons.timeline_outlined),
@@ -92,6 +114,43 @@ class LogisticsTicketDetailPage extends ConsumerWidget {
         },
       ),
     );
+  }
+
+  String _friendlyError(Object error) {
+    final message = error.toString().replaceFirst('Exception: ', '');
+    if (message.contains('403')) {
+      return 'No tienes permiso para realizar esta accion.';
+    }
+    return message.isEmpty ? 'No se pudo actualizar el estado.' : message;
+  }
+
+  Future<void> _openEvidenceForm({
+    required BuildContext context,
+    required LogisticsTicketDetailNotifier notifier,
+    required LogisticsTicket ticket,
+    required String type,
+  }) async {
+    final updated = await Navigator.pushNamed(
+      context,
+      'logistics/ticket/evidence',
+      arguments: {
+        'ticket': ticket,
+        'type': type,
+      },
+    );
+    if (updated is LogisticsTicket) {
+      notifier.setTicket(updated);
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            type == 'novelty'
+                ? 'Novedad registrada.'
+                : 'Evidencia de entrega guardada.',
+          ),
+        ),
+      );
+    }
   }
 
   LogisticsTicket? _seedFromRoute(BuildContext context) {

@@ -1,0 +1,231 @@
+import 'dart:io';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:image_picker/image_picker.dart';
+
+import 'package:bonilla_portal/features/logistics/domain/delivery_confirmation.dart';
+import 'package:bonilla_portal/features/logistics/domain/logistics_novelty_reason.dart';
+import 'package:bonilla_portal/features/logistics/domain/logistics_ticket.dart';
+import 'package:bonilla_portal/features/logistics/presentation/logistics_providers.dart';
+
+class LogisticsEvidenceUiState {
+  const LogisticsEvidenceUiState({
+    this.type = 'delivery',
+    this.noveltyReasonId = '',
+    this.noveltyReasons = const [],
+    this.isLoadingReasons = false,
+    this.imagePaths = const [],
+    this.isSaving = false,
+    this.errorMessage = '',
+  });
+
+  final String type;
+  final String noveltyReasonId;
+  final List<LogisticsNoveltyReason> noveltyReasons;
+  final bool isLoadingReasons;
+  final List<String> imagePaths;
+  final bool isSaving;
+  final String errorMessage;
+
+  LogisticsEvidenceUiState copyWith({
+    String? type,
+    String? noveltyReasonId,
+    List<LogisticsNoveltyReason>? noveltyReasons,
+    bool? isLoadingReasons,
+    List<String>? imagePaths,
+    bool clearImages = false,
+    bool? isSaving,
+    String? errorMessage,
+  }) {
+    return LogisticsEvidenceUiState(
+      type: type ?? this.type,
+      noveltyReasonId: noveltyReasonId ?? this.noveltyReasonId,
+      noveltyReasons: noveltyReasons ?? this.noveltyReasons,
+      isLoadingReasons: isLoadingReasons ?? this.isLoadingReasons,
+      imagePaths: clearImages ? const [] : (imagePaths ?? this.imagePaths),
+      isSaving: isSaving ?? this.isSaving,
+      errorMessage: errorMessage ?? this.errorMessage,
+    );
+  }
+}
+
+class LogisticsEvidenceArgs {
+  const LogisticsEvidenceArgs({
+    required this.ticketId,
+    required this.type,
+  });
+
+  final String ticketId;
+  final String type;
+
+  @override
+  bool operator ==(Object other) {
+    return other is LogisticsEvidenceArgs &&
+        other.ticketId == ticketId &&
+        other.type == type;
+  }
+
+  @override
+  int get hashCode => Object.hash(ticketId, type);
+}
+
+class LogisticsEvidenceNotifier
+    extends AutoDisposeFamilyNotifier<LogisticsEvidenceUiState, LogisticsEvidenceArgs> {
+  final receiverController = TextEditingController();
+  final identificationController = TextEditingController();
+  final observationController = TextEditingController();
+  late String _ticketId;
+
+  @override
+  LogisticsEvidenceUiState build(LogisticsEvidenceArgs args) {
+    _ticketId = args.ticketId;
+    ref.onDispose(() {
+      receiverController.dispose();
+      identificationController.dispose();
+      observationController.dispose();
+    });
+    if (args.type == 'novelty') {
+      Future.microtask(loadNoveltyReasons);
+    }
+    return LogisticsEvidenceUiState(type: args.type);
+  }
+
+  void setType(String type) {
+    state = state.copyWith(type: type, errorMessage: '');
+  }
+
+  Future<void> loadNoveltyReasons() async {
+    if (state.isLoadingReasons || state.noveltyReasons.isNotEmpty) return;
+    state = state.copyWith(isLoadingReasons: true, errorMessage: '');
+    try {
+      final reasons = await ref.read(logisticsRepositoryProvider).getNoveltyReasons();
+      state = state.copyWith(
+        noveltyReasons: reasons,
+        noveltyReasonId:
+            state.noveltyReasonId.isNotEmpty ? state.noveltyReasonId : _firstId(reasons),
+        isLoadingReasons: false,
+      );
+    } catch (e) {
+      state = state.copyWith(
+        isLoadingReasons: false,
+        errorMessage: e.toString().replaceFirst('Exception: ', ''),
+      );
+    }
+  }
+
+  void setNoveltyReasonId(String reasonId) {
+    state = state.copyWith(noveltyReasonId: reasonId, errorMessage: '');
+  }
+
+  Future<void> pickImage(ImageSource source, BuildContext dialogContext) async {
+    final picked = await ImagePicker().pickImage(
+      source: source,
+      imageQuality: 75,
+      maxWidth: 1600,
+    );
+    if (dialogContext.mounted) Navigator.pop(dialogContext);
+    if (picked == null) return;
+    _addImagePaths([picked.path]);
+  }
+
+  Future<void> pickImages(BuildContext dialogContext) async {
+    final picked = await ImagePicker().pickMultiImage(
+      imageQuality: 75,
+      maxWidth: 1600,
+    );
+    if (dialogContext.mounted) Navigator.pop(dialogContext);
+    if (picked.isEmpty) return;
+    _addImagePaths(picked.map((image) => image.path).toList());
+  }
+
+  void removeImageAt(int index) {
+    if (index < 0 || index >= state.imagePaths.length) return;
+    final updated = [...state.imagePaths]..removeAt(index);
+    state = state.copyWith(imagePaths: updated, errorMessage: '');
+  }
+
+  void clearImages() {
+    state = state.copyWith(clearImages: true);
+  }
+
+  void _addImagePaths(List<String> paths) {
+    final current = state.imagePaths.toSet();
+    final merged = [
+      ...state.imagePaths,
+      ...paths.where((path) => path.isNotEmpty && current.add(path)),
+    ];
+    state = state.copyWith(imagePaths: merged, errorMessage: '');
+  }
+
+  Future<LogisticsTicket?> submit() async {
+    if (_ticketId.isEmpty) return null;
+    final receiver = receiverController.text.trim();
+    final identification = identificationController.text.trim();
+    final observation = observationController.text.trim();
+    final imagePaths = state.imagePaths;
+    final selectedReason = _selectedReason();
+
+    if (state.type == 'delivery' && receiver.isEmpty) {
+      state = state.copyWith(errorMessage: 'Ingrese el nombre del receptor.');
+      return null;
+    }
+    if (state.type == 'novelty' && observation.isEmpty) {
+      state = state.copyWith(errorMessage: 'Ingrese la observacion de la novedad.');
+      return null;
+    }
+    if (state.type == 'novelty' && state.noveltyReasonId.isEmpty) {
+      state = state.copyWith(errorMessage: 'Seleccione el tipo de novedad.');
+      return null;
+    }
+    if (state.type == 'delivery' && imagePaths.isEmpty) {
+      state = state.copyWith(errorMessage: 'Seleccione una foto.');
+      return null;
+    }
+    if (state.type == 'novelty' &&
+        selectedReason?.requiresPhoto == true &&
+        imagePaths.isEmpty) {
+      state = state.copyWith(errorMessage: 'Este tipo de novedad requiere foto.');
+      return null;
+    }
+
+    state = state.copyWith(isSaving: true, errorMessage: '');
+    try {
+      final confirmation = DeliveryConfirmation(
+        ticketId: _ticketId,
+        type: state.type,
+        photos: imagePaths.map(File.new).toList(),
+        receiverName: receiver.isEmpty ? null : receiver,
+        receiverIdentification: identification.isEmpty ? null : identification,
+        observation: observation.isEmpty ? null : observation,
+        noveltyReasonId: state.type == 'novelty' ? state.noveltyReasonId : null,
+        description: state.type == 'novelty' ? observation : null,
+      );
+      return await ref.read(logisticsRepositoryProvider).uploadEvidence(confirmation);
+    } catch (e) {
+      state = state.copyWith(
+        errorMessage: e.toString().replaceFirst('Exception: ', ''),
+      );
+      rethrow;
+    } finally {
+      state = state.copyWith(isSaving: false);
+    }
+  }
+
+  String _firstId(List<LogisticsNoveltyReason> reasons) {
+    if (reasons.isEmpty) return '';
+    return reasons.first.id;
+  }
+
+  LogisticsNoveltyReason? _selectedReason() {
+    for (final reason in state.noveltyReasons) {
+      if (reason.id == state.noveltyReasonId) return reason;
+    }
+    return null;
+  }
+}
+
+final logisticsEvidenceProvider = NotifierProvider.autoDispose
+    .family<LogisticsEvidenceNotifier, LogisticsEvidenceUiState, LogisticsEvidenceArgs>(
+  LogisticsEvidenceNotifier.new,
+);

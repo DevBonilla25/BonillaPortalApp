@@ -10,5 +10,12 @@ class Environment {
   /// En emulador Android usar 10.0.2.2 en lugar de 127.0.0.1.
   static const String apiLogistics = "http://10.10.10.225:8000";
 
+  /// Backend logistico pre-produccion pruebas de campo
+  //  static const String apiLogistics = "https://cycles-throughout-practices-tiny.trycloudflare.com";
+
+  /// Backend logisitico con dominio propio Namecheap con Cloudfare
+  /// static const String apiLogistics = "https://api.megaferreteriabonilla.com";
+
+
   //static const String API_QUENETUR = "192.168.3.22:3000";
 }

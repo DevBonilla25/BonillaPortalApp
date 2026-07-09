@@ -56,6 +56,11 @@ class LogisticsTicketDetailNotifier
       ref.read(logisticsTicketStatusSubmittingProvider(ticketId).notifier).state = false;
     }
   }
+
+  void setTicket(LogisticsTicket ticket) {
+    state = AsyncData(ticket);
+    ref.read(logisticsTicketsRefreshSignalProvider.notifier).state++;
+  }
 }
 
 final logisticsTicketDetailProvider = AsyncNotifierProvider.autoDispose
