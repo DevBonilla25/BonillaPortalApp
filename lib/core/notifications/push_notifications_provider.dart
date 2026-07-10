@@ -1,6 +1,9 @@
 import 'dart:convert';
 import 'dart:typed_data';
 import 'dart:ui';
+import 'package:bonilla_portal/core/notifications/logistics_fcm_token_sync_service.dart';
+import 'package:bonilla_portal/core/notifications/operational_notification_service.dart';
+import 'package:bonilla_portal/core/utils/shared_pref.dart';
 import 'package:bonilla_portal/features/auth/data/users_provider.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
@@ -11,11 +14,23 @@ import 'package:bonilla_portal/core/network/environment.dart';
 class PushNotificationsProvider {
   AndroidNotificationChannel? channel;
   FlutterLocalNotificationsPlugin? flutterLocalNotificationsPlugin;
+  OperationalNotificationService? operationalNotificationService;
+  final LogisticsFcmTokenSyncService logisticsFcmTokenSyncService =
+      LogisticsFcmTokenSyncService();
+  bool _initialized = false;
+  bool _listenersRegistered = false;
   final String _url = Environment.apiBonillaPortal;
   final String _api = '/api/ApiAccess';
 
+  void configureOperationalNotifications(
+    OperationalNotificationService service,
+  ) {
+    operationalNotificationService = service;
+  }
+
   // Inicializar las notificaciones push con canales personalizados
   Future<void> initPushNotifications() async {
+    if (_initialized) return;
     flutterLocalNotificationsPlugin = FlutterLocalNotificationsPlugin();
 
     // Definir el sonido personalizado (debes colocar el archivo de sonido en la carpeta res/raw)
@@ -55,11 +70,26 @@ class PushNotificationsProvider {
           El patrón se define en milisegundos (por ejemplo, [0, 1000, 500, 1000] significa vibrar durante 1 segundo, parar 0.5 segundos,
           y luego vibrar otro segundo).
      */
-
-
     // Crear el canal en Android
     await flutterLocalNotificationsPlugin?.resolvePlatformSpecificImplementation<
-        AndroidFlutterLocalNotificationsPlugin>()?.createNotificationChannel(channel!);
+        AndroidFlutterLocalNotificationsPlugin>()?.createNotificationChannel(
+      channel!,
+    );
+
+    const androidSettings = AndroidInitializationSettings('launch_background');
+    const iosSettings = DarwinInitializationSettings();
+    const initializationSettings = InitializationSettings(
+      android: androidSettings,
+      iOS: iosSettings,
+    );
+    await flutterLocalNotificationsPlugin?.initialize(
+      initializationSettings,
+      onDidReceiveNotificationResponse: (response) {
+        operationalNotificationService?.handleLocalNotificationPayload(
+          response.payload,
+        );
+      },
+    );
 
     // Configuración de presentación de notificaciones en primer plano para iOS
     await FirebaseMessaging.instance.setForegroundNotificationPresentationOptions(
@@ -67,48 +97,83 @@ class PushNotificationsProvider {
       badge: true,
       sound: true,
     );
+    await cacheCurrentFcmToken();
+    await syncLogisticsFcmToken();
+    FirebaseMessaging.instance.onTokenRefresh.listen((token) {
+      SharedPref().saveFirebaseToken(token);
+      syncLogisticsFcmToken(force: true);
+    });
+    _initialized = true;
   }
 
   void onMessageListener() async {
+    if (_listenersRegistered) return;
+    _listenersRegistered = true;
 
     FirebaseMessaging.instance
         .getInitialMessage()
         .then((RemoteMessage? message) {
       if (message != null) {
+        operationalNotificationService?.handleRemoteData(message.data);
       }
     });
 
     FirebaseMessaging.onMessage.listen((RemoteMessage message) {
-
       print('NUEVA NOTIFICACION EN PRIMER PLANO');
 
-      RemoteNotification? notification = message.notification;
-      final AndroidNotification? android = message.notification?.android;
-      if (notification != null && android != null) {
-        final ch = channel;
-        if (ch == null) return;
-        flutterLocalNotificationsPlugin?.show(
-            notification.hashCode,
-            notification.title,
-            notification.body,
-            NotificationDetails(
-              android: AndroidNotificationDetails(
-                ch.id,
-                ch.name,
-                //channel.description,
-                // TODO add a proper drawable resource to android, for now using
-                //      one that already exists in example app.
-                icon: 'launch_background',
-              ),
-            ));
-      }
+      operationalNotificationService?.refreshTicketFromData(message.data);
+      _showForegroundNotification(message);
     });
 
     FirebaseMessaging.onMessageOpenedApp.listen((RemoteMessage message) {
       print('A new onMessageOpenedApp event was published!');
-
+      operationalNotificationService?.handleRemoteData(message.data);
     });
+  }
 
+  Future<String?> cacheCurrentFcmToken() async {
+    final token = await FirebaseMessaging.instance.getToken();
+    SharedPref().saveFirebaseToken(token);
+    return token;
+  }
+
+  Future<bool> syncLogisticsFcmToken({bool force = false}) {
+    return logisticsFcmTokenSyncService.syncIfPossible(force: force);
+  }
+
+  void _showForegroundNotification(RemoteMessage message) {
+    final ch = channel;
+    if (ch == null) return;
+
+    final notification = message.notification;
+    final title = notification?.title ?? message.data['title']?.toString();
+    final body = notification?.body ?? message.data['body']?.toString();
+    if (title == null && body == null) return;
+
+    flutterLocalNotificationsPlugin?.show(
+      message.messageId?.hashCode ?? message.data.hashCode,
+      title,
+      body,
+      NotificationDetails(
+        android: AndroidNotificationDetails(
+          ch.id,
+          ch.name,
+          channelDescription: ch.description,
+          icon: 'launch_background',
+          importance: Importance.high,
+          priority: Priority.high,
+          sound: const RawResourceAndroidNotificationSound('notification_sound'),
+          playSound: true,
+          enableVibration: true,
+        ),
+        iOS: const DarwinNotificationDetails(
+          presentAlert: true,
+          presentBadge: true,
+          presentSound: true,
+        ),
+      ),
+      payload: operationalNotificationService?.encodePayload(message.data),
+    );
   }
 
   void saveToken(String idUser) async {
