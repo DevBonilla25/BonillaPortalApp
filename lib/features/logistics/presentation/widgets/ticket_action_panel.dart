@@ -9,6 +9,7 @@ class TicketActionPanel extends StatelessWidget {
     required this.status,
     required this.statusCode,
     required this.allowedNextStatuses,
+    this.mobileActions = const [],
     required this.onStatusSelected,
     required this.onNoveltySelected,
     this.isBusy = false,
@@ -18,6 +19,7 @@ class TicketActionPanel extends StatelessWidget {
   final String status;
   final String statusCode;
   final List<LogisticsAllowedStatus> allowedNextStatuses;
+  final List<String> mobileActions;
   final ValueChanged<String> onStatusSelected;
   final VoidCallback onNoveltySelected;
   final bool isBusy;
@@ -27,6 +29,7 @@ class TicketActionPanel extends StatelessWidget {
     final actions = _actionsForCurrentState();
     final normalActions = actions.where((a) => !a.isDanger).toList();
     final dangerAction = actions.where((a) => a.isDanger).toList();
+    final showNoveltyButton = _canReportNovelty();
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -36,8 +39,10 @@ class TicketActionPanel extends StatelessWidget {
           const SizedBox(height: 10),
           for (final action in dangerAction) _buildDangerButton(action),
         ],
-        const SizedBox(height: 10),
-        _buildNoveltyButton(),
+        if (showNoveltyButton) ...[
+          const SizedBox(height: 10),
+          _buildNoveltyButton(),
+        ],
         if (isBusy) ...[
           const SizedBox(height: 10),
           const LinearProgressIndicator(minHeight: 3),
@@ -197,7 +202,25 @@ class TicketActionPanel extends StatelessWidget {
           .map(_TicketAction.fromAllowed)
           .toList();
     }
+    if (mobileActions.isNotEmpty) {
+      return mobileActions
+          .map(_TicketAction.fromMobileAction)
+          .whereType<_TicketAction>()
+          .where((action) => action.value != 'delivery_failed')
+          .toList();
+    }
     return _actionsForRole(role);
+  }
+
+  bool _canReportNovelty() {
+    if (mobileActions.isEmpty) return true;
+    return mobileActions.any((action) {
+      final normalized = action.toLowerCase();
+      return normalized == 'delivery_failed' ||
+          normalized == 'report_issue' ||
+          normalized == 'report_novelty' ||
+          normalized == 'novelty';
+    });
   }
 
   List<_TicketAction> _actionsForStatus(String value) {
@@ -269,6 +292,22 @@ class _TicketAction {
     );
   }
 
+  factory _TicketAction.fromValue(String value) {
+    return _TicketAction(
+      _labelFor(value),
+      value,
+      _iconFor(value),
+      _colorFor(value),
+      isDanger: value == 'delivery_failed' || value == 'cancelled',
+    );
+  }
+
+  static _TicketAction? fromMobileAction(String action) {
+    final status = _statusFromMobileAction(action);
+    if (status == null) return null;
+    return _TicketAction.fromValue(status);
+  }
+
   final String label;
   final String value;
   final IconData icon;
@@ -295,6 +334,53 @@ class _TicketAction {
         return Icons.local_shipping_outlined;
       default:
         return Icons.swap_horiz_outlined;
+    }
+  }
+
+  static String _labelFor(String value) {
+    switch (value) {
+      case 'in_route':
+        return 'Iniciar ruta';
+      case 'delivered':
+        return 'Entregar';
+      case 'returning':
+        return 'Retornar';
+      case 'arrived_back':
+        return 'Registrar retorno';
+      case 'delivery_failed':
+        return 'Reportar novedad';
+      case 'loading':
+        return 'Iniciar carga';
+      case 'loaded':
+        return 'Marcar cargado';
+      case 'dispatched':
+        return 'Despachar';
+      default:
+        return value;
+    }
+  }
+
+  static String? _statusFromMobileAction(String action) {
+    switch (action.toLowerCase()) {
+      case 'in_route':
+      case 'start_route':
+        return 'in_route';
+      case 'delivered':
+      case 'mark_delivered':
+      case 'capture_delivery':
+        return 'delivered';
+      case 'returning':
+      case 'start_return':
+        return 'returning';
+      case 'arrived_back':
+      case 'mark_arrived_back':
+        return 'arrived_back';
+      case 'loading':
+      case 'loaded':
+      case 'dispatched':
+        return action.toLowerCase();
+      default:
+        return null;
     }
   }
 

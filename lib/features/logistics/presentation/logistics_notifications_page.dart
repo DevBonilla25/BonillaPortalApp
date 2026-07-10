@@ -102,6 +102,9 @@ class _LogisticsNotificationsPageState
 
     final ticketId = notification.ticketId;
     if (ticketId == null || ticketId.isEmpty || !mounted) return;
+    final cache = ref.read(logisticsTicketDetailCacheProvider);
+    final updatedCache = Map<String, LogisticsTicket>.from(cache)..remove(ticketId);
+    ref.read(logisticsTicketDetailCacheProvider.notifier).state = updatedCache;
     ref.invalidate(
       logisticsTicketDetailProvider(
         LogisticsTicketDetailArgs(
@@ -134,7 +137,8 @@ class _NotificationTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final date = notification.createdAt;
-    final dateText = date == null ? '' : DateFormat('dd/MM HH:mm').format(date);
+    final dateText =
+        date == null ? '' : DateFormat('dd/MM HH:mm').format(date.toLocal());
 
     return Card(
       elevation: 0,

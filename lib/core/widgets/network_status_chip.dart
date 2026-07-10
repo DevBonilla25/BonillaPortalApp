@@ -50,7 +50,7 @@ class _NetworkStatusChipState extends State<NetworkStatusChip> {
     final isOnline = _isOnline;
 
     return Padding(
-      padding: widget.padding ?? const EdgeInsets.only(right: 12),
+      padding: widget.padding ?? const EdgeInsets.only(right: 0),
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
         decoration: BoxDecoration(
@@ -69,6 +69,7 @@ class _NetworkStatusChipState extends State<NetworkStatusChip> {
               color: isOnline ? NetworkStatusChip.onlineFg : NetworkStatusChip.offlineFg,
               size: 16,
             ),
+            /*
             const SizedBox(width: 6),
             Text(
               isOnline ? 'Online' : 'Offline',
@@ -78,6 +79,7 @@ class _NetworkStatusChipState extends State<NetworkStatusChip> {
                 fontWeight: FontWeight.w600,
               ),
             ),
+            */
           ],
         ),
       ),

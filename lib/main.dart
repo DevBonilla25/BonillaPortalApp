@@ -131,6 +131,11 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
           'logistics/notifications': (BuildContext context) =>
               const LogisticsNotificationsPage(),
           'logistics/tickets': (BuildContext context) => const LogisticsTicketsListPage(),
+          'logistics/tickets/history': (BuildContext context) =>
+              const LogisticsTicketsListPage(
+                scope: 'history',
+                title: 'Historial de entregas',
+              ),
           'logistics/ticket/detail': (BuildContext context) => const LogisticsTicketDetailPage(),
           'logistics/ticket/evidence': (BuildContext context) => const LogisticsEvidencePage(),
           'roles': (BuildContext context) => Scaffold(

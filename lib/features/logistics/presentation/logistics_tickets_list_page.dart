@@ -9,7 +9,14 @@ import 'package:bonilla_portal/features/logistics/presentation/widgets/pending_s
 import 'package:bonilla_portal/features/logistics/presentation/widgets/ticket_status_chip.dart';
 
 class LogisticsTicketsListPage extends ConsumerStatefulWidget {
-  const LogisticsTicketsListPage({super.key});
+  const LogisticsTicketsListPage({
+    super.key,
+    this.scope = 'active',
+    this.title = 'Tickets activos',
+  });
+
+  final String scope;
+  final String title;
 
   @override
   ConsumerState<LogisticsTicketsListPage> createState() =>
@@ -25,6 +32,9 @@ class _LogisticsTicketsListPageState
   @override
   void initState() {
     super.initState();
+    if (widget.scope == 'history') {
+      _selectedTab = _TicketsTab.historial;
+    }
     WidgetsBinding.instance.addObserver(this);
     _scrollController.addListener(_onScroll);
   }
@@ -38,7 +48,7 @@ class _LogisticsTicketsListPageState
       final args = LogisticsTicketsListArgs(
         userId: user.id ?? '',
         role: user.rol ?? '',
-        status: _selectedTab.statusQuery,
+        scope: widget.scope,
       );
       ref.read(logisticsTicketsListNotifierProvider(args).notifier).loadMore();
     }
@@ -50,7 +60,7 @@ class _LogisticsTicketsListPageState
     final args = LogisticsTicketsListArgs(
       userId: user.id ?? '',
       role: user.rol ?? '',
-      status: _selectedTab.statusQuery,
+      scope: widget.scope,
     );
     await ref.read(logisticsTicketsListNotifierProvider(args).notifier).refresh();
   }
@@ -75,7 +85,7 @@ class _LogisticsTicketsListPageState
     final userAsync = ref.watch(logisticsSessionUserProvider);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Tickets asignados')),
+      appBar: AppBar(title: Text(widget.title)),
       body: userAsync.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (error, _) => Center(child: Text(error.toString())),
@@ -84,7 +94,7 @@ class _LogisticsTicketsListPageState
             LogisticsTicketsListArgs(
               userId: user.id ?? '',
               role: user.rol ?? '',
-              status: _selectedTab.statusQuery,
+              scope: widget.scope,
             ),
           );
           final vm = ref.watch(provider);
@@ -107,17 +117,27 @@ class _LogisticsTicketsListPageState
                 _TicketsTabBar(
                   selected: _selectedTab,
                   onChanged: (tab) => setState(() => _selectedTab = tab),
+                  showHistoryTab: widget.scope == 'history',
                 ),
                 const SizedBox(height: 12),
                 if (tickets.isEmpty && !vm.isLoading)
-                  Center(child: NoDataWidget(text: 'No tienes tickets asignados')),
+                  Center(
+                    child: NoDataWidget(
+                      text: widget.scope == 'history'
+                          ? 'No tienes entregas en historial'
+                          : 'No tienes tickets activos',
+                    ),
+                  ),
                 for (final ticket in tickets)
                   _TicketCard(
                     ticket: ticket,
                     onTap: () => Navigator.pushNamed(
                       context,
                       'logistics/ticket/detail',
-                      arguments: ticket,
+                      arguments: LogisticsTicket(
+                        id: ticket.id,
+                        code: ticket.code,
+                      ),
                     ),
                   ),
                 if (vm.isLoading)
@@ -186,7 +206,7 @@ class _TicketCard extends StatelessWidget {
               ),
               const SizedBox(height: 8),
               Text(
-                '${ticket.priority ?? 'Sin prioridad'} | ${ticket.products.length} productos',
+                '${ticket.priorityLabel ?? ticket.priority ?? 'Sin prioridad'} | ${ticket.itemsCount} productos',
                 style: TextStyle(color: Colors.grey.shade600, fontSize: 12),
               ),
             ],
@@ -201,49 +221,28 @@ enum _TicketsTab {
   todos('Todos'),
   asignados('Asignados'),
   enRuta('En ruta'),
-  entregados('Entregados'),
-  novedades('Novedades');
+  novedades('Novedades'),
+  historial('Historial');
 
   const _TicketsTab(this.label);
   final String label;
 
-  String? get statusQuery {
-    switch (this) {
-      case _TicketsTab.enRuta:
-        return 'in_route';
-      case _TicketsTab.entregados:
-        return 'delivered';
-      case _TicketsTab.novedades:
-        return 'delivery_failed';
-      case _TicketsTab.todos:
-      case _TicketsTab.asignados:
-        return null;
-    }
-  }
-
   List<LogisticsTicket> filter(List<LogisticsTicket> tickets) {
     switch (this) {
       case _TicketsTab.todos:
+      case _TicketsTab.historial:
         return tickets;
       case _TicketsTab.asignados:
-        return tickets.where((ticket) {
-          final status = (ticket.status ?? '').toLowerCase();
-          return status != 'in_route' &&
-              status != 'delivered' &&
-              status != 'delivery_failed';
-        }).toList();
+        return tickets
+            .where((ticket) => (ticket.mobileBucket ?? '').toLowerCase() == 'assigned')
+            .toList();
       case _TicketsTab.enRuta:
         return tickets
-            .where((ticket) => (ticket.status ?? '').toLowerCase() == 'in_route')
-            .toList();
-      case _TicketsTab.entregados:
-        return tickets
-            .where((ticket) => (ticket.status ?? '').toLowerCase() == 'delivered')
+            .where((ticket) => (ticket.mobileBucket ?? '').toLowerCase() == 'in_route')
             .toList();
       case _TicketsTab.novedades:
         return tickets
-            .where((ticket) =>
-                (ticket.status ?? '').toLowerCase() == 'delivery_failed')
+            .where((ticket) => (ticket.mobileBucket ?? '').toLowerCase() == 'issue')
             .toList();
     }
   }
@@ -253,10 +252,12 @@ class _TicketsTabBar extends StatelessWidget {
   const _TicketsTabBar({
     required this.selected,
     required this.onChanged,
+    required this.showHistoryTab,
   });
 
   final _TicketsTab selected;
   final ValueChanged<_TicketsTab> onChanged;
+  final bool showHistoryTab;
 
   @override
   Widget build(BuildContext context) {
@@ -264,7 +265,11 @@ class _TicketsTabBar extends StatelessWidget {
       scrollDirection: Axis.horizontal,
       child: Row(
         children: [
-          for (final tab in _TicketsTab.values)
+          for (final tab in _TicketsTab.values.where(
+            (tab) => showHistoryTab
+                ? tab == _TicketsTab.historial
+                : tab != _TicketsTab.historial,
+          ))
             Padding(
               padding: const EdgeInsets.only(right: 8),
               child: ChoiceChip(

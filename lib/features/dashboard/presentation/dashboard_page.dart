@@ -79,7 +79,7 @@ class _DashboardPageState extends ConsumerState<DashboardPage>
                 Expanded(
                   child: Padding(
                     padding: EdgeInsets.symmetric(
-                      horizontal: MediaQuery.sizeOf(context).width * 0.07,
+                      horizontal: MediaQuery.sizeOf(context).width * 0.05,
                     ),
                     child: Image.asset(
                       'assets/img/banerPBonilla.png',
@@ -89,6 +89,10 @@ class _DashboardPageState extends ConsumerState<DashboardPage>
                   ),
                 ),
                 const NetworkStatusChip(),
+                IconButton(
+                  icon: Icon(Icons.notifications_none_outlined, color: MyColors.secondyColor, size: 28),
+                  onPressed: () => Navigator.pushNamed(context, 'logistics/notifications'),
+                ),
               ],
             ),
           ),

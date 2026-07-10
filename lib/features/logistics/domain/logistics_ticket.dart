@@ -7,17 +7,30 @@ class LogisticsTicket {
     this.code,
     this.status,
     this.statusLabel,
+    this.mobileBucket,
     this.allowedNextStatuses = const [],
+    this.mobileActions = const [],
     this.priority,
+    this.priorityLabel,
     this.customerName,
     this.customerPhone,
+    this.customerPhone2,
     this.address,
     this.reference,
     this.zone,
+    this.warehouse,
+    this.vehicle,
+    this.itemsCount = 0,
     this.observations,
     this.guideImageUrl,
     this.assignedUserId,
     this.assignedRole,
+    this.assignedAt,
+    this.dispatchedAt,
+    this.deliveredAt,
+    this.returnedAt,
+    this.closedAt,
+    this.updatedAt,
     this.createdAt,
     this.products = const [],
     this.events = const [],
@@ -27,17 +40,30 @@ class LogisticsTicket {
   final String? code;
   final String? status;
   final String? statusLabel;
+  final String? mobileBucket;
   final List<LogisticsAllowedStatus> allowedNextStatuses;
+  final List<String> mobileActions;
   final String? priority;
+  final String? priorityLabel;
   final String? customerName;
   final String? customerPhone;
+  final String? customerPhone2;
   final String? address;
   final String? reference;
   final String? zone;
+  final String? warehouse;
+  final String? vehicle;
+  final int itemsCount;
   final String? observations;
   final String? guideImageUrl;
   final String? assignedUserId;
   final String? assignedRole;
+  final DateTime? assignedAt;
+  final DateTime? dispatchedAt;
+  final DateTime? deliveredAt;
+  final DateTime? returnedAt;
+  final DateTime? closedAt;
+  final DateTime? updatedAt;
   final DateTime? createdAt;
   final List<LogisticsProduct> products;
   final List<LogisticsEvent> events;
@@ -51,16 +77,23 @@ class LogisticsTicket {
           json['ticket_code']),
       status: _toString(json['status'] ?? json['estado']),
       statusLabel: _toString(json['statusLabel'] ?? json['status_label']),
+      mobileBucket: _toString(json['mobile_bucket']),
       allowedNextStatuses: _allowedStatusesFrom(json['allowed_next_statuses']),
+      mobileActions: _stringListFrom(json['mobile_actions']),
       priority: _toString(json['priority'] ?? json['prioridad']),
+      priorityLabel: _toString(json['priority_label']),
       customerName: _toString(json['customerName'] ??
           json['customer_name'] ??
           json['cliente'] ??
           json['clientName']),
       customerPhone: _toString(json['customer_phone'] ?? json['telefono']),
+      customerPhone2: _toString(json['customer_phone_2']),
       address: _toString(json['delivery_address'] ?? json['direccion']),
       reference: _toString(json['delivery_reference'] ?? json['referencia']),
       zone: _zoneNameFrom(json['zone'] ?? json['zona']),
+      warehouse: _nameFrom(json['warehouse']),
+      vehicle: _nameFrom(json['vehicle']),
+      itemsCount: _toInt(json['items_count']),
       observations: _toString(json['observations'] ?? json['observaciones']),
       guideImageUrl: _toString(json['guideImageUrl'] ??
           json['guide_image_url'] ??
@@ -68,6 +101,12 @@ class LogisticsTicket {
           json['imageUrl']),
       assignedUserId: _toString(json['assignedUserId'] ?? json['assigned_user_id']),
       assignedRole: _toString(json['assignedRole'] ?? json['assigned_role']),
+      assignedAt: _toDate(json['assigned_at']),
+      dispatchedAt: _toDate(json['dispatched_at']),
+      deliveredAt: _toDate(json['delivered_at']),
+      returnedAt: _toDate(json['returned_at']),
+      closedAt: _toDate(json['closed_at']),
+      updatedAt: _toDate(json['updated_at']),
       createdAt: _toDate(json['createdAt'] ?? json['created_at']),
       products: _productsFrom(json['products'] ?? json['productos'] ?? json['items']),
       events: _eventsFrom(json['events'] ?? json['eventos'] ?? json['timeline']),
@@ -79,18 +118,31 @@ class LogisticsTicket {
         'code': code,
         'status': status,
         'statusLabel': statusLabel,
+        'mobileBucket': mobileBucket,
         'allowedNextStatuses':
             allowedNextStatuses.map((status) => status.toJson()).toList(),
+        'mobileActions': mobileActions,
         'priority': priority,
+        'priorityLabel': priorityLabel,
         'customerName': customerName,
         'customerPhone': customerPhone,
+        'customerPhone2': customerPhone2,
         'address': address,
         'reference': reference,
         'zone': zone,
+        'warehouse': warehouse,
+        'vehicle': vehicle,
+        'itemsCount': itemsCount,
         'observations': observations,
         'guideImageUrl': guideImageUrl,
         'assignedUserId': assignedUserId,
         'assignedRole': assignedRole,
+        'assignedAt': assignedAt?.toIso8601String(),
+        'dispatchedAt': dispatchedAt?.toIso8601String(),
+        'deliveredAt': deliveredAt?.toIso8601String(),
+        'returnedAt': returnedAt?.toIso8601String(),
+        'closedAt': closedAt?.toIso8601String(),
+        'updatedAt': updatedAt?.toIso8601String(),
         'createdAt': createdAt?.toIso8601String(),
         'products': products.map((p) => p.toJson()).toList(),
         'events': events.map((e) => e.toJson()).toList(),
@@ -116,10 +168,24 @@ class LogisticsTicket {
 
   static List<LogisticsAllowedStatus> _allowedStatusesFrom(dynamic data) {
     if (data is! List) return const [];
-    return data
-        .whereType<Map>()
-        .map((e) => LogisticsAllowedStatus.fromJson(Map<String, dynamic>.from(e)))
-        .toList();
+    return data.map((e) {
+      if (e is Map) {
+        return LogisticsAllowedStatus.fromJson(Map<String, dynamic>.from(e));
+      }
+      final value = e.toString();
+      return LogisticsAllowedStatus(value: value, label: value);
+    }).where((e) => e.value.isNotEmpty).toList();
+  }
+
+  static List<String> _stringListFrom(dynamic data) {
+    if (data is! List) return const [];
+    return data.map((e) {
+      if (e is Map) {
+        final map = Map<String, dynamic>.from(e);
+        return _toString(map['value'] ?? map['action'] ?? map['status'] ?? map['key']);
+      }
+      return e.toString();
+    }).whereType<String>().where((e) => e.isNotEmpty).toList();
   }
 
   static String? _toString(dynamic value) {
@@ -128,12 +194,28 @@ class LogisticsTicket {
   }
 
   static String? _zoneNameFrom(dynamic value) {
+    return _nameFrom(value);
+  }
+
+  static String? _nameFrom(dynamic value) {
     if (value == null) return null;
     if (value is Map) {
       final map = Map<String, dynamic>.from(value);
-      return _toString(map['name'] ?? map['nombre'] ?? map['code'] ?? map['id']);
+      return _toString(
+        map['name'] ??
+            map['nombre'] ??
+            map['label'] ??
+            map['plate'] ??
+            map['code'] ??
+            map['id'],
+      );
     }
     return _toString(value);
+  }
+
+  static int _toInt(dynamic value) {
+    if (value is int) return value;
+    return int.tryParse(value?.toString() ?? '') ?? 0;
   }
 
   static DateTime? _toDate(dynamic value) {
