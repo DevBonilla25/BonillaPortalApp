@@ -13,6 +13,7 @@ class SharedPref {
   static const logisticsTokenKey = 'logistics_token';
   static const logisticsUserKey = 'logistics_user';
   static const firebaseTokenKey = 'firebaseToken';
+  static const logisticsSyncedFcmTokenKey = 'logistics_synced_fcm_token';
 
   void save(String key, value) async {
     final prefs = await SharedPreferences.getInstance();
@@ -53,6 +54,7 @@ class SharedPref {
     await remove(logisticsTokenKey);
     await remove(logisticsUserKey);
     await remove(firebaseTokenKey);
+    await remove(logisticsSyncedFcmTokenKey);
     await PortalSession.clear();
   }
 

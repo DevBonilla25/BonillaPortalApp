@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:bonilla_portal/core/notifications/logistics_fcm_token_sync_service.dart';
 import 'package:bonilla_portal/features/logistics/presentation/logistics_providers.dart';
 
 /// Resultado del login.
@@ -61,6 +62,7 @@ class LoginNotifier extends AutoDisposeNotifier<bool> {
     try {
       final result = await _authRepo.login(email, password);
       if (result.success && result.user != null) {
+        await LogisticsFcmTokenSyncService().syncIfPossible(force: true);
         ref.invalidate(logisticsSessionUserProvider);
         final name = result.user!.nombres ??
             result.user!.fullName ??

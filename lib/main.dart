@@ -1,12 +1,14 @@
 import 'package:bonilla_portal/features/account/presentation/account_page.dart';
 import 'package:bonilla_portal/features/logistics/presentation/logistics_home_page.dart';
 import 'package:bonilla_portal/features/logistics/presentation/logistics_evidence_page.dart';
+import 'package:bonilla_portal/features/logistics/presentation/logistics_notifications_page.dart';
 import 'package:bonilla_portal/features/logistics/presentation/logistics_ticket_detail_page.dart';
 import 'package:bonilla_portal/features/logistics/presentation/logistics_tickets_list_page.dart';
 import 'package:bonilla_portal/core/navigation/app_route_generator.dart';
 import 'package:bonilla_portal/features/pallets/transfers/presentation/reclame_create_page.dart';
 import 'package:bonilla_portal/features/pallets/transfers/presentation/transfers_create_page.dart';
 import 'package:bonilla_portal/features/pallets/transfers/presentation/pallet_transfer_history_page.dart';
+import 'package:bonilla_portal/core/notifications/operational_notification_service.dart';
 import 'package:bonilla_portal/core/notifications/push_notifications_provider.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
@@ -25,8 +27,12 @@ import 'package:bonilla_portal/core/utils/splashScreen.dart';
 import 'package:flutter/services.dart';
 
 PushNotificationsProvider pushNotificationsProvider = PushNotificationsProvider();
+final GlobalKey<NavigatorState> appNavigatorKey = GlobalKey<NavigatorState>();
 
 Future<void> _firebaseMessagingBackgroundHandler(RemoteMessage message) async {
+  if (Firebase.apps.isEmpty) {
+    await Firebase.initializeApp();
+  }
   // Manejar mensajes en segundo plano
   print('Mensaje en segundo plano: ${message.messageId}');
 }
@@ -59,29 +65,48 @@ class MyApp extends StatefulWidget {
   State<MyApp> createState() => _MyAppState();
 }
 
-class _MyAppState extends State<MyApp> {
+class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    widget.pushNotificationsProvider.configureOperationalNotifications(
+      OperationalNotificationService(navigatorKey: appNavigatorKey),
+    );
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       await widget.pushNotificationsProvider.initPushNotifications();
       widget.pushNotificationsProvider.onMessageListener();
-      _requestNotificationPermissions();
+      await _requestNotificationPermissions();
     });
   }
 
   // Solicitar permisos de notificación para iOS (si aplica)
-  void _requestNotificationPermissions() {
-    FirebaseMessaging.instance.requestPermission(
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      widget.pushNotificationsProvider.syncLogisticsFcmToken();
+    }
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  Future<void> _requestNotificationPermissions() async {
+    await FirebaseMessaging.instance.requestPermission(
       alert: true,
       badge: true,
       sound: true,
     );
+    await widget.pushNotificationsProvider.syncLogisticsFcmToken();
   }
 
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
+        navigatorKey: appNavigatorKey,
         title: 'Grupo Bonilla',
         debugShowCheckedModeBanner: false,
         initialRoute: 'splashscreen',
@@ -103,6 +128,8 @@ class _MyAppState extends State<MyApp> {
           'reclame/create': (BuildContext context) => const ReclameCreatePage(),
           'pallet/transfer/history': (BuildContext context) =>  const PalletTransferHistoryPage(pallet: null),
           'logistics/home': (BuildContext context) => const LogisticsHomePage(),
+          'logistics/notifications': (BuildContext context) =>
+              const LogisticsNotificationsPage(),
           'logistics/tickets': (BuildContext context) => const LogisticsTicketsListPage(),
           'logistics/ticket/detail': (BuildContext context) => const LogisticsTicketDetailPage(),
           'logistics/ticket/evidence': (BuildContext context) => const LogisticsEvidencePage(),

@@ -2,6 +2,7 @@ import 'package:dio/dio.dart';
 
 import 'package:bonilla_portal/features/logistics/data/logistics_api_paths.dart';
 import 'package:bonilla_portal/features/logistics/domain/delivery_confirmation.dart';
+import 'package:bonilla_portal/features/logistics/domain/driver_notification.dart';
 import 'package:bonilla_portal/features/logistics/domain/logistics_novelty_reason.dart';
 import 'package:bonilla_portal/features/logistics/domain/logistics_ticket.dart';
 
@@ -35,6 +36,54 @@ class LogisticsRepository {
     } on DioException catch (e) {
       throw Exception(
         _errorMessage(e.response?.data, e.message ?? 'No se pudieron cargar tickets'),
+      );
+    }
+  }
+
+  Future<List<DriverNotification>> getDriverNotifications({
+    int page = 1,
+    int pageSize = 10,
+  }) async {
+    try {
+      final res = await _dio.get(
+        LogisticsApiPaths.driverNotifications,
+        queryParameters: {
+          'page': page,
+          'per_page': pageSize,
+        },
+      );
+      final code = res.statusCode ?? 0;
+      if (code < 200 || code >= 300) {
+        throw Exception(
+          _errorMessage(res.data, 'No se pudieron cargar notificaciones'),
+        );
+      }
+      return _payloadList(res.data)
+          .whereType<Map>()
+          .map((e) => DriverNotification.fromJson(Map<String, dynamic>.from(e)))
+          .where((notification) => notification.id.isNotEmpty)
+          .toList();
+    } on DioException catch (e) {
+      throw Exception(
+        _errorMessage(
+          e.response?.data,
+          e.message ?? 'No se pudieron cargar notificaciones',
+        ),
+      );
+    }
+  }
+
+  Future<void> markNotificationRead(String id) async {
+    if (id.isEmpty) return;
+    try {
+      final res = await _dio.post(LogisticsApiPaths.markNotificationRead(id));
+      final code = res.statusCode ?? 0;
+      if (code < 200 || code >= 300) {
+        throw Exception(_errorMessage(res.data, 'No se pudo marcar leida'));
+      }
+    } on DioException catch (e) {
+      throw Exception(
+        _errorMessage(e.response?.data, e.message ?? 'No se pudo marcar leida'),
       );
     }
   }

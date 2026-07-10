@@ -93,6 +93,7 @@ class LogisticsAuthRepository {
     } catch (_) {}
     await _prefs.remove(_tokenKey);
     await _prefs.remove(_userKey);
+    await _prefs.remove(SharedPref.logisticsSyncedFcmTokenKey);
   }
 
   // ── Me ─────────────────────────────────────────────────────────────────

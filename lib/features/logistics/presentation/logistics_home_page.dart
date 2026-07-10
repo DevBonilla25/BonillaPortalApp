@@ -42,6 +42,14 @@ class LogisticsHomePage extends ConsumerWidget {
               ),
               const SizedBox(height: 12),
               _ActionTile(
+                icon: Icons.notifications_none_outlined,
+                title: 'Notificaciones',
+                subtitle: 'Historial de asignaciones y despachos.',
+                onTap: () =>
+                    Navigator.pushNamed(context, 'logistics/notifications'),
+              ),
+              const SizedBox(height: 12),
+              _ActionTile(
                 icon: Icons.sync_outlined,
                 title: 'Sincronizacion',
                 subtitle: 'Base preparada para eventos offline pendientes.',
