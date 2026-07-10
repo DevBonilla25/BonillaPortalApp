@@ -9,7 +9,6 @@ class LogisticsTicket {
     this.statusLabel,
     this.mobileBucket,
     this.allowedNextStatuses = const [],
-    this.mobileActions = const [],
     this.priority,
     this.priorityLabel,
     this.customerName,
@@ -42,7 +41,6 @@ class LogisticsTicket {
   final String? statusLabel;
   final String? mobileBucket;
   final List<LogisticsAllowedStatus> allowedNextStatuses;
-  final List<String> mobileActions;
   final String? priority;
   final String? priorityLabel;
   final String? customerName;
@@ -79,7 +77,6 @@ class LogisticsTicket {
       statusLabel: _toString(json['statusLabel'] ?? json['status_label']),
       mobileBucket: _toString(json['mobile_bucket']),
       allowedNextStatuses: _allowedStatusesFrom(json['allowed_next_statuses']),
-      mobileActions: _stringListFrom(json['mobile_actions']),
       priority: _toString(json['priority'] ?? json['prioridad']),
       priorityLabel: _toString(json['priority_label']),
       customerName: _toString(json['customerName'] ??
@@ -121,7 +118,6 @@ class LogisticsTicket {
         'mobileBucket': mobileBucket,
         'allowedNextStatuses':
             allowedNextStatuses.map((status) => status.toJson()).toList(),
-        'mobileActions': mobileActions,
         'priority': priority,
         'priorityLabel': priorityLabel,
         'customerName': customerName,
@@ -177,17 +173,6 @@ class LogisticsTicket {
     }).where((e) => e.value.isNotEmpty).toList();
   }
 
-  static List<String> _stringListFrom(dynamic data) {
-    if (data is! List) return const [];
-    return data.map((e) {
-      if (e is Map) {
-        final map = Map<String, dynamic>.from(e);
-        return _toString(map['value'] ?? map['action'] ?? map['status'] ?? map['key']);
-      }
-      return e.toString();
-    }).whereType<String>().where((e) => e.isNotEmpty).toList();
-  }
-
   static String? _toString(dynamic value) {
     if (value == null) return null;
     return value.toString();
@@ -220,8 +205,8 @@ class LogisticsTicket {
 
   static DateTime? _toDate(dynamic value) {
     if (value == null) return null;
-    if (value is DateTime) return value;
-    return DateTime.tryParse(value.toString());
+    if (value is DateTime) return value.toLocal();
+    return DateTime.tryParse(value.toString())?.toLocal();
   }
 }
 

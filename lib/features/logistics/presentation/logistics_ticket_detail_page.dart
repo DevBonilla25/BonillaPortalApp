@@ -31,11 +31,12 @@ class LogisticsTicketDetailPage extends ConsumerWidget {
     final isSubmitting = ref.watch(
       logisticsTicketStatusSubmittingProvider(ticketId),
     );
+    final title = ticketAsync.valueOrNull?.code ?? routeSeed?.code ?? 'Detalle de ticket';
 
     return Scaffold(
       backgroundColor: MyColors.screenBackground,
       appBar: AppBar(
-        title: Text(routeSeed?.code ?? 'Detalle de ticket'),
+        title: Text(title),
         elevation: 0,
       ),
       body: ticketAsync.when(
@@ -189,6 +190,7 @@ class _HeaderCard extends StatelessWidget {
           Row(
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
+              /*
               Container(
                 width: 42,
                 height: 42,
@@ -203,6 +205,7 @@ class _HeaderCard extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 12),
+              */
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -215,18 +218,39 @@ class _HeaderCard extends StatelessWidget {
                         fontSize: 17,
                       ),
                     ),
-                    if (ticket.code != null)
-                      Text(
-                        ticket.code!,
-                        style: TextStyle(
-                          color: MyColors.secondyColorOpacity,
-                          fontSize: 13,
-                        ),
+                    Padding(
+                      padding: const EdgeInsets.only(top: 8),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Container(
+                            width: 42,
+                            height: 42,
+                            decoration: BoxDecoration(
+                              color: MyColors.secondyColor.withOpacity(0.1),
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            child: Icon(
+                              Icons.person_outlined,
+                              color: MyColors.secondyColor,
+                              size: 22,
+                            ),
+                          ),
+                          if (ticket.code != null)
+                            Text(
+                              ticket.code!,
+                              style: TextStyle(
+                                color: MyColors.secondyColorOpacity,
+                                fontSize: 13,
+                              ),
+                            ),
+                          TicketStatusChip(status: ticket.displayStatus),
+                        ],
                       ),
+                    ),
                   ],
                 ),
               ),
-              TicketStatusChip(status: ticket.displayStatus),
             ],
           ),
           const SizedBox(height: 14),
@@ -248,7 +272,7 @@ class _HeaderCard extends StatelessWidget {
               const SizedBox(width: 10),
               _MetaTag(
                 icon: Icons.inventory_2_outlined,
-                label: '${ticket.products.length} prod.',
+                label: '${ticket.itemsCount > 0 ? ticket.itemsCount : ticket.products.length} prod.',
                 color: Colors.teal,
               ),
             ],
