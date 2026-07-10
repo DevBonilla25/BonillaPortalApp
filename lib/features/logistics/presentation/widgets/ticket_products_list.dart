@@ -91,6 +91,8 @@ class _ProductRow extends StatelessWidget {
               children: [
                 Text(
                   product.name ?? product.description ?? 'Producto',
+                  // maxLines: 1,
+                  // overflow: TextOverflow.ellipsis,
                   style: TextStyle(
                     color: MyColors.secondyColor,
                     fontWeight: FontWeight.w600,

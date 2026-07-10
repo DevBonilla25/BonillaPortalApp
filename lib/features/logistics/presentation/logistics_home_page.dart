@@ -36,9 +36,17 @@ class LogisticsHomePage extends ConsumerWidget {
               const SizedBox(height: 20),
               _ActionTile(
                 icon: Icons.assignment_outlined,
-                title: 'Tickets asignados',
-                subtitle: 'Consulta entregas, productos y estado actual.',
+                title: 'Tickets activos',
+                subtitle: 'Consulta entregas pendientes, en ruta y novedades.',
                 onTap: () => Navigator.pushNamed(context, 'logistics/tickets'),
+              ),
+              const SizedBox(height: 12),
+              _ActionTile(
+                icon: Icons.history_outlined,
+                title: 'Historial de entregas',
+                subtitle: 'Consulta tickets entregados y cerrados.',
+                onTap: () =>
+                    Navigator.pushNamed(context, 'logistics/tickets/history'),
               ),
               const SizedBox(height: 12),
               _ActionTile(

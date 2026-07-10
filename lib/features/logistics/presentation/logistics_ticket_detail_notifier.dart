@@ -29,7 +29,10 @@ class LogisticsTicketDetailNotifier
   Future<LogisticsTicket?> build(LogisticsTicketDetailArgs arg) async {
     _args = arg;
     if (arg.ticketId.isEmpty) return arg.seed;
+    final cached = ref.read(logisticsTicketDetailCacheProvider)[arg.ticketId];
+    if (cached != null) return cached;
     final remote = await ref.read(logisticsRepositoryProvider).getTicketById(arg.ticketId);
+    if (remote != null) _cacheTicket(remote);
     return remote ?? arg.seed;
   }
 
@@ -46,9 +49,11 @@ class LogisticsTicketDetailNotifier
           );
       if (updated == null) {
         final fallback = await ref.read(logisticsRepositoryProvider).getTicketById(ticketId);
+        if (fallback != null) _cacheTicket(fallback);
         state = AsyncData(fallback ?? current);
         return false;
       }
+      _cacheTicket(updated);
       state = AsyncData(updated);
       ref.read(logisticsTicketsRefreshSignalProvider.notifier).state++;
       return true;
@@ -58,10 +63,24 @@ class LogisticsTicketDetailNotifier
   }
 
   void setTicket(LogisticsTicket ticket) {
+    _cacheTicket(ticket);
     state = AsyncData(ticket);
     ref.read(logisticsTicketsRefreshSignalProvider.notifier).state++;
   }
+
+  void _cacheTicket(LogisticsTicket ticket) {
+    final ticketId = ticket.id;
+    if (ticketId == null || ticketId.isEmpty) return;
+    final current = ref.read(logisticsTicketDetailCacheProvider);
+    ref.read(logisticsTicketDetailCacheProvider.notifier).state = {
+      ...current,
+      ticketId: ticket,
+    };
+  }
 }
+
+final logisticsTicketDetailCacheProvider =
+    StateProvider<Map<String, LogisticsTicket>>((ref) => const {});
 
 final logisticsTicketDetailProvider = AsyncNotifierProvider.autoDispose
     .family<LogisticsTicketDetailNotifier, LogisticsTicket?, LogisticsTicketDetailArgs>(

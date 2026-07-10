@@ -45,8 +45,10 @@ class _DashboardTicketsSectionState extends State<DashboardTicketsSection>
       children: [
         TabBar(
           controller: _tabController,
-          isScrollable: true,
-          tabAlignment: TabAlignment.start,
+          isScrollable: false,  // Opcional: desactiva el scroll
+          //  isScrollable: true, // Opcional: activa el scroll
+          //  tabAlignment: TabAlignment.center,  // Opcional: centra las pestañas
+          indicatorSize: TabBarIndicatorSize.tab, // Opcional: cambia el tamaño del indicador
           labelColor: MyColors.secondyColor,
           unselectedLabelColor: MyColors.secondyColorOpacity,
           labelStyle: const TextStyle(
@@ -91,10 +93,8 @@ class _DashboardTicketsSectionState extends State<DashboardTicketsSection>
         return items.where((t) => t.tabKey == 'asignados').toList();
       case DashboardTicketTab.enRuta:
         return items.where((t) => t.tabKey == 'en_ruta').toList();
-      case DashboardTicketTab.entregados:
-        return items.where((t) => t.tabKey == 'entregados').toList();
-      case DashboardTicketTab.todos:
-        return items;
+      case DashboardTicketTab.novedades:
+        return items.where((t) => t.tabKey == 'novedades').toList();
     }
   }
 }
@@ -145,7 +145,10 @@ class _TicketListTab extends StatelessWidget {
               Navigator.pushNamed(
                 context,
                 'logistics/ticket/detail',
-                arguments: {'id': ticket.id},
+                arguments: LogisticsTicket(
+                  id: ticket.id,
+                  code: ticket.code,
+                ),
               );
             },
           );
@@ -158,8 +161,7 @@ class _TicketListTab extends StatelessWidget {
 enum DashboardTicketTab {
   asignados('Asignados'),
   enRuta('En ruta'),
-  entregados('Entregados'),
-  todos('Todos');
+  novedades('Novedades');
 
   const DashboardTicketTab(this.label);
   final String label;

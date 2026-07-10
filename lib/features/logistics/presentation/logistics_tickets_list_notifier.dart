@@ -39,11 +39,13 @@ class LogisticsTicketsListArgs {
   const LogisticsTicketsListArgs({
     required this.userId,
     required this.role,
+    this.scope = 'active',
     this.status,
   });
 
   final String userId;
   final String role;
+  final String scope;
   final String? status;
 
   @override
@@ -51,11 +53,12 @@ class LogisticsTicketsListArgs {
     return other is LogisticsTicketsListArgs &&
         other.userId == userId &&
         other.role == role &&
+        other.scope == scope &&
         other.status == status;
   }
 
   @override
-  int get hashCode => Object.hash(userId, role, status);
+  int get hashCode => Object.hash(userId, role, scope, status);
 }
 
 class LogisticsTicketsListNotifier
@@ -97,14 +100,15 @@ class LogisticsTicketsListNotifier
 
     state = state.copyWith(isLoading: true);
     try {
-      final page = await ref.read(logisticsRepositoryProvider).getAssignedTickets(
+      final page = await ref.read(logisticsRepositoryProvider).getTicketsPage(
             userId: _args.userId,
             role: _args.role,
+            scope: _args.scope,
             status: _args.status,
             page: state.currentPage,
           );
 
-      if (page.isEmpty) {
+      if (page.tickets.isEmpty) {
         state = state.copyWith(
           isLoading: false,
           hasMoreData: false,
@@ -113,11 +117,13 @@ class LogisticsTicketsListNotifier
         return;
       }
 
-      final merged = state.currentPage == 1 ? page : [...state.tickets, ...page];
+      final merged = state.currentPage == 1
+          ? page.tickets
+          : [...state.tickets, ...page.tickets];
       state = state.copyWith(
         tickets: merged,
         isLoading: false,
-        hasMoreData: page.length >= 20,
+        hasMoreData: page.hasMoreData,
         currentPage: state.currentPage + 1,
       );
     } catch (e) {

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import 'package:bonilla_portal/core/utils/my_colors.dart';
 import 'package:bonilla_portal/features/logistics/domain/logistics_ticket.dart';
@@ -29,15 +30,21 @@ class TicketCustomerCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           _buildAddressSection(),
-          if (_hasPhone) _buildPhoneRow(),
+          if (_hasPhone) _buildPhoneRow(context),
           _buildInfoGrid(),
         ],
       ),
     );
   }
 
-  bool get _hasPhone =>
-      ticket.customerPhone != null && ticket.customerPhone!.isNotEmpty;
+  bool get _hasPhone => _phoneNumbers.isNotEmpty;
+
+  List<String> get _phoneNumbers {
+    return [
+      ticket.customerPhone,
+      ticket.customerPhone2,
+    ].whereType<String>().map((phone) => phone.trim()).where((phone) => phone.isNotEmpty).toList();
+  }
 
   Widget _buildAddressSection() {
     final hasAddress =
@@ -56,12 +63,12 @@ class TicketCustomerCard extends StatelessWidget {
             width: 36,
             height: 36,
             decoration: BoxDecoration(
-              color: Colors.blue.withOpacity(0.1),
+              color: Colors.red.withOpacity(0.1),
               borderRadius: BorderRadius.circular(10),
             ),
             child: const Icon(
               Icons.location_on_outlined,
-              color: Colors.blue,
+              color: Colors.red,
               size: 20,
             ),
           ),
@@ -98,36 +105,62 @@ class TicketCustomerCard extends StatelessWidget {
     );
   }
 
-  Widget _buildPhoneRow() {
+  Widget _buildPhoneRow(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
       child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Container(
-            width: 36,
-            height: 36,
-            decoration: BoxDecoration(
-              color: Colors.green.withOpacity(0.1),
-              borderRadius: BorderRadius.circular(10),
+          for (final phone in _phoneNumbers)
+            Material(
+              color: Colors.transparent,
+              child: InkWell(
+                onTap: () => _openPhoneDialer(context, phone),
+                borderRadius: BorderRadius.circular(10),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 2),
+                  child: Row(
+                    children: [
+                      Container(
+                      width: 36,
+                      height: 36,
+                      decoration: BoxDecoration(
+                        color: Colors.blue.withOpacity(0.1),
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: const Icon(
+                        Icons.phone_outlined,
+                        color: Colors.blue,
+                        size: 20,
+                      ),
+                    ),
+                      const SizedBox(width: 12),
+                      Text(
+                        phone,
+                        style: TextStyle(
+                          color: MyColors.secondyColor,
+                          fontWeight: FontWeight.w600,
+                          fontSize: 14,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
             ),
-            child: const Icon(
-              Icons.phone_outlined,
-              color: Colors.green,
-              size: 20,
-            ),
-          ),
-          const SizedBox(width: 12),
-          Text(
-            ticket.customerPhone!,
-            style: TextStyle(
-              color: MyColors.secondyColor,
-              fontWeight: FontWeight.w600,
-              fontSize: 14,
-            ),
-          ),
         ],
       ),
     );
+  }
+
+  Future<void> _openPhoneDialer(BuildContext context, String phone) async {
+    final uri = Uri(scheme: 'tel', path: phone);
+    final opened = await launchUrl(uri, mode: LaunchMode.externalApplication);
+    if (!opened && context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('No se pudo abrir la aplicacion de llamadas.')),
+      );
+    }
   }
 
   Widget _buildInfoGrid() {

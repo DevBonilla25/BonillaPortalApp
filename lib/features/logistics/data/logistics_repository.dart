@@ -1,4 +1,5 @@
 import 'package:dio/dio.dart';
+import 'dart:convert';
 
 import 'package:bonilla_portal/features/logistics/data/logistics_api_paths.dart';
 import 'package:bonilla_portal/features/logistics/domain/delivery_confirmation.dart';
@@ -14,6 +15,26 @@ class LogisticsRepository {
   Future<List<LogisticsTicket>> getAssignedTickets({
     required String userId,
     required String role,
+    String scope = 'active',
+    String? status,
+    int page = 1,
+    int pageSize = 20,
+  }) async {
+    final pageResult = await getTicketsPage(
+      userId: userId,
+      role: role,
+      scope: scope,
+      status: status,
+      page: page,
+      pageSize: pageSize,
+    );
+    return pageResult.tickets;
+  }
+
+  Future<LogisticsTicketsPage> getTicketsPage({
+    required String userId,
+    required String role,
+    String scope = 'active',
     String? status,
     int page = 1,
     int pageSize = 20,
@@ -22,17 +43,30 @@ class LogisticsRepository {
       final res = await _dio.get(
         LogisticsApiPaths.tickets,
         queryParameters: {
-          'page': page,
-          'per_page': pageSize,
+          'scope': scope,
+          if (scope == 'history') ...{
+            'page': page,
+            'per_page': pageSize,
+          },
           if (status != null && status.isNotEmpty) 'status': status,
         },
       );
+
+final prettyJson = const JsonEncoder.withIndent('  ').convert(res.data);
+
+for (var i = 0; i < prettyJson.length; i += 800) {
+  final end = (i + 800 < prettyJson.length) ? i + 800 : prettyJson.length;
+  print(prettyJson.substring(i, end));
+}
       final tickets = _ticketListFrom(res.data);
       final code = res.statusCode ?? 0;
       if (code < 200 || code >= 300) {
         throw Exception(_errorMessage(res.data, 'No se pudieron cargar tickets'));
       }
-      return tickets;
+      return LogisticsTicketsPage(
+        tickets: tickets,
+        hasMoreData: scope == 'history' && _hasMoreData(res.data, page, tickets),
+      );
     } on DioException catch (e) {
       throw Exception(
         _errorMessage(e.response?.data, e.message ?? 'No se pudieron cargar tickets'),
@@ -253,6 +287,31 @@ class LogisticsRepository {
     return null;
   }
 
+  bool _hasMoreData(dynamic data, int page, List<LogisticsTicket> tickets) {
+    if (data is! Map) return tickets.length >= 20;
+    final map = Map<String, dynamic>.from(data);
+    final meta = map['meta'];
+    if (meta is Map) {
+      final metaMap = Map<String, dynamic>.from(meta);
+      final current = _toInt(metaMap['current_page'] ?? metaMap['page']) ?? page;
+      final last = _toInt(metaMap['last_page']);
+      if (last != null) return current < last;
+      final total = _toInt(metaMap['total']);
+      final perPage = _toInt(metaMap['per_page']);
+      if (total != null && perPage != null) return current * perPage < total;
+    }
+    final links = map['links'];
+    if (links is Map) {
+      return links['next'] != null;
+    }
+    return tickets.length >= 20;
+  }
+
+  int? _toInt(dynamic value) {
+    if (value is int) return value;
+    return int.tryParse(value?.toString() ?? '');
+  }
+
   String _localEventId(String ticketId) {
     return 'evt-$ticketId-${DateTime.now().microsecondsSinceEpoch}';
   }
@@ -306,4 +365,14 @@ class LogisticsRepository {
     }
     return fallback;
   }
+}
+
+class LogisticsTicketsPage {
+  const LogisticsTicketsPage({
+    required this.tickets,
+    required this.hasMoreData,
+  });
+
+  final List<LogisticsTicket> tickets;
+  final bool hasMoreData;
 }

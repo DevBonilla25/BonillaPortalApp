@@ -14,6 +14,10 @@ class AppDrawerMenu {
 
   static const List<AppDrawerItem> _allItems = [
     AppDrawerItem(
+      title: 'Pallets',
+      route: PalletsHubRoutes.hub,
+      assetIcon: 'assets/img/pallet.png',
+    ),AppDrawerItem(
       title: 'Logistica',
       route: 'logistics/home',
       icon: Icons.local_shipping_outlined,
@@ -22,11 +26,6 @@ class AppDrawerMenu {
       title: 'Productos',
       route: 'catalog/home',
       icon: Icons.storefront_outlined,
-    ),
-    AppDrawerItem(
-      title: 'Pallets',
-      route: PalletsHubRoutes.hub,
-      assetIcon: 'assets/img/pallet.png',
     ),
     AppDrawerItem(
       title: 'Mi cuenta',

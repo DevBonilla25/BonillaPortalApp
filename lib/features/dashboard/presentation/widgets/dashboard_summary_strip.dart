@@ -29,7 +29,7 @@ class DashboardSummaryStrip extends StatelessWidget {
           ),
           const SizedBox(width: 8),
           Expanded(
-            child: _SummaryCard(value: '${summary.entregados}', label: 'Entregados'),
+            child: _SummaryCard(value: '${summary.novedades}', label: 'Novedades'),
           ),
           const SizedBox(width: 8),
           Expanded(
