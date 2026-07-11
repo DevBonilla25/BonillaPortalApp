@@ -140,76 +140,102 @@ class _NotificationTile extends StatelessWidget {
     final dateText =
         date == null ? '' : DateFormat('dd/MM HH:mm').format(date.toLocal());
 
-    return Card(
-      elevation: 0,
-      margin: const EdgeInsets.only(bottom: 10),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(8),
-        side: BorderSide(color: Colors.grey.shade300),
-      ),
-      child: ListTile(
-        onTap: onTap,
-        contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-        leading: CircleAvatar(
-          backgroundColor: notification.isRead
-              ? Colors.grey.shade200
-              : MyColors.primarycolor.withOpacity(0.16),
-          child: Icon(
-            notification.isRead
-                ? Icons.notifications_none
-                : Icons.notifications_active_outlined,
-            color: notification.isRead
-                ? MyColors.secondyColorOpacity
-                : MyColors.primarycolorDark,
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        Card(
+          elevation: 0,
+          margin: const EdgeInsets.only(bottom: 10),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(8),
+            side: BorderSide(color: Colors.grey.shade300),
           ),
-        ),
-        title: Text(
-          notification.title ?? 'Notificacion',
-          style: TextStyle(
-            color: MyColors.secondyColor,
-            fontWeight:
-                notification.isRead ? FontWeight.w600 : FontWeight.w800,
-          ),
-        ),
-        subtitle: Padding(
-          padding: const EdgeInsets.only(top: 6),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              if ((notification.body ?? '').isNotEmpty)
-                Text(
-                  notification.body!,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              const SizedBox(height: 6),
-              Row(
+          child: ListTile(
+            onTap: onTap,
+            contentPadding:
+                const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+            leading: CircleAvatar(
+              backgroundColor: notification.isRead
+                  ? Colors.grey.shade200
+                  : MyColors.primarycolor.withOpacity(0.16),
+              child: Icon(
+                notification.isRead
+                    ? Icons.notifications_none
+                    : Icons.notifications_active_outlined,
+                color: notification.isRead
+                    ? MyColors.secondyColorOpacity
+                    : MyColors.primarycolorDark,
+              ),
+            ),
+            title: Text(
+              notification.title ?? 'Notificacion',
+              style: TextStyle(
+                color: MyColors.secondyColor,
+                fontWeight:
+                    notification.isRead ? FontWeight.w600 : FontWeight.w800,
+              ),
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+            ),
+            subtitle: Padding(
+              padding: const EdgeInsets.only(top: 6),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  if ((notification.ticketCode ?? '').isNotEmpty)
+                  if ((notification.body ?? '').isNotEmpty)
                     Text(
-                      notification.ticketCode!,
-                      style: const TextStyle(fontWeight: FontWeight.w700),
+                      notification.body!,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
                     ),
-                  if ((notification.ticketCode ?? '').isNotEmpty &&
-                      dateText.isNotEmpty)
-                    const Text('  |  '),
-                  if (dateText.isNotEmpty) Text(dateText),
+                  const SizedBox(height: 6),
+                  Row(
+                    children: [
+                      if ((notification.ticketCode ?? '').isNotEmpty)
+                        Expanded(
+                          child: Text(
+                            notification.ticketCode!,
+                            style: const TextStyle(fontWeight: FontWeight.w700),
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                      if ((notification.ticketCode ?? '').isNotEmpty &&
+                          dateText.isNotEmpty)
+                        const SizedBox(width: 8),
+                      if (dateText.isNotEmpty)
+                        SizedBox(
+                          width: 90,
+                          child: Text(
+                            dateText,
+                            textAlign: TextAlign.right,
+                            style: TextStyle(
+                              color: MyColors.secondyColorOpacity,
+                              //fontSize: 12,
+                            ),
+                            //overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                    ],
+                  ),
                 ],
               ),
-            ],
+            ),
           ),
         ),
-        trailing: notification.isRead
-            ? null
-            : Container(
-                width: 10,
-                height: 10,
-                decoration: BoxDecoration(
-                  color: MyColors.primarycolor,
-                  shape: BoxShape.circle,
-                ),
+        if (!notification.isRead)
+          Positioned(
+            right: 18,
+            top: 18,
+            child: Container(
+              width: 10,
+              height: 10,
+              decoration: BoxDecoration(
+                color: MyColors.primarycolor,
+                shape: BoxShape.circle,
               ),
-      ),
+            ),
+          ),
+      ],
     );
   }
 }

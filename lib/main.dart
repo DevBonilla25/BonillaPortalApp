@@ -2,9 +2,12 @@ import 'package:bonilla_portal/features/account/presentation/account_page.dart';
 import 'package:bonilla_portal/features/logistics/presentation/logistics_home_page.dart';
 import 'package:bonilla_portal/features/logistics/presentation/logistics_evidence_page.dart';
 import 'package:bonilla_portal/features/logistics/presentation/logistics_notifications_page.dart';
+import 'package:bonilla_portal/features/logistics/presentation/logistics_providers.dart';
 import 'package:bonilla_portal/features/logistics/presentation/logistics_ticket_detail_page.dart';
 import 'package:bonilla_portal/features/logistics/presentation/logistics_tickets_list_page.dart';
 import 'package:bonilla_portal/core/navigation/app_route_generator.dart';
+import 'package:bonilla_portal/core/app_update/app_update_info.dart';
+import 'package:bonilla_portal/core/app_update/app_update_page.dart';
 import 'package:bonilla_portal/features/pallets/transfers/presentation/reclame_create_page.dart';
 import 'package:bonilla_portal/features/pallets/transfers/presentation/transfers_create_page.dart';
 import 'package:bonilla_portal/features/pallets/transfers/presentation/pallet_transfer_history_page.dart';
@@ -85,6 +88,12 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
       widget.pushNotificationsProvider.syncLogisticsFcmToken();
+      final context = appNavigatorKey.currentContext;
+      if (context != null) {
+        ProviderScope.containerOf(context, listen: false)
+            .read(logisticsTicketsRefreshSignalProvider.notifier)
+            .state++;
+      }
     }
   }
 
@@ -114,6 +123,17 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
         routes: {
           'splashscreen': (BuildContext context) => const SplashScreen(),
           'login': (BuildContext context) => const LoginPage(),
+          'app/update/mock': (BuildContext context) => const AppUpdatePage(
+                updateInfo: AppUpdateInfo(
+                  updateRequired: true,
+                  currentBuildNumber: 1,
+                  minimumBuildNumber: 2,
+                  title: 'Actualizacion de Bonilla Portal',
+                  message:
+                      'Esta version de Bonilla Portal ya no esta disponible. Toca Descargar para obtener la version mas reciente.',
+                  downloadUrl: 'https://firebase.google.com/docs/app-distribution',
+                ),
+              ),
           'register': (BuildContext context) => const RegisterPage(),
           // Página principal por defecto (dashboard)
           'home': (BuildContext context) => const DashboardPage(),

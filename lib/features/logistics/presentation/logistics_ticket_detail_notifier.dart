@@ -30,10 +30,9 @@ class LogisticsTicketDetailNotifier
     _args = arg;
     if (arg.ticketId.isEmpty) return arg.seed;
     final cached = ref.read(logisticsTicketDetailCacheProvider)[arg.ticketId];
-    if (cached != null) return cached;
     final remote = await ref.read(logisticsRepositoryProvider).getTicketById(arg.ticketId);
     if (remote != null) _cacheTicket(remote);
-    return remote ?? arg.seed;
+    return remote ?? cached ?? arg.seed;
   }
 
   Future<bool> changeStatus(String status) async {

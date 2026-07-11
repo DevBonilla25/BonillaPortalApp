@@ -18,17 +18,6 @@ class OperationalNotificationService {
 
   OperationalNotificationPayload? parsePayload(Map<String, dynamic> data) {
     final type = data['type']?.toString().toLowerCase().trim();
-    if (type == null || type.isEmpty) return null;
-
-    final isTicketEvent = type.startsWith('ticket_') ||
-        type == 'ticket.dispatched' ||
-        type == 'ticket.assigned';
-    final isSupportedStatus = type.contains('assigned') ||
-        type.contains('asignment') ||
-        type.contains('assignment') ||
-        type.contains('dispatched');
-    if (!isTicketEvent || !isSupportedStatus) return null;
-
     final ticketId = _firstText(data, const [
       'ticket_id',
       'ticketId',
@@ -42,13 +31,28 @@ class OperationalNotificationService {
 
     if (ticketId == null && ticketCode == null) return null;
 
+    final isTicketEvent = type == null ||
+        type.isEmpty ||
+        type.startsWith('ticket_') ||
+        type == 'ticket.dispatched' ||
+        type == 'ticket.assigned' ||
+        type.contains('notification');
+    final isSupportedStatus = type == null ||
+        type.isEmpty ||
+        type.contains('assigned') ||
+        type.contains('asignment') ||
+        type.contains('assignment') ||
+        type.contains('dispatched') ||
+        type.contains('notification');
+    if (!isTicketEvent || !isSupportedStatus) return null;
+
     return OperationalNotificationPayload(
       notificationId: _firstText(data, const [
         'notification_id',
         'notificationId',
         'driver_notification_id',
       ]),
-      type: type,
+      type: type ?? '',
       ticketId: ticketId,
       ticketCode: ticketCode,
       title: data['title']?.toString(),
@@ -106,6 +110,13 @@ class OperationalNotificationService {
     if (ticketId == null || ticketId.isEmpty || context == null) return;
 
     final container = ProviderScope.containerOf(context, listen: false);
+    final cache = container.read(logisticsTicketDetailCacheProvider);
+    if (cache.containsKey(ticketId)) {
+      container.read(logisticsTicketDetailCacheProvider.notifier).state = {
+        for (final entry in cache.entries)
+          if (entry.key != ticketId) entry.key: entry.value,
+      };
+    }
     container.invalidate(
       logisticsTicketDetailProvider(
         LogisticsTicketDetailArgs(

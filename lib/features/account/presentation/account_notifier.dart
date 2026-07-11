@@ -70,7 +70,7 @@ class AccountNotifier extends AutoDisposeNotifier<AccountUiState> {
   Future<void> _bootstrap() async {
     try {
       final authRepo = ref.read(logisticsAuthRepositoryProvider);
-      var user = await authRepo.me();
+      var user = ref.read(logisticsSessionUserProvider).valueOrNull;
       user ??= await authRepo.readCachedUser();
       if (user == null || (user.id ?? '').isEmpty) {
         state = state.copyWith(

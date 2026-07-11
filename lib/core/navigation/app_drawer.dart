@@ -1,15 +1,12 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-
 import 'package:bonilla_portal/core/domain/user.dart';
 import 'package:bonilla_portal/core/navigation/app_drawer_item.dart';
 import 'package:bonilla_portal/core/navigation/app_drawer_menu.dart';
 import 'package:bonilla_portal/core/navigation/pallets_hub_routes.dart';
 import 'package:bonilla_portal/core/utils/my_colors.dart';
-import 'package:bonilla_portal/features/logistics/presentation/logistics_providers.dart';
 
 /// Drawer reutilizable para dashboard, catálogo y otras pantallas con menú global.
-class AppDrawer extends ConsumerWidget {
+class AppDrawer extends StatelessWidget {
   const AppDrawer({
     super.key,
     required this.user,
@@ -28,16 +25,15 @@ class AppDrawer extends ConsumerWidget {
   final bool replaceStackOnNavigate;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final menuItems = items ?? AppDrawerMenu.itemsFor(user);
-    final logisticsUser = ref.watch(logisticsSessionUserProvider).valueOrNull;
 
     return Drawer(
       width: 272,
       child: ListView(
         padding: EdgeInsets.zero,
         children: [
-          _AppDrawerHeader(user: logisticsUser ?? user),
+          _AppDrawerHeader(user: user),
           ...menuItems.map(
             (item) => _AppDrawerTile(
               item: item,

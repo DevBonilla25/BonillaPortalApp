@@ -11,6 +11,7 @@ import 'package:bonilla_portal/features/dashboard/presentation/widgets/dashboard
 import 'package:bonilla_portal/features/dashboard/presentation/widgets/dashboard_sync_banner.dart';
 import 'package:bonilla_portal/features/dashboard/presentation/widgets/dashboard_tickets_section.dart';
 import 'package:bonilla_portal/features/logistics/domain/logistics_ticket.dart';
+import 'package:bonilla_portal/features/logistics/presentation/logistics_notifications_notifier.dart';
 import 'package:bonilla_portal/features/logistics/presentation/logistics_providers.dart';
 
 /// Página principal por defecto tras el login (ruta `home`).
@@ -32,6 +33,7 @@ class _DashboardPageState extends ConsumerState<DashboardPage>
   Future<void> _refreshTickets() async {
     if (!mounted) return;
     ref.read(logisticsTicketsRefreshSignalProvider.notifier).state++;
+    ref.read(logisticsNotificationsRefreshSignalProvider.notifier).state++;
     await Future<void>.delayed(const Duration(milliseconds: 250));
   }
 
@@ -51,6 +53,10 @@ class _DashboardPageState extends ConsumerState<DashboardPage>
   @override
   Widget build(BuildContext context) {
     final userAsync = ref.watch(dashboardSessionUserProvider);
+    final ticketsAsync = ref.watch(dashboardTicketsProvider);
+    final unreadNotificationsAsync =
+        ref.watch(logisticsUnreadNotificationsCountProvider);
+    final cachedTickets = ticketsAsync.valueOrNull;
 
     return Scaffold(
       backgroundColor: Colors.white,
@@ -89,36 +95,78 @@ class _DashboardPageState extends ConsumerState<DashboardPage>
                   ),
                 ),
                 const NetworkStatusChip(),
-                IconButton(
-                  icon: Icon(Icons.notifications_none_outlined, color: MyColors.secondyColor, size: 28),
-                  onPressed: () => Navigator.pushNamed(context, 'logistics/notifications'),
+                _DashboardNotificationButton(
+                  unreadCount: unreadNotificationsAsync.valueOrNull ?? 0,
+                  onPressed: () =>
+                      Navigator.pushNamed(context, 'logistics/notifications'),
                 ),
               ],
             ),
           ),
         ),
       ),
-      body: userAsync.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (error, _) => Center(child: Text(error.toString())),
-        data: (_) {
-          final ticketsAsync = ref.watch(dashboardTicketsProvider);
-          final cachedTickets = ticketsAsync.valueOrNull;
-          if (cachedTickets != null) {
-            return _DashboardBody(
+      body: cachedTickets != null
+          ? _DashboardBody(
               tickets: cachedTickets,
               onRefresh: _refreshTickets,
-            );
-          }
-          return ticketsAsync.when(
-            loading: () => const Center(child: CircularProgressIndicator()),
-            error: (error, _) => Center(child: Text(error.toString())),
-            data: (tickets) => _DashboardBody(
-              tickets: tickets,
-              onRefresh: _refreshTickets,
+            )
+          : ticketsAsync.when(
+              loading: () => const Center(child: CircularProgressIndicator()),
+              error: (error, _) => Center(child: Text(error.toString())),
+              data: (tickets) => _DashboardBody(
+                tickets: tickets,
+                onRefresh: _refreshTickets,
+              ),
             ),
-          );
-        },
+    );
+  }
+}
+
+class _DashboardNotificationButton extends StatelessWidget {
+  const _DashboardNotificationButton({
+    required this.unreadCount,
+    required this.onPressed,
+  });
+
+  final int unreadCount;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    return IconButton(
+      onPressed: onPressed,
+      icon: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          Icon(
+            Icons.notifications_none_outlined,
+            color: MyColors.secondyColor,
+            size: 28,
+          ),
+          if (unreadCount > 0)
+            Positioned(
+              right: -6,
+              top: -6,
+              child: Container(
+                constraints: const BoxConstraints(minWidth: 18, minHeight: 18),
+                padding: const EdgeInsets.symmetric(horizontal: 4),
+                decoration: BoxDecoration(
+                  color: MyColors.primarycolor,
+                  borderRadius: BorderRadius.circular(9),
+                  border: Border.all(color: Colors.white, width: 1.5),
+                ),
+                alignment: Alignment.center,
+                child: Text(
+                  unreadCount > 9 ? '9+' : unreadCount.toString(),
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 10,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ),
+            ),
+        ],
       ),
     );
   }
