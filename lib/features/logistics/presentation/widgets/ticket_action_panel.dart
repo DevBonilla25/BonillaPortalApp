@@ -196,7 +196,8 @@ class TicketActionPanel extends StatelessWidget {
   List<_TicketAction> _actionsForCurrentState() {
     if (allowedNextStatuses.isNotEmpty) {
       return allowedNextStatuses
-          .where((status) => status.value != 'delivery_failed')
+          .where((status) =>
+              status.value != 'delivery_failed' && status.value != 'cancelled')
           .map(_TicketAction.fromAllowed)
           .toList();
     }

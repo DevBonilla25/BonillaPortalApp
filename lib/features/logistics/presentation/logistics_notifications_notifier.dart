@@ -73,6 +73,7 @@ class LogisticsNotificationsNotifier
           item.id == notification.id ? item.copyWith(readAt: now) : item,
       ],
     );
+    ref.read(logisticsNotificationsRefreshSignalProvider.notifier).state++;
   }
 
   Future<void> _loadPage() async {
@@ -103,3 +104,13 @@ final logisticsNotificationsProvider = NotifierProvider<
 final logisticsNotificationsRefreshSignalProvider = StateProvider<int>(
   (ref) => 0,
 );
+
+final logisticsUnreadNotificationsCountProvider = FutureProvider<int>((ref) async {
+  ref.watch(logisticsNotificationsRefreshSignalProvider);
+  final notifications =
+      await ref.watch(logisticsRepositoryProvider).getDriverNotifications(
+            page: 1,
+            pageSize: 50,
+          );
+  return notifications.where((item) => !item.isRead).length;
+});
