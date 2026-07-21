@@ -16,6 +16,7 @@ class SplashScreen extends ConsumerStatefulWidget {
 class _SplashScreenState extends ConsumerState<SplashScreen> {
   static const _videoAsset = 'assets/screenshot/splashgb.mp4';
 
+  late final Future<bool> _sessionFuture;
   late final VideoPlayerController _controller;
   bool _videoReady = false;
   bool _leaving = false;
@@ -23,15 +24,23 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
   @override
   void initState() {
     super.initState();
-    _preloadDashboard();
+    _sessionFuture = _validateSession();
     _controller = VideoPlayerController.asset(_videoAsset)
       ..addListener(_onVideoUpdate);
     unawaited(_startVideo());
   }
 
-  void _preloadDashboard() {
-    unawaited(_ignore(ref.read(dashboardSessionUserProvider.future)));
-    unawaited(_ignore(ref.read(dashboardTicketsProvider.future)));
+  Future<bool> _validateSession() async {
+    try {
+      final user = await ref.read(dashboardSessionUserProvider.future);
+      final hasSession = (user.id ?? '').isNotEmpty;
+      if (hasSession) {
+        unawaited(_ignore(ref.read(dashboardTicketsProvider.future)));
+      }
+      return hasSession;
+    } catch (_) {
+      return false;
+    }
   }
 
   Future<void> _ignore<T>(Future<T> future) async {
@@ -49,20 +58,26 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
       });
       await _controller.play();
     } catch (_) {
-      _goHome();
+      unawaited(_leaveAfterSession());
     }
   }
 
   void _onVideoUpdate() {
     if (_controller.value.isCompleted) {
-      _goHome();
+      unawaited(_leaveAfterSession());
     }
   }
 
-  void _goHome() {
+  Future<void> _leaveAfterSession() async {
     if (_leaving || !mounted) return;
+    final hasSession = await _sessionFuture;
+    if (!mounted || _leaving) return;
     _leaving = true;
-    Navigator.pushNamedAndRemoveUntil(context, 'home', (_) => false);
+    Navigator.pushNamedAndRemoveUntil(
+      context,
+      hasSession ? 'home' : 'login',
+      (_) => false,
+    );
   }
 
   @override

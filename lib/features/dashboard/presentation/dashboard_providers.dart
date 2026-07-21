@@ -12,9 +12,13 @@ final dashboardSessionUserProvider = FutureProvider<User>((ref) async {
 
 final dashboardTicketsProvider = FutureProvider<List<LogisticsTicket>>((ref) async {
   ref.watch(logisticsTicketsRefreshSignalProvider);
+  final user = await ref.watch(logisticsSessionUserProvider.future);
+  if ((user.id ?? '').isEmpty) {
+    return const [];
+  }
   return ref.watch(logisticsRepositoryProvider).getAssignedTickets(
-        userId: '',
-        role: '',
+        userId: user.id ?? '',
+        role: user.rol ?? '',
         page: 1,
         pageSize: 100,
       );

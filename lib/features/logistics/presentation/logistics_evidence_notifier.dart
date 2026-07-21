@@ -88,7 +88,24 @@ class LogisticsEvidenceNotifier
     if (args.type == 'novelty') {
       Future.microtask(loadNoveltyReasons);
     }
+    // En Android el sistema puede matar la app mientras la camara esta
+    // abierta; al volver, recuperamos la foto que quedo pendiente.
+    Future.microtask(retrieveLostImages);
     return LogisticsEvidenceUiState(type: args.type);
+  }
+
+  Future<void> retrieveLostImages() async {
+    if (!Platform.isAndroid) return;
+    try {
+      final response = await ImagePicker().retrieveLostData();
+      if (response.isEmpty) return;
+      final files = response.files;
+      if (files != null && files.isNotEmpty) {
+        _addImagePaths(files.map((file) => file.path).toList());
+      }
+    } catch (_) {
+      // Si no se pudo recuperar, el usuario simplemente vuelve a tomar la foto.
+    }
   }
 
   void setType(String type) {
@@ -118,23 +135,21 @@ class LogisticsEvidenceNotifier
     state = state.copyWith(noveltyReasonId: reasonId, errorMessage: '');
   }
 
-  Future<void> pickImage(ImageSource source, BuildContext dialogContext) async {
+  Future<void> pickImage(ImageSource source) async {
     final picked = await ImagePicker().pickImage(
       source: source,
       imageQuality: 75,
       maxWidth: 1600,
     );
-    if (dialogContext.mounted) Navigator.pop(dialogContext);
     if (picked == null) return;
     _addImagePaths([picked.path]);
   }
 
-  Future<void> pickImages(BuildContext dialogContext) async {
+  Future<void> pickImages() async {
     final picked = await ImagePicker().pickMultiImage(
       imageQuality: 75,
       maxWidth: 1600,
     );
-    if (dialogContext.mounted) Navigator.pop(dialogContext);
     if (picked.isEmpty) return;
     _addImagePaths(picked.map((image) => image.path).toList());
   }
