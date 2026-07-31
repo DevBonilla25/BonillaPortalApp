@@ -23,11 +23,15 @@ import 'package:bonilla_portal/features/catalog/presentation/catalog_product_lis
 import 'package:bonilla_portal/features/catalog/presentation/catalog_sub_subcategory_list_page.dart';
 import 'package:bonilla_portal/features/catalog/presentation/catalog_subcategory_list_page.dart';
 import 'package:bonilla_portal/features/auth/presentation/login_page.dart';
+import 'package:bonilla_portal/features/auth/presentation/role_selection_page.dart';
+import 'package:bonilla_portal/features/supply/presentation/supply_dashboard_page.dart';
+import 'package:bonilla_portal/features/supply/presentation/supply_operations_page.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:bonilla_portal/features/auth/presentation/register_page.dart';
 import 'package:bonilla_portal/core/utils/my_colors.dart';
 import 'package:bonilla_portal/core/utils/splashScreen.dart';
 import 'package:flutter/services.dart';
+import 'package:intl/date_symbol_data_local.dart';
 
 PushNotificationsProvider pushNotificationsProvider = PushNotificationsProvider();
 final GlobalKey<NavigatorState> appNavigatorKey = GlobalKey<NavigatorState>();
@@ -42,6 +46,7 @@ Future<void> _firebaseMessagingBackgroundHandler(RemoteMessage message) async {
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  await initializeDateFormatting('es');
   await Firebase.initializeApp();
 
   // Configurar el manejo de mensajes en segundo plano
@@ -158,12 +163,12 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
               ),
           'logistics/ticket/detail': (BuildContext context) => const LogisticsTicketDetailPage(),
           'logistics/ticket/evidence': (BuildContext context) => const LogisticsEvidencePage(),
-          'roles': (BuildContext context) => Scaffold(
-                appBar: AppBar(title: const Text('Seleccionar rol')),
-                body: const Center(
-                  child: Text('Pendiente de pantalla de roles.'),
-                ),
-              ),
+          'roles': (BuildContext context) => const RoleSelectionPage(),
+          'supply/home': (BuildContext context) => const SupplyDashboardPage(),
+          'supply/operations': (BuildContext context) =>
+              const SupplyOperationsPage(),
+          'supply/history': (BuildContext context) =>
+              const SupplyOperationsPage(history: true),
         },
         theme: ThemeData(
           useMaterial3: true,

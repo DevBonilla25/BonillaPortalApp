@@ -20,6 +20,11 @@ class SharedPref {
     prefs.setString(key, json.encode(value));
   }
 
+  Future<void> saveAwaited(String key, Object? value) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(key, json.encode(value));
+  }
+
   void saveDeviceToken() async {
     final token = await FirebaseMessaging.instance.getToken();
     if (token == null) return;
@@ -55,6 +60,7 @@ class SharedPref {
     await remove(logisticsUserKey);
     await remove(firebaseTokenKey);
     await remove(logisticsSyncedFcmTokenKey);
+    await remove('selected_app_role');
     await PortalSession.clear();
   }
 

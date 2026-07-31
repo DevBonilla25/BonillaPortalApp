@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:video_player/video_player.dart';
 
 import 'package:bonilla_portal/features/dashboard/presentation/dashboard_providers.dart';
+import 'package:bonilla_portal/core/auth/app_role.dart';
 
 class SplashScreen extends ConsumerStatefulWidget {
   const SplashScreen({super.key});
@@ -16,7 +17,7 @@ class SplashScreen extends ConsumerStatefulWidget {
 class _SplashScreenState extends ConsumerState<SplashScreen> {
   static const _videoAsset = 'assets/screenshot/splashgb.mp4';
 
-  late final Future<bool> _sessionFuture;
+  late final Future<String?> _sessionFuture;
   late final VideoPlayerController _controller;
   bool _videoReady = false;
   bool _leaving = false;
@@ -30,16 +31,16 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
     unawaited(_startVideo());
   }
 
-  Future<bool> _validateSession() async {
+  Future<String?> _validateSession() async {
     try {
       final user = await ref.read(dashboardSessionUserProvider.future);
-      final hasSession = (user.id ?? '').isNotEmpty;
-      if (hasSession) {
+      if ((user.id ?? '').isNotEmpty) {
         unawaited(_ignore(ref.read(dashboardTicketsProvider.future)));
+        return AppEntryRoute.forUser(user);
       }
-      return hasSession;
+      return null;
     } catch (_) {
-      return false;
+      return null;
     }
   }
 
@@ -70,12 +71,12 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
 
   Future<void> _leaveAfterSession() async {
     if (_leaving || !mounted) return;
-    final hasSession = await _sessionFuture;
+    final entryRoute = await _sessionFuture;
     if (!mounted || _leaving) return;
     _leaving = true;
     Navigator.pushNamedAndRemoveUntil(
       context,
-      hasSession ? 'home' : 'login',
+      entryRoute ?? 'login',
       (_) => false,
     );
   }
