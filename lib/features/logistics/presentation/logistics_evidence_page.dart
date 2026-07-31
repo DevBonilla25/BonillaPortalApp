@@ -188,12 +188,18 @@ class LogisticsEvidencePage extends ConsumerWidget {
         actions: [
           ElevatedButton(
             style: style,
-            onPressed: () => notifier.pickImages(ctx),
+            onPressed: () {
+              Navigator.pop(ctx);
+              notifier.pickImages();
+            },
             child: const Text('GALERIA'),
           ),
           ElevatedButton(
             style: style,
-            onPressed: () => notifier.pickImage(ImageSource.camera, ctx),
+            onPressed: () {
+              Navigator.pop(ctx);
+              notifier.pickImage(ImageSource.camera);
+            },
             child: const Text('CAMARA'),
           ),
         ],

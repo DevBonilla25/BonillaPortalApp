@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:video_player/video_player.dart';
 
 import 'package:bonilla_portal/features/dashboard/presentation/dashboard_providers.dart';
+import 'package:bonilla_portal/core/auth/app_role.dart';
 
 class SplashScreen extends ConsumerStatefulWidget {
   const SplashScreen({super.key});
@@ -16,6 +17,7 @@ class SplashScreen extends ConsumerStatefulWidget {
 class _SplashScreenState extends ConsumerState<SplashScreen> {
   static const _videoAsset = 'assets/screenshot/splashgb.mp4';
 
+  late final Future<String?> _sessionFuture;
   late final VideoPlayerController _controller;
   bool _videoReady = false;
   bool _leaving = false;
@@ -23,15 +25,23 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
   @override
   void initState() {
     super.initState();
-    _preloadDashboard();
+    _sessionFuture = _validateSession();
     _controller = VideoPlayerController.asset(_videoAsset)
       ..addListener(_onVideoUpdate);
     unawaited(_startVideo());
   }
 
-  void _preloadDashboard() {
-    unawaited(_ignore(ref.read(dashboardSessionUserProvider.future)));
-    unawaited(_ignore(ref.read(dashboardTicketsProvider.future)));
+  Future<String?> _validateSession() async {
+    try {
+      final user = await ref.read(dashboardSessionUserProvider.future);
+      if ((user.id ?? '').isNotEmpty) {
+        unawaited(_ignore(ref.read(dashboardTicketsProvider.future)));
+        return AppEntryRoute.forUser(user);
+      }
+      return null;
+    } catch (_) {
+      return null;
+    }
   }
 
   Future<void> _ignore<T>(Future<T> future) async {
@@ -49,20 +59,26 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
       });
       await _controller.play();
     } catch (_) {
-      _goHome();
+      unawaited(_leaveAfterSession());
     }
   }
 
   void _onVideoUpdate() {
     if (_controller.value.isCompleted) {
-      _goHome();
+      unawaited(_leaveAfterSession());
     }
   }
 
-  void _goHome() {
+  Future<void> _leaveAfterSession() async {
     if (_leaving || !mounted) return;
+    final entryRoute = await _sessionFuture;
+    if (!mounted || _leaving) return;
     _leaving = true;
-    Navigator.pushNamedAndRemoveUntil(context, 'home', (_) => false);
+    Navigator.pushNamedAndRemoveUntil(
+      context,
+      entryRoute ?? 'login',
+      (_) => false,
+    );
   }
 
   @override

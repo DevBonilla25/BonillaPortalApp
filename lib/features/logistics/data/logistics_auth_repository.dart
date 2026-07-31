@@ -150,9 +150,14 @@ class LogisticsAuthRepository {
     final nombres = parts.isNotEmpty ? parts.first : '';
     final apellidos = parts.length > 1 ? parts.sublist(1).join(' ') : '';
 
-    final roles = raw['roles'];
+    final roles = raw['roles'] ?? raw['role_names'];
     final rolesList = roles is List
-        ? roles.map((e) => e.toString()).toList()
+        ? roles.map((role) {
+            if (role is Map) {
+              return (role['name'] ?? role['slug'] ?? '').toString();
+            }
+            return role.toString();
+          }).where((role) => role.isNotEmpty).toList()
         : <String>[];
     final rol = rolesList.isNotEmpty ? rolesList.join(', ') : '';
 

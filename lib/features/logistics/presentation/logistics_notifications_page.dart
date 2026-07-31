@@ -204,7 +204,7 @@ class _NotificationTile extends StatelessWidget {
                         const SizedBox(width: 8),
                       if (dateText.isNotEmpty)
                         SizedBox(
-                          width: 90,
+                          //  width: 90,
                           child: Text(
                             dateText,
                             textAlign: TextAlign.right,

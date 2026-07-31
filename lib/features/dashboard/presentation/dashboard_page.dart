@@ -69,7 +69,7 @@ class _DashboardPageState extends ConsumerState<DashboardPage>
         child: AppBar(
           automaticallyImplyLeading: false,
           toolbarHeight: 60,
-          backgroundColor: Colors.white,
+          backgroundColor: MyColors.screenBackground,
           elevation: 0,
           iconTheme: IconThemeData(color: MyColors.secondyColor, size: 28),
           flexibleSpace: SafeArea(
