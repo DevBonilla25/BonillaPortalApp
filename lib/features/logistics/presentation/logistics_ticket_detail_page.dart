@@ -31,6 +31,7 @@ class LogisticsTicketDetailPage extends ConsumerWidget {
     final isSubmitting = ref.watch(
       logisticsTicketStatusSubmittingProvider(ticketId),
     );
+    final isActionLocked = ref.watch(logisticsTicketActionLockedProvider(ticketId));
     final title = ticketAsync.valueOrNull?.code ?? routeSeed?.code ?? 'Detalle de ticket';
 
     return Scaffold(
@@ -69,14 +70,16 @@ class LogisticsTicketDetailPage extends ConsumerWidget {
                 statusCode: ticket.status ?? '',
                 allowedNextStatuses: ticket.allowedNextStatuses,
                 isBusy: isSubmitting,
+                isLocked: isActionLocked,
                 onStatusSelected: (status) async {
                   if (status == 'delivered') {
-                    await _openEvidenceForm(
+                    final updated = await _openEvidenceForm(
                       context: context,
                       notifier: notifier,
                       ticket: ticket,
                       type: 'delivery',
                     );
+                    if (updated) _lockActions(context, ticketId);
                     return;
                   }
                   try {
@@ -96,14 +99,19 @@ class LogisticsTicketDetailPage extends ConsumerWidget {
                     ScaffoldMessenger.of(context).showSnackBar(
                       SnackBar(content: Text(_friendlyError(e))),
                     );
+                  } finally {
+                    _lockActions(context, ticketId);
                   }
                 },
-                 onNoveltySelected: () => _openEvidenceForm(
-                  context: context,
-                  notifier: notifier,
-                  ticket: ticket,
-                  type: 'novelty',
-                ),
+                onNoveltySelected: () async {
+                  final updated = await _openEvidenceForm(
+                    context: context,
+                    notifier: notifier,
+                    ticket: ticket,
+                    type: 'novelty',
+                  );
+                  if (updated) _lockActions(context, ticketId);
+                },
               ),
               const SizedBox(height: 12),
               _SectionHeader(title: 'TIMELINE', icon: Icons.timeline_outlined),
@@ -125,7 +133,18 @@ class LogisticsTicketDetailPage extends ConsumerWidget {
     return message.isEmpty ? 'No se pudo actualizar el estado.' : message;
   }
 
-  Future<void> _openEvidenceForm({
+  void _lockActions(BuildContext context, String ticketId) {
+    if (ticketId.isEmpty) return;
+    final lockProvider = logisticsTicketActionLockedProvider(ticketId);
+    final container = ProviderScope.containerOf(context, listen: false);
+    if (container.read(lockProvider)) return;
+    container.read(lockProvider.notifier).state = true;
+    Future<void>.delayed(const Duration(seconds: 60), () {
+      container.read(lockProvider.notifier).state = false;
+    });
+  }
+
+  Future<bool> _openEvidenceForm({
     required BuildContext context,
     required LogisticsTicketDetailNotifier notifier,
     required LogisticsTicket ticket,
@@ -141,7 +160,7 @@ class LogisticsTicketDetailPage extends ConsumerWidget {
     );
     if (updated is LogisticsTicket) {
       notifier.setTicket(updated);
-      if (!context.mounted) return;
+      if (!context.mounted) return true;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
@@ -151,7 +170,9 @@ class LogisticsTicketDetailPage extends ConsumerWidget {
           ),
         ),
       );
+      return true;
     }
+    return false;
   }
 
   LogisticsTicket? _seedFromRoute(BuildContext context) {
