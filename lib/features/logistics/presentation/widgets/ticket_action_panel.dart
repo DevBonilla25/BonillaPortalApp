@@ -12,6 +12,7 @@ class TicketActionPanel extends StatelessWidget {
     required this.onStatusSelected,
     required this.onNoveltySelected,
     this.isBusy = false,
+    this.isLocked = false,
   });
 
   final String role;
@@ -21,6 +22,7 @@ class TicketActionPanel extends StatelessWidget {
   final ValueChanged<String> onStatusSelected;
   final VoidCallback onNoveltySelected;
   final bool isBusy;
+  final bool isLocked;
 
   @override
   Widget build(BuildContext context) {
@@ -44,6 +46,10 @@ class TicketActionPanel extends StatelessWidget {
         if (isBusy) ...[
           const SizedBox(height: 10),
           const LinearProgressIndicator(minHeight: 3),
+        ],
+        if (isLocked && !isBusy) ...[
+          const SizedBox(height: 10),
+          _buildLockedMessage(),
         ],
         const SizedBox(height: 10),
         Container(
@@ -104,7 +110,7 @@ class TicketActionPanel extends StatelessWidget {
     return SizedBox(
       height: 48,
       child: ElevatedButton.icon(
-        onPressed: isBusy ? null : () => onStatusSelected(action.value),
+        onPressed: isBusy || isLocked ? null : () => onStatusSelected(action.value),
         icon: Icon(action.icon, size: 18, color: Colors.white),
         label: Text(
           action.label,
@@ -133,7 +139,7 @@ class TicketActionPanel extends StatelessWidget {
     return SizedBox(
       height: 50,
       child: ElevatedButton.icon(
-        onPressed: isBusy ? null : () => onStatusSelected(action.value),
+        onPressed: isBusy || isLocked ? null : () => onStatusSelected(action.value),
         icon: Icon(action.icon, size: 20, color: Colors.white),
         label: Text(
           action.label,
@@ -160,7 +166,7 @@ class TicketActionPanel extends StatelessWidget {
     return SizedBox(
       height: 50,
       child: ElevatedButton.icon(
-        onPressed: isBusy ? null : onNoveltySelected,
+        onPressed: isBusy || isLocked ? null : onNoveltySelected,
         icon: const Icon(Icons.warning_amber_rounded, size: 20, color: Colors.white),
         label: const Text(
           'Reportar novedad del ticket',
@@ -179,6 +185,32 @@ class TicketActionPanel extends StatelessWidget {
             borderRadius: BorderRadius.circular(12),
           ),
         ),
+      ),
+    );
+  }
+
+  Widget _buildLockedMessage() {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      decoration: BoxDecoration(
+        color: Colors.blueGrey.withOpacity(0.08),
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: Colors.blueGrey.withOpacity(0.2)),
+      ),
+      child: Row(
+        children: [
+          Icon(Icons.lock_clock_outlined, size: 14, color: Colors.blueGrey.shade700),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              'Accion procesada. Espera un momento antes de volver a cambiar el estado.',
+              style: TextStyle(
+                color: Colors.blueGrey.shade800,
+                fontSize: 11,
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

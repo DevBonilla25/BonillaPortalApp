@@ -88,3 +88,6 @@ final logisticsTicketDetailProvider = AsyncNotifierProvider.autoDispose
 
 final logisticsTicketStatusSubmittingProvider =
     StateProvider.autoDispose.family<bool, String>((ref, ticketId) => false);
+
+final logisticsTicketActionLockedProvider =
+    StateProvider.family<bool, String>((ref, ticketId) => false);
