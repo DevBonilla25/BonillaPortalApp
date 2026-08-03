@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:bonilla_portal/core/navigation/app_drawer.dart';
 import 'package:bonilla_portal/core/widgets/network_status_chip.dart';
+import 'package:bonilla_portal/core/widgets/connection_error_state.dart';
 import 'package:bonilla_portal/core/utils/logout_helper.dart';
 import 'package:bonilla_portal/core/utils/my_colors.dart';
 import 'package:bonilla_portal/features/dashboard/domain/dashboard_ticket_item.dart';
@@ -112,12 +113,47 @@ class _DashboardPageState extends ConsumerState<DashboardPage>
             )
           : ticketsAsync.when(
               loading: () => const Center(child: CircularProgressIndicator()),
-              error: (error, _) => Center(child: Text(error.toString())),
+              error: (error, _) => _DashboardErrorState(
+                error: error,
+                onRetry: () => ref.invalidate(dashboardTicketsProvider),
+              ),
               data: (tickets) => _DashboardBody(
                 tickets: tickets,
                 onRefresh: _refreshTickets,
               ),
             ),
+    );
+  }
+}
+
+class _DashboardErrorState extends StatelessWidget {
+  const _DashboardErrorState({
+    required this.error,
+    required this.onRetry,
+  });
+
+  final Object error;
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    final message = error.toString().replaceFirst('Exception: ', '');
+    final normalized = message.toLowerCase();
+    final isConnectionError = normalized.contains('connection') ||
+        normalized.contains('timeout') ||
+        normalized.contains('socket') ||
+        normalized.contains('network') ||
+        normalized.contains('internet') ||
+        normalized.contains('host lookup');
+
+    return ConnectionErrorState(
+      title: isConnectionError
+          ? 'Sin buena señal de internet'
+          : 'No pudimos cargar la informacion',
+      message: isConnectionError
+          ? 'Busca un lugar con mejor cobertura o activa tus datos moviles para volver a cargar tus entregas.'
+          : message,
+      onRetry: onRetry,
     );
   }
 }

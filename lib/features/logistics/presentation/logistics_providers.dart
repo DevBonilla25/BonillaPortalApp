@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:bonilla_portal/core/domain/user.dart';
 import 'package:bonilla_portal/core/network/environment.dart';
+import 'package:bonilla_portal/core/utils/shared_pref.dart';
 import 'package:bonilla_portal/features/logistics/data/logistics_auth_repository.dart';
 import 'package:bonilla_portal/features/logistics/data/logistics_repository.dart';
 
@@ -26,6 +27,8 @@ final _logisticsBaseDioProvider = Provider<Dio>((ref) {
 });
 
 // ── Auth repository ──────────────────────────────────────────────────────
+
+final logisticsSessionExpiredProvider = StateProvider<bool>((ref) => false);
 
 final logisticsAuthRepositoryProvider = Provider<LogisticsAuthRepository>((ref) {
   return LogisticsAuthRepository(dio: ref.watch(_logisticsBaseDioProvider));
@@ -54,6 +57,13 @@ final logisticsDioProvider = Provider<Dio>((ref) {
           options.headers['Authorization'] = 'Bearer $token';
         }
         handler.next(options);
+      },
+      onResponse: (response, handler) async {
+        if (response.statusCode == 401) {
+          await SharedPref().clearAllSessions();
+          ref.read(logisticsSessionExpiredProvider.notifier).state = true;
+        }
+        handler.next(response);
       },
     ),
   );

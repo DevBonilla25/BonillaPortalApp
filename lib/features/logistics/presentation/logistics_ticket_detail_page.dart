@@ -1,7 +1,8 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:bonilla_portal/core/utils/my_colors.dart';
+import 'package:bonilla_portal/core/widgets/connection_error_state.dart';
 import 'package:bonilla_portal/features/logistics/domain/logistics_ticket.dart';
 import 'package:bonilla_portal/features/logistics/presentation/logistics_ticket_detail_notifier.dart';
 import 'package:bonilla_portal/features/logistics/presentation/logistics_providers.dart';
@@ -43,7 +44,10 @@ class LogisticsTicketDetailPage extends ConsumerWidget {
       ),
       body: ticketAsync.when(
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (error, _) => Center(child: Text(error.toString())),
+        error: (error, _) => ConnectionErrorState(
+          message: 'Busca un lugar con mejor cobertura o activa tus datos moviles para volver a cargar el ticket.',
+          onRetry: () => ref.invalidate(provider),
+        ),
         data: (ticket) {
           if (ticket == null) {
             return const Center(child: Text('No se pudo cargar el ticket.'));
@@ -297,6 +301,7 @@ class LogisticsTicketDetailPage extends ConsumerWidget {
   }
 }
 
+
 class _HeaderCard extends StatelessWidget {
   const _HeaderCard({required this.ticket});
 
@@ -494,3 +499,5 @@ class _SectionHeader extends StatelessWidget {
     );
   }
 }
+
+

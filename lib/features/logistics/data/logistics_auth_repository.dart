@@ -91,6 +91,10 @@ class LogisticsAuthRepository {
         );
       }
     } catch (_) {}
+    await _clearLocalSession();
+  }
+
+  Future<void> _clearLocalSession() async {
     await _prefs.remove(_tokenKey);
     await _prefs.remove(_userKey);
     await _prefs.remove(SharedPref.logisticsSyncedFcmTokenKey);
@@ -109,6 +113,10 @@ class LogisticsAuthRepository {
       );
 
       final code = res.statusCode ?? 0;
+      if (code == 401) {
+        await _clearLocalSession();
+        return null;
+      }
       if (code < 200 || code >= 300) return null;
 
       final body = _toMap(res.data);
