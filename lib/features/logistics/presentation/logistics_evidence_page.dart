@@ -23,22 +23,38 @@ class LogisticsEvidencePage extends ConsumerWidget {
     final routeTicket = _ticketFromRoute(context) ?? ticket;
     final ticketId = routeTicket?.id ?? '';
     final type = _typeFromRoute(context);
-    final args = LogisticsEvidenceArgs(ticketId: ticketId, type: type);
+    final args = LogisticsEvidenceArgs(
+      ticketId: ticketId,
+      type: type,
+      initialReturnQuantities: {
+        if (type == 'failed_delivery')
+          for (final product in routeTicket?.products ?? const [])
+            if ((product.id ?? '').isNotEmpty && product.quantity != null)
+              product.id!: product.quantity!,
+      },
+    );
     final state = ref.watch(logisticsEvidenceProvider(args));
     final notifier = ref.read(logisticsEvidenceProvider(args).notifier);
     final isNovelty = state.type == 'novelty';
+    final isFailedDelivery = state.type == 'failed_delivery';
 
     return Scaffold(
       backgroundColor: MyColors.screenBackground,
       appBar: AppBar(
-        title: Text(isNovelty ? 'Reportar novedad' : 'Evidencia de entrega'),
+        title: Text(
+          isFailedDelivery
+              ? 'No se pudo entregar'
+              : isNovelty
+                  ? 'Reportar novedad'
+                  : 'Evidencia de entrega',
+        ),
       ),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
           _TicketSummary(ticket: routeTicket),
           const SizedBox(height: 12),
-          if (isNovelty) ...[
+          if (isNovelty || isFailedDelivery) ...[
             _NoveltyReasonField(
               value: state.noveltyReasonId,
               reasons: state.noveltyReasons,
@@ -61,6 +77,56 @@ class LogisticsEvidencePage extends ConsumerWidget {
               onRemove: notifier.removeImageAt,
               onClear: notifier.clearImages,
             ),
+            if (isFailedDelivery) ...[
+              const SizedBox(height: 12),
+              Container(
+                decoration: _cardDecoration(),
+                child: CheckboxListTile(
+                  value: state.goodsRemainOnVehicle,
+                  onChanged: state.isSaving
+                      ? null
+                      : (value) => notifier
+                          .setGoodsRemainOnVehicle(value ?? false),
+                  title: const Text(
+                    'La mercaderia permanece en el vehiculo',
+                  ),
+                  controlAffinity: ListTileControlAffinity.leading,
+                ),
+              ),
+              if (routeTicket?.products.isNotEmpty == true) ...[
+                const SizedBox(height: 12),
+                const Text(
+                  'Cantidades que retornan',
+                  style: TextStyle(fontWeight: FontWeight.w700),
+                ),
+                const SizedBox(height: 6),
+                for (final product in routeTicket!.products)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 8),
+                    child: TextFormField(
+                      initialValue: product.quantity?.toString() ?? '',
+                      keyboardType: const TextInputType.numberWithOptions(
+                        decimal: true,
+                      ),
+                      decoration: InputDecoration(
+                        labelText: product.name ?? 'Producto',
+                        helperText:
+                            'Despachado: ${product.quantity ?? 0} ${product.unit ?? ''}',
+                        border: const OutlineInputBorder(),
+                      ),
+                      onChanged: (value) {
+                        final id = product.id ?? '';
+                        final quantity = num.tryParse(
+                          value.replaceAll(',', '.'),
+                        );
+                        if (id.isNotEmpty && quantity != null) {
+                          notifier.setReturnQuantity(id, quantity);
+                        }
+                      },
+                    ),
+                  ),
+              ],
+            ],
           ] else ...[
             _PhotoPicker(
               imagePaths: state.imagePaths,
@@ -111,9 +177,11 @@ class LogisticsEvidencePage extends ConsumerWidget {
               label: Text(
                 state.isSaving
                     ? 'Guardando...'
-                    : isNovelty
-                        ? 'Enviar novedad'
-                        : 'Guardar evidencia',
+                    : isFailedDelivery
+                        ? 'Enviar ticket a retorno'
+                        : isNovelty
+                            ? 'Enviar novedad'
+                            : 'Guardar evidencia',
                 style: const TextStyle(
                   color: Colors.white,
                   fontWeight: FontWeight.w700,
@@ -121,9 +189,13 @@ class LogisticsEvidencePage extends ConsumerWidget {
               ),
               style: ElevatedButton.styleFrom(
                 backgroundColor:
-                    isNovelty ? const Color(0xFFC62828) : MyColors.secondyColor,
+                    isNovelty || isFailedDelivery
+                        ? const Color(0xFFC62828)
+                        : MyColors.secondyColor,
                 disabledBackgroundColor:
-                    (isNovelty ? const Color(0xFFC62828) : MyColors.secondyColor)
+                    (isNovelty || isFailedDelivery
+                            ? const Color(0xFFC62828)
+                            : MyColors.secondyColor)
                         .withOpacity(0.45),
                 elevation: 0,
                 shape: RoundedRectangleBorder(
@@ -228,6 +300,7 @@ class LogisticsEvidencePage extends ConsumerWidget {
     if (args is Map) {
       final type = args['type']?.toString();
       if (type == 'novelty') return 'novelty';
+      if (type == 'failed_delivery') return 'failed_delivery';
     }
     return 'delivery';
   }

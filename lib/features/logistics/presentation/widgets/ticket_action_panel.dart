@@ -1,3 +1,4 @@
+﻿import 'package:bonilla_portal/core/utils/my_colors.dart';
 import 'package:flutter/material.dart';
 
 import 'package:bonilla_portal/features/logistics/domain/logistics_ticket.dart';
@@ -11,6 +12,7 @@ class TicketActionPanel extends StatelessWidget {
     required this.allowedNextStatuses,
     required this.onStatusSelected,
     required this.onNoveltySelected,
+    required this.onFailedDeliverySelected,
     this.isBusy = false,
     this.isLocked = false,
   });
@@ -21,15 +23,28 @@ class TicketActionPanel extends StatelessWidget {
   final List<LogisticsAllowedStatus> allowedNextStatuses;
   final ValueChanged<String> onStatusSelected;
   final VoidCallback onNoveltySelected;
+  final VoidCallback onFailedDeliverySelected;
   final bool isBusy;
   final bool isLocked;
 
   @override
   Widget build(BuildContext context) {
-    final actions = _actionsForCurrentState();
+    final showNoveltyButton = _canReportNovelty();
+    final showDeliveryEvidenceButton = statusCode == 'unloading';
+    final showFailedDeliveryButton =
+        statusCode == 'at_destination' || statusCode == 'unloading';
+    final actions = [
+      ..._actionsForCurrentState(),
+      if (showDeliveryEvidenceButton)
+        const _TicketAction(
+          'Confirmar entrega',
+          'delivered',
+          Icons.task_alt_outlined,
+          Color(0xFF2E7D32),
+        ),
+    ];
     final normalActions = actions.where((a) => !a.isDanger).toList();
     final dangerAction = actions.where((a) => a.isDanger).toList();
-    final showNoveltyButton = _canReportNovelty();
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -38,6 +53,10 @@ class TicketActionPanel extends StatelessWidget {
         if (dangerAction.isNotEmpty) ...[
           const SizedBox(height: 10),
           for (final action in dangerAction) _buildDangerButton(action),
+        ],
+        if (showFailedDeliveryButton) ...[
+          const SizedBox(height: 10),
+          _buildFailedDeliveryButton(),
         ],
         if (showNoveltyButton) ...[
           const SizedBox(height: 10),
@@ -110,7 +129,15 @@ class TicketActionPanel extends StatelessWidget {
     return SizedBox(
       height: 48,
       child: ElevatedButton.icon(
-        onPressed: isBusy || isLocked ? null : () => onStatusSelected(action.value),
+        onPressed: isBusy || isLocked
+            ? null
+            : () {
+                if (action.value == 'failed_delivery') {
+                  onFailedDeliverySelected();
+                  return;
+                }
+                onStatusSelected(action.value);
+              },
         icon: Icon(action.icon, size: 18, color: Colors.white),
         label: Text(
           action.label,
@@ -139,7 +166,15 @@ class TicketActionPanel extends StatelessWidget {
     return SizedBox(
       height: 50,
       child: ElevatedButton.icon(
-        onPressed: isBusy || isLocked ? null : () => onStatusSelected(action.value),
+        onPressed: isBusy || isLocked
+            ? null
+            : () {
+                if (action.value == 'failed_delivery') {
+                  onFailedDeliverySelected();
+                  return;
+                }
+                onStatusSelected(action.value);
+              },
         icon: Icon(action.icon, size: 20, color: Colors.white),
         label: Text(
           action.label,
@@ -162,32 +197,72 @@ class TicketActionPanel extends StatelessWidget {
     );
   }
 
-  Widget _buildNoveltyButton() {
+  Widget _buildFailedDeliveryButton() {
     return SizedBox(
       height: 50,
-      child: ElevatedButton.icon(
-        onPressed: isBusy || isLocked ? null : onNoveltySelected,
-        icon: const Icon(Icons.warning_amber_rounded, size: 20, color: Colors.white),
-        label: const Text(
-          'Reportar novedad del ticket',
-          style: TextStyle(
-            fontSize: 14,
-            fontWeight: FontWeight.w700,
-            color: Colors.white,
-          ),
+      child: OutlinedButton.icon(
+        onPressed: isBusy || isLocked ? null : onFailedDeliverySelected,
+        icon: Icon(
+          Icons.assignment_return_outlined,
+          color: isBusy || isLocked ? const Color(0xFF8A8F98) : Colors.white,
         ),
-        style: ElevatedButton.styleFrom(
-          backgroundColor: const Color(0xFFC62828),
-          disabledBackgroundColor: const Color(0xFFC62828).withOpacity(0.55),
-          disabledForegroundColor: Colors.white,
-          elevation: 0,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
+        label: Text(
+          'No se pudo entregar',
+          style: TextStyle(
+            color: isBusy || isLocked ? const Color(0xFF8A8F98) : Colors.white,
+          ),
+          overflow: TextOverflow.ellipsis,
+        ),
+        style: OutlinedButton.styleFrom(
+          backgroundColor: MyColors.redColor,
+          disabledBackgroundColor: const Color(0xFFE9ECEF),
+          foregroundColor: Colors.white,
+          disabledForegroundColor: const Color(0xFF8A8F98),
+          side: BorderSide(
+            color: isBusy || isLocked
+                ? const Color(0xFFD0D5DD)
+                : MyColors.redColor,
           ),
         ),
       ),
     );
   }
+  Widget _buildNoveltyButton() {
+    return SizedBox(
+      height: 50,
+      child: ElevatedButton.icon(
+        onPressed: isBusy || isLocked ? null : onNoveltySelected,
+        icon: Icon(
+          Icons.warning_amber_rounded,
+          size: 20,
+          color: isBusy || isLocked ? const Color(0xFF8A8F98) : MyColors.redColor,
+        ),
+        label: Text(
+          'Reportar novedad del ticket',
+          style: TextStyle(
+            fontSize: 14,
+            fontWeight: FontWeight.w700,
+            color: isBusy || isLocked ? const Color(0xFF8A8F98) : MyColors.redColor,
+          ),
+        ),
+        style: ElevatedButton.styleFrom(
+          backgroundColor: Colors.transparent,
+          disabledBackgroundColor: const Color(0xFFE9ECEF),
+          disabledForegroundColor: const Color(0xFF8A8F98),
+          elevation: 0,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+            side: BorderSide(
+              color: isBusy || isLocked
+                  ? const Color(0xFFD0D5DD)
+                  : MyColors.redColor,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
 
   Widget _buildLockedMessage() {
     return Container(
@@ -229,7 +304,9 @@ class TicketActionPanel extends StatelessWidget {
     if (allowedNextStatuses.isNotEmpty) {
       return allowedNextStatuses
           .where((status) =>
-              status.value != 'delivery_failed' && status.value != 'cancelled')
+              status.value != 'delivery_failed' &&
+              status.value != 'cancelled' &&
+              status.value != 'delivered')
           .map(_TicketAction.fromAllowed)
           .toList();
     }
@@ -237,7 +314,12 @@ class TicketActionPanel extends StatelessWidget {
   }
 
   bool _canReportNovelty() {
-    return allowedNextStatuses.any((status) => status.value == 'delivery_failed');
+    return !const {
+      'delivered',
+      'arrived_back',
+      'pending_reassignment',
+      'cancelled',
+    }.contains(statusCode);
   }
 
   List<_TicketAction> _actionsForStatus(String value) {
@@ -267,6 +349,8 @@ class TicketActionPanel extends StatelessWidget {
       case 'loaded':
       case 'dispatched':
       case 'in_route':
+      case 'at_destination':
+      case 'unloading':
       case 'delivered':
       case 'delivery_failed':
       case 'returning':
@@ -301,7 +385,7 @@ class _TicketAction {
 
   factory _TicketAction.fromAllowed(LogisticsAllowedStatus status) {
     return _TicketAction(
-      status.label,
+      _labelFor(status),
       status.value,
       _iconFor(status.value),
       _colorFor(status.value),
@@ -315,10 +399,29 @@ class _TicketAction {
   final Color color;
   final bool isDanger;
 
+  static String _labelFor(LogisticsAllowedStatus status) {
+    switch (status.value) {
+      case 'in_route':
+        return 'Iniciar entrega';
+      case 'at_destination':
+        return 'Llegue al destino';
+      case 'unloading':
+        return 'Iniciar descarga';
+      case 'delivered':
+        return 'Confirmar entrega';
+      default:
+        return status.label;
+    }
+  }
+
   static IconData _iconFor(String value) {
     switch (value) {
       case 'in_route':
         return Icons.route_outlined;
+      case 'at_destination':
+        return Icons.location_on_outlined;
+      case 'unloading':
+        return Icons.move_to_inbox_outlined;
       case 'delivered':
         return Icons.task_alt_outlined;
       case 'returning':
@@ -357,3 +460,16 @@ class _TicketAction {
     }
   }
 }
+
+
+
+
+
+
+
+
+
+
+
+
+

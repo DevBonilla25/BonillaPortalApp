@@ -14,6 +14,8 @@ class DeliveryConfirmation {
     this.latitude,
     this.longitude,
     this.accuracy,
+    this.goodsRemainOnVehicle = false,
+    this.returnItems = const [],
   });
 
   final String ticketId;
@@ -28,6 +30,15 @@ class DeliveryConfirmation {
   final double? latitude;
   final double? longitude;
   final double? accuracy;
+  final bool goodsRemainOnVehicle;
+  final List<DeliveryReturnItem> returnItems;
 
   bool get hasPhoto => photo != null || photos.isNotEmpty;
+}
+
+class DeliveryReturnItem {
+  const DeliveryReturnItem({required this.ticketItemId, required this.quantity});
+
+  final String ticketItemId;
+  final num quantity;
 }

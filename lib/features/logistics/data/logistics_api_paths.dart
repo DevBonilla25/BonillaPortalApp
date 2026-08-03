@@ -20,6 +20,8 @@ class LogisticsApiPaths {
       '$tickets/$ticketId/change-status';
   static String evidence(String ticketId) => '$tickets/$ticketId/evidence';
   static String novelties(String ticketId) => '$tickets/$ticketId/novelties';
+  static String failedDelivery(String ticketId) =>
+      '$tickets/$ticketId/failed-delivery';
   static String markNotificationRead(String id) =>
       '$driverNotifications/$id/read';
 }
