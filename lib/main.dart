@@ -64,16 +64,16 @@ void main() async {
   );
 }
 
-class MyApp extends StatefulWidget {
+class MyApp extends ConsumerStatefulWidget {
   final PushNotificationsProvider pushNotificationsProvider;
 
   const MyApp({Key? key, required this.pushNotificationsProvider}) : super(key: key);
 
   @override
-  State<MyApp> createState() => _MyAppState();
+  ConsumerState<MyApp> createState() => _MyAppState();
 }
 
-class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
+class _MyAppState extends ConsumerState<MyApp> with WidgetsBindingObserver {
   @override
   void initState() {
     super.initState();
@@ -119,6 +119,16 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
 
   @override
   Widget build(BuildContext context) {
+    ref.listen<bool>(logisticsSessionExpiredProvider, (previous, expired) {
+      if (!expired) return;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        final navigator = appNavigatorKey.currentState;
+        if (navigator == null) return;
+        navigator.pushNamedAndRemoveUntil('login', (_) => false);
+        ref.read(logisticsSessionExpiredProvider.notifier).state = false;
+      });
+    });
+
     return MaterialApp(
         navigatorKey: appNavigatorKey,
         title: 'Grupo Bonilla',

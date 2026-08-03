@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:video_player/video_player.dart';
 
+import 'package:bonilla_portal/core/app_update/app_update_page.dart';
+import 'package:bonilla_portal/core/app_update/app_update_service.dart';
 import 'package:bonilla_portal/features/dashboard/presentation/dashboard_providers.dart';
 import 'package:bonilla_portal/core/auth/app_role.dart';
 
@@ -72,6 +74,27 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
   Future<void> _leaveAfterSession() async {
     if (_leaving || !mounted) return;
     final entryRoute = await _sessionFuture;
+    if (!mounted || _leaving) return;
+
+    try {
+      final updateInfo = await AppUpdateService().checkForRequiredUpdate();
+      if (!mounted || _leaving) return;
+
+      if (updateInfo.updateRequired) {
+        _leaving = true;
+        Navigator.pushAndRemoveUntil(
+          context,
+          MaterialPageRoute<void>(
+            builder: (_) => AppUpdatePage(updateInfo: updateInfo),
+          ),
+          (_) => false,
+        );
+        return;
+      }
+    } catch (_) {
+      // Un fallo temporal de Firebase no debe impedir el ingreso a la app.
+    }
+
     if (!mounted || _leaving) return;
     _leaving = true;
     Navigator.pushNamedAndRemoveUntil(

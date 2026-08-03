@@ -14,11 +14,21 @@ class AppUpdatePage extends StatelessWidget {
   final AppUpdateInfo updateInfo;
 
   Future<void> _openDownload(BuildContext context) async {
-    final uri = Uri.tryParse(updateInfo.downloadUrl);
-    if (uri == null || !uri.hasScheme) {
+    final downloadUrl = updateInfo.downloadUrl.trim();
+    if (downloadUrl.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('No se ha configurado el enlace de descarga.'),
+        ),
+      );
+      return;
+    }
+
+    final uri = Uri.tryParse(downloadUrl);
+    if (uri == null || !uri.hasScheme) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('El enlace de descarga configurado no es valido.'),
         ),
       );
       return;

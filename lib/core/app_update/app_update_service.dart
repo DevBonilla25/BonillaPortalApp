@@ -51,7 +51,7 @@ class AppUpdateService {
       minimumBuildNumber: minimumBuildNumber,
       title: _remoteConfig.getString(_titleKey),
       message: _remoteConfig.getString(_messageKey),
-      downloadUrl: _remoteConfig.getString(_downloadUrlKey),
+      downloadUrl: _remoteConfig.getString(_downloadUrlKey).trim(),
     );
   }
 }
