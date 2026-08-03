@@ -26,8 +26,11 @@ class LogisticsTicket {
     this.assignedRole,
     this.assignedAt,
     this.dispatchedAt,
+    this.arrivedDestinationAt,
+    this.unloadingAt,
     this.deliveredAt,
     this.returnedAt,
+    this.warehouseReceivedAt,
     this.closedAt,
     this.updatedAt,
     this.createdAt,
@@ -58,8 +61,11 @@ class LogisticsTicket {
   final String? assignedRole;
   final DateTime? assignedAt;
   final DateTime? dispatchedAt;
+  final DateTime? arrivedDestinationAt;
+  final DateTime? unloadingAt;
   final DateTime? deliveredAt;
   final DateTime? returnedAt;
+  final DateTime? warehouseReceivedAt;
   final DateTime? closedAt;
   final DateTime? updatedAt;
   final DateTime? createdAt;
@@ -100,8 +106,11 @@ class LogisticsTicket {
       assignedRole: _toString(json['assignedRole'] ?? json['assigned_role']),
       assignedAt: _toDate(json['assigned_at']),
       dispatchedAt: _toDate(json['dispatched_at']),
+      arrivedDestinationAt: _toDate(json['arrived_destination_at']),
+      unloadingAt: _toDate(json['unloading_at']),
       deliveredAt: _toDate(json['delivered_at']),
       returnedAt: _toDate(json['returned_at']),
+      warehouseReceivedAt: _toDate(json['warehouse_received_at']),
       closedAt: _toDate(json['closed_at']),
       updatedAt: _toDate(json['updated_at']),
       createdAt: _toDate(json['createdAt'] ?? json['created_at']),
@@ -135,8 +144,11 @@ class LogisticsTicket {
         'assignedRole': assignedRole,
         'assignedAt': assignedAt?.toIso8601String(),
         'dispatchedAt': dispatchedAt?.toIso8601String(),
+        'arrivedDestinationAt': arrivedDestinationAt?.toIso8601String(),
+        'unloadingAt': unloadingAt?.toIso8601String(),
         'deliveredAt': deliveredAt?.toIso8601String(),
         'returnedAt': returnedAt?.toIso8601String(),
+        'warehouseReceivedAt': warehouseReceivedAt?.toIso8601String(),
         'closedAt': closedAt?.toIso8601String(),
         'updatedAt': updatedAt?.toIso8601String(),
         'createdAt': createdAt?.toIso8601String(),

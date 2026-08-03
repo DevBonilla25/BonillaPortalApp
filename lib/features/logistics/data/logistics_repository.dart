@@ -1,5 +1,4 @@
 import 'package:dio/dio.dart';
-import 'dart:convert';
 
 import 'package:bonilla_portal/features/logistics/data/logistics_api_paths.dart';
 import 'package:bonilla_portal/features/logistics/domain/delivery_confirmation.dart';
@@ -52,12 +51,6 @@ class LogisticsRepository {
         },
       );
 
-final prettyJson = const JsonEncoder.withIndent('  ').convert(res.data);
-
-for (var i = 0; i < prettyJson.length; i += 800) {
-  final end = (i + 800 < prettyJson.length) ? i + 800 : prettyJson.length;
-  print(prettyJson.substring(i, end));
-}
       final tickets = _ticketListFrom(res.data);
       final code = res.statusCode ?? 0;
       if (code < 200 || code >= 300) {
@@ -169,15 +162,15 @@ for (var i = 0; i < prettyJson.length; i += 800) {
       );
       final code = res.statusCode ?? 0;
       if (code < 200 || code >= 300) {
-        throw Exception(_errorMessage(res.data, 'No se pudo cambiar estado'));
+        throw Exception(
+          _responseError(code, res.data, 'No se pudo cambiar estado'),
+        );
       }
       final data = _payloadMap(res.data);
       if (data == null) return await getTicketById(ticketId);
       return LogisticsTicket.fromJson(data);
     } on DioException catch (e) {
-      throw Exception(
-        _errorMessage(e.response?.data, e.message ?? 'No se pudo cambiar estado'),
-      );
+      throw Exception(_requestError(e, 'No se pudo cambiar estado'));
     }
   }
 
@@ -204,7 +197,8 @@ for (var i = 0; i < prettyJson.length; i += 800) {
     if (confirmation.ticketId.isEmpty) return null;
     try {
       final map = <String, dynamic>{
-        if (confirmation.type == 'novelty') ...{
+        if (confirmation.type == 'novelty' ||
+            confirmation.type == 'failed_delivery') ...{
           'novelty_reason_id': confirmation.noveltyReasonId,
           'description': confirmation.description,
         } else ...{
@@ -216,7 +210,17 @@ for (var i = 0; i < prettyJson.length; i += 800) {
         'longitude': confirmation.longitude,
         'accuracy': confirmation.accuracy,
         'occurred_at': _nowUtcIso(),
+        'connection_status': 'online',
+        'local_event_id': _localEventId(confirmation.ticketId),
+        if (confirmation.type == 'failed_delivery')
+          'goods_remain_on_vehicle': confirmation.goodsRemainOnVehicle ? 1 : 0,
       }..removeWhere((_, value) => value == null || value == '');
+
+      for (var index = 0; index < confirmation.returnItems.length; index++) {
+        final item = confirmation.returnItems[index];
+        map['return_items[$index][ticket_item_id]'] = item.ticketItemId;
+        map['return_items[$index][quantity]'] = item.quantity;
+      }
 
       final files = [
         ...confirmation.photos,
@@ -234,9 +238,12 @@ for (var i = 0; i < prettyJson.length; i += 800) {
         map['photos[]'] = existingFiles;
       }
 
-      final endpoint = confirmation.type == 'novelty'
-          ? LogisticsApiPaths.novelties(confirmation.ticketId)
-          : LogisticsApiPaths.evidence(confirmation.ticketId);
+      final endpoint = switch (confirmation.type) {
+        'novelty' => LogisticsApiPaths.novelties(confirmation.ticketId),
+        'failed_delivery' =>
+          LogisticsApiPaths.failedDelivery(confirmation.ticketId),
+        _ => LogisticsApiPaths.evidence(confirmation.ticketId),
+      };
       final res = await _dio.post(
         endpoint,
         data: FormData.fromMap(map),
@@ -244,13 +251,13 @@ for (var i = 0; i < prettyJson.length; i += 800) {
       );
       final code = res.statusCode ?? 0;
       if (code < 200 || code >= 300) {
-        throw Exception(_errorMessage(res.data, 'No se pudo guardar la evidencia'));
+        throw Exception(
+          _responseError(code, res.data, 'No se pudo guardar la evidencia'),
+        );
       }
       return await getTicketById(confirmation.ticketId);
     } on DioException catch (e) {
-      throw Exception(
-        _errorMessage(e.response?.data, e.message ?? 'No se pudo guardar la evidencia'),
-      );
+      throw Exception(_requestError(e, 'No se pudo guardar la evidencia'));
     }
   }
 
@@ -342,6 +349,10 @@ for (var i = 0; i < prettyJson.length; i += 800) {
         return 'Despachado';
       case 'in_route':
         return 'En ruta';
+      case 'at_destination':
+        return 'Llego al destino';
+      case 'unloading':
+        return 'Descargando';
       case 'delivered':
         return 'Entregado';
       case 'delivery_failed':
@@ -349,7 +360,9 @@ for (var i = 0; i < prettyJson.length; i += 800) {
       case 'returning':
         return 'En retorno';
       case 'arrived_back':
-        return 'Llegada registrada';
+        return 'Recibido en bodega';
+      case 'pending_reassignment':
+        return 'Pendiente de reasignacion';
       case 'cancelled':
         return 'Cancelado';
       default:
@@ -364,6 +377,40 @@ for (var i = 0; i < prettyJson.length; i += 800) {
       if (message is String && message.isNotEmpty) return message;
     }
     return fallback;
+  }
+
+  String _requestError(DioException error, String fallback) {
+    final serverMessage = _errorMessage(error.response?.data, '');
+    if (serverMessage.isNotEmpty) return serverMessage;
+    switch (error.response?.statusCode) {
+      case 401:
+        return 'Tu sesion expiro. Inicia sesion nuevamente.';
+      case 403:
+        return 'No tienes permiso para realizar esta accion.';
+      case 404:
+        return 'El ticket ya no esta disponible o no te pertenece.';
+      case 422:
+        return 'Revisa los datos ingresados e intenta nuevamente.';
+      default:
+        return error.message ?? fallback;
+    }
+  }
+
+  String _responseError(int code, dynamic data, String fallback) {
+    final serverMessage = _errorMessage(data, '');
+    if (serverMessage.isNotEmpty) return serverMessage;
+    switch (code) {
+      case 401:
+        return 'Tu sesion expiro. Inicia sesion nuevamente.';
+      case 403:
+        return 'No tienes permiso para realizar esta accion.';
+      case 404:
+        return 'El ticket ya no esta disponible o no te pertenece.';
+      case 422:
+        return 'Revisa los datos ingresados e intenta nuevamente.';
+      default:
+        return fallback;
+    }
   }
 }
 

@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:bonilla_portal/core/utils/my_colors.dart';
 import 'package:bonilla_portal/features/logistics/domain/logistics_ticket.dart';
 import 'package:bonilla_portal/features/logistics/presentation/logistics_ticket_detail_notifier.dart';
+import 'package:bonilla_portal/features/logistics/presentation/logistics_providers.dart';
 import 'package:bonilla_portal/features/logistics/presentation/widgets/ticket_action_panel.dart';
 import 'package:bonilla_portal/features/logistics/presentation/widgets/ticket_customer_card.dart';
 import 'package:bonilla_portal/features/logistics/presentation/widgets/ticket_guide_preview.dart';
@@ -79,7 +80,14 @@ class LogisticsTicketDetailPage extends ConsumerWidget {
                       ticket: ticket,
                       type: 'delivery',
                     );
-                    if (updated) _lockActions(context, ticketId);
+                    if (updated && context.mounted) {
+                      _lockActions(context, ticketId);
+                      await _showDeliveryCompletion(
+                        context: context,
+                        ref: ref,
+                        deliveredTicketId: ticketId,
+                      );
+                    }
                     return;
                   }
                   try {
@@ -112,6 +120,44 @@ class LogisticsTicketDetailPage extends ConsumerWidget {
                   );
                   if (updated) _lockActions(context, ticketId);
                 },
+                onFailedDeliverySelected: () async {
+                  final confirmed = await showDialog<bool>(
+                    context: context,
+                    builder: (dialogContext) => AlertDialog(
+                      title: const Text('Confirmar entrega no realizada'),
+                      content: const Text(
+                        'El ticket se enviara a retorno y la mercaderia debera regresar a bodega.',
+                      ),
+                      actions: [
+                        TextButton(
+                          onPressed: () =>
+                              Navigator.pop(dialogContext, false),
+                          child: const Text('Cancelar'),
+                        ),
+                        FilledButton(
+                          onPressed: () =>
+                              Navigator.pop(dialogContext, true),
+                          child: const Text('Continuar'),
+                        ),
+                      ],
+                    ),
+                  );
+                  if (confirmed != true || !context.mounted) return;
+                  final updated = await _openEvidenceForm(
+                    context: context,
+                    notifier: notifier,
+                    ticket: ticket,
+                    type: 'failed_delivery',
+                  );
+                  if (updated && context.mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(
+                        content: Text('Ticket enviado a retorno'),
+                      ),
+                    );
+                    Navigator.pop(context, true);
+                  }
+                },
               ),
               const SizedBox(height: 12),
               _SectionHeader(title: 'TIMELINE', icon: Icons.timeline_outlined),
@@ -139,7 +185,7 @@ class LogisticsTicketDetailPage extends ConsumerWidget {
     final container = ProviderScope.containerOf(context, listen: false);
     if (container.read(lockProvider)) return;
     container.read(lockProvider.notifier).state = true;
-    Future<void>.delayed(const Duration(seconds: 60), () {
+    Future<void>.delayed(const Duration(seconds: 30), () {
       container.read(lockProvider.notifier).state = false;
     });
   }
@@ -166,13 +212,79 @@ class LogisticsTicketDetailPage extends ConsumerWidget {
           content: Text(
             type == 'novelty'
                 ? 'Novedad registrada.'
-                : 'Evidencia de entrega guardada.',
+                : type == 'failed_delivery'
+                    ? 'Ticket enviado a retorno.'
+                    : 'Evidencia de entrega guardada.',
           ),
         ),
       );
       return true;
     }
     return false;
+  }
+
+  Future<void> _showDeliveryCompletion({
+    required BuildContext context,
+    required WidgetRef ref,
+    required String deliveredTicketId,
+  }) async {
+    List<LogisticsTicket> activeTickets = const [];
+    try {
+      final user = await ref.read(logisticsSessionUserProvider.future);
+      activeTickets = await ref.read(logisticsRepositoryProvider).getAssignedTickets(
+            userId: user.id ?? '',
+            role: user.rol ?? '',
+            scope: 'active',
+          );
+      activeTickets = activeTickets
+          .where((ticket) =>
+              ticket.id != deliveredTicketId &&
+              !const {'delivered', 'cancelled'}.contains(ticket.status))
+          .toList();
+    } catch (_) {
+      // La lista puede recargarse al volver; la entrega ya fue confirmada.
+    }
+    if (!context.mounted) return;
+
+    final nextTicket = activeTickets.isEmpty ? null : activeTickets.first;
+    await showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Entrega confirmada'),
+        content: Text(
+          nextTicket == null
+              ? 'No quedan tickets activos.'
+              : 'La evidencia se guardo correctamente.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () {
+              Navigator.pop(dialogContext);
+              Navigator.pop(context, true);
+            },
+            child: const Text('Volver a mis tickets'),
+          ),
+          FilledButton(
+            onPressed: () {
+              Navigator.pop(dialogContext);
+              if (nextTicket == null) {
+                Navigator.pop(context, true);
+                return;
+              }
+              Navigator.pushReplacementNamed(
+                context,
+                'logistics/ticket/detail',
+                arguments: nextTicket,
+              );
+            },
+            child: Text(
+              nextTicket == null ? 'Ver resumen' : 'Siguiente ticket',
+            ),
+          ),
+        ],
+      ),
+    );
   }
 
   LogisticsTicket? _seedFromRoute(BuildContext context) {

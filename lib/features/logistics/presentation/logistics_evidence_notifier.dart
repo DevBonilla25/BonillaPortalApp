@@ -1,4 +1,4 @@
-import 'dart:io';
+﻿import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -18,6 +18,8 @@ class LogisticsEvidenceUiState {
     this.imagePaths = const [],
     this.isSaving = false,
     this.errorMessage = '',
+    this.goodsRemainOnVehicle = false,
+    this.returnQuantities = const {},
   });
 
   final String type;
@@ -27,6 +29,8 @@ class LogisticsEvidenceUiState {
   final List<String> imagePaths;
   final bool isSaving;
   final String errorMessage;
+  final bool goodsRemainOnVehicle;
+  final Map<String, num> returnQuantities;
 
   LogisticsEvidenceUiState copyWith({
     String? type,
@@ -37,6 +41,8 @@ class LogisticsEvidenceUiState {
     bool clearImages = false,
     bool? isSaving,
     String? errorMessage,
+    bool? goodsRemainOnVehicle,
+    Map<String, num>? returnQuantities,
   }) {
     return LogisticsEvidenceUiState(
       type: type ?? this.type,
@@ -46,6 +52,9 @@ class LogisticsEvidenceUiState {
       imagePaths: clearImages ? const [] : (imagePaths ?? this.imagePaths),
       isSaving: isSaving ?? this.isSaving,
       errorMessage: errorMessage ?? this.errorMessage,
+      goodsRemainOnVehicle:
+          goodsRemainOnVehicle ?? this.goodsRemainOnVehicle,
+      returnQuantities: returnQuantities ?? this.returnQuantities,
     );
   }
 }
@@ -54,10 +63,12 @@ class LogisticsEvidenceArgs {
   const LogisticsEvidenceArgs({
     required this.ticketId,
     required this.type,
+    this.initialReturnQuantities = const {},
   });
 
   final String ticketId;
   final String type;
+  final Map<String, num> initialReturnQuantities;
 
   @override
   bool operator ==(Object other) {
@@ -69,6 +80,10 @@ class LogisticsEvidenceArgs {
   @override
   int get hashCode => Object.hash(ticketId, type);
 }
+
+final logisticsNoveltyReasonsProvider = FutureProvider<List<LogisticsNoveltyReason>>((ref) {
+  return ref.read(logisticsRepositoryProvider).getNoveltyReasons();
+});
 
 class LogisticsEvidenceNotifier
     extends AutoDisposeFamilyNotifier<LogisticsEvidenceUiState, LogisticsEvidenceArgs> {
@@ -85,13 +100,16 @@ class LogisticsEvidenceNotifier
       identificationController.dispose();
       observationController.dispose();
     });
-    if (args.type == 'novelty') {
+    if (args.type == 'novelty' || args.type == 'failed_delivery') {
       Future.microtask(loadNoveltyReasons);
     }
     // En Android el sistema puede matar la app mientras la camara esta
     // abierta; al volver, recuperamos la foto que quedo pendiente.
     Future.microtask(retrieveLostImages);
-    return LogisticsEvidenceUiState(type: args.type);
+    return LogisticsEvidenceUiState(
+      type: args.type,
+      returnQuantities: args.initialReturnQuantities,
+    );
   }
 
   Future<void> retrieveLostImages() async {
@@ -116,7 +134,7 @@ class LogisticsEvidenceNotifier
     if (state.isLoadingReasons || state.noveltyReasons.isNotEmpty) return;
     state = state.copyWith(isLoadingReasons: true, errorMessage: '');
     try {
-      final reasons = await ref.read(logisticsRepositoryProvider).getNoveltyReasons();
+      final reasons = await ref.read(logisticsNoveltyReasonsProvider.future);
       state = state.copyWith(
         noveltyReasons: reasons,
         noveltyReasonId:
@@ -124,6 +142,7 @@ class LogisticsEvidenceNotifier
         isLoadingReasons: false,
       );
     } catch (e) {
+      ref.invalidate(logisticsNoveltyReasonsProvider);
       state = state.copyWith(
         isLoadingReasons: false,
         errorMessage: e.toString().replaceFirst('Exception: ', ''),
@@ -133,6 +152,17 @@ class LogisticsEvidenceNotifier
 
   void setNoveltyReasonId(String reasonId) {
     state = state.copyWith(noveltyReasonId: reasonId, errorMessage: '');
+  }
+
+  void setGoodsRemainOnVehicle(bool value) {
+    state = state.copyWith(goodsRemainOnVehicle: value, errorMessage: '');
+  }
+
+  void setReturnQuantity(String itemId, num quantity) {
+    state = state.copyWith(
+      returnQuantities: {...state.returnQuantities, itemId: quantity},
+      errorMessage: '',
+    );
   }
 
   Future<void> pickImage(ImageSource source) async {
@@ -185,11 +215,11 @@ class LogisticsEvidenceNotifier
       state = state.copyWith(errorMessage: 'Ingrese el nombre del receptor.');
       return null;
     }
-    if (state.type == 'novelty' && observation.isEmpty) {
+    if (state.type != 'delivery' && observation.isEmpty) {
       state = state.copyWith(errorMessage: 'Ingrese la observacion de la novedad.');
       return null;
     }
-    if (state.type == 'novelty' && state.noveltyReasonId.isEmpty) {
+    if (state.type != 'delivery' && state.noveltyReasonId.isEmpty) {
       state = state.copyWith(errorMessage: 'Seleccione el tipo de novedad.');
       return null;
     }
@@ -197,10 +227,16 @@ class LogisticsEvidenceNotifier
       state = state.copyWith(errorMessage: 'Seleccione una foto.');
       return null;
     }
-    if (state.type == 'novelty' &&
+    if (state.type != 'delivery' &&
         selectedReason?.requiresPhoto == true &&
         imagePaths.isEmpty) {
       state = state.copyWith(errorMessage: 'Este tipo de novedad requiere foto.');
+      return null;
+    }
+    if (state.type == 'failed_delivery' && !state.goodsRemainOnVehicle) {
+      state = state.copyWith(
+        errorMessage: 'Confirme que la mercaderia permanece en el vehiculo.',
+      );
       return null;
     }
 
@@ -213,11 +249,20 @@ class LogisticsEvidenceNotifier
         receiverName: receiver.isEmpty ? null : receiver,
         receiverIdentification: identification.isEmpty ? null : identification,
         observation: observation.isEmpty ? null : observation,
-        noveltyReasonId: state.type == 'novelty' ? state.noveltyReasonId : null,
-        description: state.type == 'novelty' ? observation : null,
+        noveltyReasonId: state.type != 'delivery' ? state.noveltyReasonId : null,
+        description: state.type != 'delivery' ? observation : null,
+        goodsRemainOnVehicle: state.goodsRemainOnVehicle,
+        returnItems: state.returnQuantities.entries
+            .where((entry) => entry.key.isNotEmpty && entry.value > 0)
+            .map((entry) => DeliveryReturnItem(
+                  ticketItemId: entry.key,
+                  quantity: entry.value,
+                ))
+            .toList(),
       );
       return await ref.read(logisticsRepositoryProvider).uploadEvidence(confirmation);
     } catch (e) {
+      ref.invalidate(logisticsNoveltyReasonsProvider);
       state = state.copyWith(
         errorMessage: e.toString().replaceFirst('Exception: ', ''),
       );
@@ -244,3 +289,5 @@ final logisticsEvidenceProvider = NotifierProvider.autoDispose
     .family<LogisticsEvidenceNotifier, LogisticsEvidenceUiState, LogisticsEvidenceArgs>(
   LogisticsEvidenceNotifier.new,
 );
+
+

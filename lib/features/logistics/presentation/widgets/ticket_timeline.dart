@@ -339,6 +339,10 @@ class _TimelineItem extends StatelessWidget {
         return 'Despachado';
       case 'in_route':
         return 'En ruta';
+      case 'at_destination':
+        return 'Llego al destino';
+      case 'unloading':
+        return 'Descargando';
       case 'delivered':
         return 'Entregado';
       case 'delivery_failed':
@@ -347,6 +351,8 @@ class _TimelineItem extends StatelessWidget {
         return 'En retorno';
       case 'arrived_back':
         return 'Llegada registrada';
+      case 'pending_reassignment':
+        return 'Pendiente de reasignacion';
       case 'cancelled':
         return 'Cancelado';
       default:
