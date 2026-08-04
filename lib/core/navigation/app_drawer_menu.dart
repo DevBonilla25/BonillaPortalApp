@@ -1,5 +1,6 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 
+import 'package:bonilla_portal/core/auth/app_role.dart';
 import 'package:bonilla_portal/core/domain/user.dart';
 import 'package:bonilla_portal/core/navigation/app_drawer_item.dart';
 import 'package:bonilla_portal/core/navigation/pallets_hub_routes.dart';
@@ -21,11 +22,30 @@ class AppDrawerMenu {
       title: 'Logistica',
       route: 'logistics/home',
       icon: Icons.local_shipping_outlined,
+      visible: _hasDriverRole,
     ),
     AppDrawerItem(
       title: 'Productos',
       route: 'catalog/home',
       icon: Icons.storefront_outlined,
+    ),
+    AppDrawerItem(
+      title: 'Inicio abastecimiento',
+      route: 'supply/home',
+      icon: Icons.home_outlined,
+      visible: _hasSupplyRole,
+    ),
+    AppDrawerItem(
+      title: 'Mis abastecimientos',
+      route: 'supply/operations',
+      icon: Icons.inventory_2_outlined,
+      visible: _hasSupplyRole,
+    ),
+    AppDrawerItem(
+      title: 'Historial abastecimiento',
+      route: 'supply/history',
+      icon: Icons.history,
+      visible: _hasSupplyRole,
     ),
     AppDrawerItem(
       title: 'Mi cuenta',
@@ -35,11 +55,23 @@ class AppDrawerMenu {
     AppDrawerItem(
       title: 'Seleccionar rol',
       route: 'roles',
-      icon: Icons.person_outline,
-      visible: _hasMultipleRoles,
+      icon: Icons.switch_account_outlined,
+      visible: _hasMultipleAppRoles,
     ),
   ];
 
-  static bool _hasMultipleRoles(User? user) =>
-      (user?.rolesList ?? []).length > 1;
+  static bool _hasDriverRole(User? user) {
+    if (user == null) return true;
+    return AppRoleResolver.rolesFor(user).contains(AppRole.driver);
+  }
+
+  static bool _hasSupplyRole(User? user) {
+    if (user == null) return false;
+    return AppRoleResolver.rolesFor(user).contains(AppRole.externalDriver);
+  }
+
+  static bool _hasMultipleAppRoles(User? user) {
+    if (user == null) return false;
+    return AppRoleResolver.rolesFor(user).length > 1;
+  }
 }

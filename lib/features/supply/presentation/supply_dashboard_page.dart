@@ -1,10 +1,8 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
-import 'package:bonilla_portal/core/auth/app_role.dart';
 import 'package:bonilla_portal/core/navigation/app_drawer.dart';
-import 'package:bonilla_portal/core/navigation/app_drawer_item.dart';
 import 'package:bonilla_portal/core/utils/logout_helper.dart';
 import 'package:bonilla_portal/core/utils/my_colors.dart';
 import 'package:bonilla_portal/core/widgets/network_status_chip.dart';
@@ -30,34 +28,6 @@ class SupplyDashboardPage extends ConsumerWidget {
       drawer: AppDrawer(
         user: user,
         replaceStackOnNavigate: false,
-        items: [
-          const AppDrawerItem(
-            title: 'Inicio',
-            route: 'supply/home',
-            icon: Icons.home_outlined,
-          ),
-          const AppDrawerItem(
-            title: 'Mis abastecimientos',
-            route: 'supply/operations',
-            icon: Icons.inventory_2_outlined,
-          ),
-          const AppDrawerItem(
-            title: 'Historial',
-            route: 'supply/history',
-            icon: Icons.history,
-          ),
-          const AppDrawerItem(
-            title: 'Perfil',
-            route: 'user/account',
-            icon: Icons.person_outline,
-          ),
-          if (user != null && AppRoleResolver.rolesFor(user).length > 1)
-            const AppDrawerItem(
-              title: 'Rol',
-              route: 'roles',
-              icon: Icons.switch_account_outlined,
-            ),
-        ],
         onLogout: () => LogoutHelper.confirmAndLogout(context, ref),
       ),
       appBar: PreferredSize(
@@ -632,3 +602,4 @@ String _date(DateTime? value) {
   if (value == null) return 'No informado';
   return DateFormat("EEE d · HH:mm", 'es').format(value.toLocal());
 }
+
