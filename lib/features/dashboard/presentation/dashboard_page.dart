@@ -10,9 +10,9 @@ import 'package:bonilla_portal/features/dashboard/domain/dashboard_ticket_item.d
 import 'package:bonilla_portal/features/dashboard/presentation/dashboard_providers.dart';
 import 'package:bonilla_portal/features/dashboard/presentation/widgets/dashboard_summary_strip.dart';
 import 'package:bonilla_portal/features/dashboard/presentation/widgets/dashboard_sync_banner.dart';
-import 'package:bonilla_portal/features/dashboard/presentation/widgets/dashboard_tickets_section.dart';
-import 'package:bonilla_portal/features/logistics/domain/logistics_ticket.dart';
+import 'package:bonilla_portal/features/dashboard/presentation/widgets/dashboard_journey_section.dart';
 import 'package:bonilla_portal/features/logistics/presentation/logistics_notifications_notifier.dart';
+import 'package:bonilla_portal/features/logistics/presentation/delivery_routes_providers.dart';
 import 'package:bonilla_portal/features/logistics/presentation/logistics_providers.dart';
 
 /// Página principal por defecto tras el login (ruta `home`).
@@ -25,6 +25,8 @@ class DashboardPage extends ConsumerStatefulWidget {
 
 class _DashboardPageState extends ConsumerState<DashboardPage>
     with WidgetsBindingObserver {
+  bool _refreshWhenResumed = false;
+
   @override
   void initState() {
     super.initState();
@@ -34,13 +36,17 @@ class _DashboardPageState extends ConsumerState<DashboardPage>
   Future<void> _refreshTickets() async {
     if (!mounted) return;
     ref.read(logisticsTicketsRefreshSignalProvider.notifier).state++;
+    ref.read(deliveryRoutesRefreshProvider.notifier).state++;
     ref.read(logisticsNotificationsRefreshSignalProvider.notifier).state++;
     await Future<void>.delayed(const Duration(milliseconds: 250));
   }
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) {
+    if (state == AppLifecycleState.paused) {
+      _refreshWhenResumed = true;
+    } else if (state == AppLifecycleState.resumed && _refreshWhenResumed) {
+      _refreshWhenResumed = false;
       _refreshTickets();
     }
   }
@@ -54,10 +60,11 @@ class _DashboardPageState extends ConsumerState<DashboardPage>
   @override
   Widget build(BuildContext context) {
     final userAsync = ref.watch(dashboardSessionUserProvider);
-    final ticketsAsync = ref.watch(dashboardTicketsProvider);
-    final unreadNotificationsAsync =
-        ref.watch(logisticsUnreadNotificationsCountProvider);
-    final cachedTickets = ticketsAsync.valueOrNull;
+    final journeyAsync = ref.watch(dashboardJourneyProvider);
+    final unreadNotificationsAsync = ref.watch(
+      logisticsUnreadNotificationsCountProvider,
+    );
+    final cachedJourney = journeyAsync.valueOrNull;
 
     return Scaffold(
       backgroundColor: Colors.white,
@@ -106,31 +113,23 @@ class _DashboardPageState extends ConsumerState<DashboardPage>
           ),
         ),
       ),
-      body: cachedTickets != null
-          ? _DashboardBody(
-              tickets: cachedTickets,
-              onRefresh: _refreshTickets,
-            )
-          : ticketsAsync.when(
+      body: cachedJourney != null
+          ? _DashboardBody(data: cachedJourney, onRefresh: _refreshTickets)
+          : journeyAsync.when(
               loading: () => const Center(child: CircularProgressIndicator()),
               error: (error, _) => _DashboardErrorState(
                 error: error,
-                onRetry: () => ref.invalidate(dashboardTicketsProvider),
+                onRetry: () => ref.invalidate(dashboardJourneyProvider),
               ),
-              data: (tickets) => _DashboardBody(
-                tickets: tickets,
-                onRefresh: _refreshTickets,
-              ),
+              data: (journey) =>
+                  _DashboardBody(data: journey, onRefresh: _refreshTickets),
             ),
     );
   }
 }
 
 class _DashboardErrorState extends StatelessWidget {
-  const _DashboardErrorState({
-    required this.error,
-    required this.onRetry,
-  });
+  const _DashboardErrorState({required this.error, required this.onRetry});
 
   final Object error;
   final VoidCallback onRetry;
@@ -139,7 +138,8 @@ class _DashboardErrorState extends StatelessWidget {
   Widget build(BuildContext context) {
     final message = error.toString().replaceFirst('Exception: ', '');
     final normalized = message.toLowerCase();
-    final isConnectionError = normalized.contains('connection') ||
+    final isConnectionError =
+        normalized.contains('connection') ||
         normalized.contains('timeout') ||
         normalized.contains('socket') ||
         normalized.contains('network') ||
@@ -208,20 +208,23 @@ class _DashboardNotificationButton extends StatelessWidget {
   }
 }
 
-class _DashboardBody extends StatelessWidget {
-  const _DashboardBody({
-    required this.tickets,
-    required this.onRefresh,
-  });
+class _DashboardBody extends StatefulWidget {
+  const _DashboardBody({required this.data, required this.onRefresh});
 
-  final List<LogisticsTicket> tickets;
+  final DashboardJourneyData data;
   final Future<void> Function() onRefresh;
 
-  /// Mitad del alto del chip de sync (~48px) para centrarlo en el borde del summary.
+  @override
+  State<_DashboardBody> createState() => _DashboardBodyState();
+}
+
+class _DashboardBodyState extends State<_DashboardBody> {
   static const _syncOverlap = 24.0;
+  DashboardSection selected = DashboardSection.assigned;
 
   @override
   Widget build(BuildContext context) {
+    final data = widget.data;
     return ColoredBox(
       color: MyColors.screenBackground,
       child: Column(
@@ -231,15 +234,20 @@ class _DashboardBody extends StatelessWidget {
             clipBehavior: Clip.none,
             children: [
               DashboardSummaryStrip(
-                summary: DashboardTicketSummary.fromTickets(tickets),
+                summary: DashboardTicketSummary(
+                  asignados: data.assignedTickets.length,
+                  enRuta: data.inRoute,
+                  retiros: data.pickups,
+                  novedades: data.currentRoute?.novelties.length ?? 0,
+                ),
+                selected: selected,
+                onSelected: (value) => setState(() => selected = value),
               ),
               const Positioned(
                 left: 0,
                 right: 0,
                 bottom: -_syncOverlap,
-                child: DashboardSyncBanner(
-                  pendingCount: 0,
-                ),
+                child: DashboardSyncBanner(pendingCount: 0),
               ),
             ],
           ),
@@ -253,9 +261,10 @@ class _DashboardBody extends StatelessWidget {
                   topRight: Radius.circular(24),
                 ),
               ),
-              child: DashboardTicketsSection(
-                tickets: tickets,
-                onRefresh: onRefresh,
+              child: DashboardJourneySection(
+                data: data,
+                onRefresh: widget.onRefresh,
+                selected: selected,
               ),
             ),
           ),

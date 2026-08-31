@@ -1,4 +1,4 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 
 import 'package:bonilla_portal/core/auth/app_role.dart';
 import 'package:bonilla_portal/core/domain/user.dart';
@@ -18,7 +18,14 @@ class AppDrawerMenu {
       title: 'Pallets',
       route: PalletsHubRoutes.hub,
       assetIcon: 'assets/img/pallet.png',
-    ),AppDrawerItem(
+    ),
+    AppDrawerItem(
+      title: 'Rutas de reparto',
+      route: 'logistics/routes',
+      icon: Icons.route_outlined,
+      visible: _hasDriverRole,
+    ),
+    AppDrawerItem(
       title: 'Logistica',
       route: 'logistics/home',
       icon: Icons.local_shipping_outlined,

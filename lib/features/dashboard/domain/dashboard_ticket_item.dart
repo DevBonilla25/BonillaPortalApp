@@ -58,22 +58,8 @@ class DashboardTicketSummary {
   const DashboardTicketSummary({
     required this.asignados,
     required this.enRuta,
+    required this.retiros,
     required this.novedades,
-    required this.pendienteSync,
   });
-
-  final int asignados;
-  final int enRuta;
-  final int novedades;
-  final int pendienteSync;
-
-  factory DashboardTicketSummary.fromTickets(List<LogisticsTicket> tickets) {
-    final items = tickets.map(DashboardTicketItem.fromLogisticsTicket).toList();
-    return DashboardTicketSummary(
-      asignados: items.where((item) => item.tabKey == 'asignados').length,
-      enRuta: items.where((item) => item.tabKey == 'en_ruta').length,
-      novedades: items.where((item) => item.tabKey == 'novedades').length,
-      pendienteSync: 0,
-    );
-  }
+  final int asignados, enRuta, retiros, novedades;
 }

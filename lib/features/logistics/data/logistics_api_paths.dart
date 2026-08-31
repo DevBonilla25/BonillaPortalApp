@@ -14,6 +14,16 @@ class LogisticsApiPaths {
   static const String driverLocation = '$_base/driver/location';
   static const String noveltyReasons = '$_base/driver/novelty-reasons';
   static const String driverNotifications = '$_base/driver/notifications';
+  static const String deliveryRoutes = '$_base/delivery-routes';
+  static const String driverRouteStart = '$_base/driver/routes/start';
+  static const String pickupOrders = '$_base/driver/pickup-orders';
+
+  static String pickupOrderDetail(String id) => '$pickupOrders/$id';
+  static String pickupOrderEvents(String id) => '$pickupOrders/$id/events';
+
+  static String deliveryRouteDetail(String id) => '$deliveryRoutes/$id';
+  static String deliveryRouteEvents(String id) => '$deliveryRoutes/$id/events';
+  static String deliveryRouteNovelties(String id) => '$deliveryRoutes/$id/novelties';
 
   static String ticketDetail(String ticketId) => '$tickets/$ticketId';
   static String changeStatus(String ticketId) =>

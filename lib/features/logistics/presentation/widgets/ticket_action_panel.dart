@@ -1,4 +1,4 @@
-﻿import 'package:bonilla_portal/core/utils/my_colors.dart';
+import 'package:bonilla_portal/core/utils/my_colors.dart';
 import 'package:flutter/material.dart';
 
 import 'package:bonilla_portal/features/logistics/domain/logistics_ticket.dart';
@@ -85,10 +85,7 @@ class TicketActionPanel extends StatelessWidget {
               Expanded(
                 child: Text(
                   'Estado actual: ${status.isEmpty ? 'Sin estado' : status}.',
-                  style: TextStyle(
-                    color: Colors.amber.shade900,
-                    fontSize: 11,
-                  ),
+                  style: TextStyle(color: Colors.amber.shade900, fontSize: 11),
                 ),
               ),
             ],
@@ -227,6 +224,7 @@ class TicketActionPanel extends StatelessWidget {
       ),
     );
   }
+
   Widget _buildNoveltyButton() {
     return SizedBox(
       height: 50,
@@ -235,14 +233,18 @@ class TicketActionPanel extends StatelessWidget {
         icon: Icon(
           Icons.warning_amber_rounded,
           size: 20,
-          color: isBusy || isLocked ? const Color(0xFF8A8F98) : MyColors.redColor,
+          color: isBusy || isLocked
+              ? const Color(0xFF8A8F98)
+              : MyColors.redColor,
         ),
         label: Text(
           'Reportar novedad del ticket',
           style: TextStyle(
             fontSize: 14,
             fontWeight: FontWeight.w700,
-            color: isBusy || isLocked ? const Color(0xFF8A8F98) : MyColors.redColor,
+            color: isBusy || isLocked
+                ? const Color(0xFF8A8F98)
+                : MyColors.redColor,
           ),
         ),
         style: ElevatedButton.styleFrom(
@@ -263,7 +265,6 @@ class TicketActionPanel extends StatelessWidget {
     );
   }
 
-
   Widget _buildLockedMessage() {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
@@ -274,15 +275,16 @@ class TicketActionPanel extends StatelessWidget {
       ),
       child: Row(
         children: [
-          Icon(Icons.lock_clock_outlined, size: 14, color: Colors.blueGrey.shade700),
+          Icon(
+            Icons.lock_clock_outlined,
+            size: 14,
+            color: Colors.blueGrey.shade700,
+          ),
           const SizedBox(width: 8),
           Expanded(
             child: Text(
               'Accion procesada. Espera un momento antes de volver a cambiar el estado.',
-              style: TextStyle(
-                color: Colors.blueGrey.shade800,
-                fontSize: 11,
-              ),
+              style: TextStyle(color: Colors.blueGrey.shade800, fontSize: 11),
             ),
           ),
         ],
@@ -303,10 +305,13 @@ class TicketActionPanel extends StatelessWidget {
   List<_TicketAction> _actionsForCurrentState() {
     if (allowedNextStatuses.isNotEmpty) {
       return allowedNextStatuses
-          .where((status) =>
-              status.value != 'delivery_failed' &&
-              status.value != 'cancelled' &&
-              status.value != 'delivered')
+          .where(
+            (status) =>
+                status.value != 'delivery_failed' &&
+                status.value != 'cancelled' &&
+                status.value != 'delivered' &&
+                status.value != 'in_route',
+          )
           .map(_TicketAction.fromAllowed)
           .toList();
     }
@@ -389,7 +394,8 @@ class _TicketAction {
       status.value,
       _iconFor(status.value),
       _colorFor(status.value),
-      isDanger: status.value == 'delivery_failed' || status.value == 'cancelled',
+      isDanger:
+          status.value == 'delivery_failed' || status.value == 'cancelled',
     );
   }
 
@@ -460,16 +466,3 @@ class _TicketAction {
     }
   }
 }
-
-
-
-
-
-
-
-
-
-
-
-
-

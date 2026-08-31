@@ -22,14 +22,15 @@ publish_to: 'none' # Remove this line if you wish to publish to pub.dev
 # version: 1.0.0 // CLIENTES
 # version: 1.0.0+1
 # version: 1.0.0+2
-version: 1.0.3+3
+# version: 1.0.0+3
+version: 1.0.4+4
 
 
 environment:
   sdk: ">=3.10.0 <4.0.0"
 
 # Dependencias runtime: versiones alineadas con Android Gradle Plugin 8+ (namespace en
-# plugins Android) y con el grafo resoluble (p. ej. archive 4.x ↔ lottie 3.x ↔ http 1.x).
+# plugins Android) y con el grafo resoluble (p. ej. archive 4.x â†” lottie 3.x â†” http 1.x).
 # No usar workarounds en android/build.gradle para namespace de plugins viejos.
 #
 # Herramientas de generación (solo dev_dependencies): iconos y splash — ejecutar cuando cambien assets:
@@ -69,6 +70,7 @@ dependencies:
   animate_do: ^3.0.2
   video_player: ^2.11.1
   connectivity_plus: ^5.0.2
+  geolocator: ^13.0.4
   # custom_navigator: ^0.3.0  # Removido: no es compatible con Dart 3.x (null safety) y no se usa en el código
   dotted_border: ^2.0.0
 

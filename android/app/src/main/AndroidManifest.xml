@@ -9,6 +9,8 @@
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.CAMERA" />
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE"/>
 
     <uses-feature
@@ -72,11 +74,11 @@
 
         <meta-data
             android:name="com.google.firebase.messaging.default_notification_icon"
-            android:resource="@drawable/ic_icono_mascota"/>  <!-- Cambia 'ic_notification' por el nombre del ícono generado -->
+            android:resource="@drawable/ic_icono_mascota"/>  <!-- Cambia 'ic_notification' por el nombre del icono generado -->
 
         <meta-data
             android:name="com.google.firebase.messaging.default_notification_color"
-            android:resource="@color/primary"/> <!-- Cambia el ocolor de fondo por el nombre del ícono generado -->
+            android:resource="@color/primary"/> <!-- Cambia el ocolor de fondo por el nombre del icono generado -->
 
         <!-- No eliminar esta meta-data -->
         <meta-data

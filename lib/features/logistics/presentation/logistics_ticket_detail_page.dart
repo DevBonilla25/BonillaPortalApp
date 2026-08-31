@@ -14,16 +14,14 @@ import 'package:bonilla_portal/features/logistics/presentation/widgets/ticket_st
 import 'package:bonilla_portal/features/logistics/presentation/widgets/ticket_timeline.dart';
 
 class LogisticsTicketDetailPage extends ConsumerWidget {
-  const LogisticsTicketDetailPage({
-    super.key,
-    this.seed,
-  });
+  const LogisticsTicketDetailPage({super.key, this.seed});
 
   final LogisticsTicket? seed;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final routeSeed = _seedFromRoute(context) ?? seed;
+    final allowsRouteAction = _routeTaskAllowsAction(context);
     final ticketId = routeSeed?.id ?? '';
     final provider = logisticsTicketDetailProvider(
       LogisticsTicketDetailArgs(ticketId: ticketId, seed: routeSeed),
@@ -33,19 +31,20 @@ class LogisticsTicketDetailPage extends ConsumerWidget {
     final isSubmitting = ref.watch(
       logisticsTicketStatusSubmittingProvider(ticketId),
     );
-    final isActionLocked = ref.watch(logisticsTicketActionLockedProvider(ticketId));
-    final title = ticketAsync.valueOrNull?.code ?? routeSeed?.code ?? 'Detalle de ticket';
+    final isActionLocked = ref.watch(
+      logisticsTicketActionLockedProvider(ticketId),
+    );
+    final title =
+        ticketAsync.valueOrNull?.code ?? routeSeed?.code ?? 'Detalle de ticket';
 
     return Scaffold(
       backgroundColor: MyColors.screenBackground,
-      appBar: AppBar(
-        title: Text(title),
-        elevation: 0,
-      ),
+      appBar: AppBar(title: Text(title), elevation: 0),
       body: ticketAsync.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (error, _) => ConnectionErrorState(
-          message: 'Busca un lugar con mejor cobertura o activa tus datos moviles para volver a cargar el ticket.',
+          message:
+              'Busca un lugar con mejor cobertura o activa tus datos moviles para volver a cargar el ticket.',
           onRetry: () => ref.invalidate(provider),
         ),
         data: (ticket) {
@@ -59,110 +58,117 @@ class LogisticsTicketDetailPage extends ConsumerWidget {
               const SizedBox(height: 12),
               TicketCustomerCard(ticket: ticket),
               const SizedBox(height: 12),
-              _SectionHeader(title: 'PRODUCTOS', icon: Icons.inventory_2_outlined),
+              _SectionHeader(
+                title: 'PRODUCTOS',
+                icon: Icons.inventory_2_outlined,
+              ),
               const SizedBox(height: 6),
               TicketProductsList(products: ticket.products),
               const SizedBox(height: 12),
               _SectionHeader(title: 'GUÍA', icon: Icons.image_outlined),
               const SizedBox(height: 6),
               TicketGuidePreview(imageUrl: ticket.guideImageUrl),
-              const SizedBox(height: 12),
-              _SectionHeader(title: 'CAMBIAR ESTADO', icon: Icons.swap_horiz_outlined),
-              const SizedBox(height: 6),
-              TicketActionPanel(
-                role: ticket.assignedRole ?? '',
-                status: ticket.displayStatus,
-                statusCode: ticket.status ?? '',
-                allowedNextStatuses: ticket.allowedNextStatuses,
-                isBusy: isSubmitting,
-                isLocked: isActionLocked,
-                onStatusSelected: (status) async {
-                  if (status == 'delivered') {
+              if (allowsRouteAction) ...[
+                const SizedBox(height: 12),
+                _SectionHeader(
+                  title: 'CAMBIAR ESTADO',
+                  icon: Icons.swap_horiz_outlined,
+                ),
+                const SizedBox(height: 6),
+                TicketActionPanel(
+                  role: ticket.assignedRole ?? '',
+                  status: ticket.displayStatus,
+                  statusCode: ticket.status ?? '',
+                  allowedNextStatuses: ticket.allowedNextStatuses,
+                  isBusy: isSubmitting,
+                  isLocked: isActionLocked,
+                  onStatusSelected: (status) async {
+                    if (status == 'delivered') {
+                      final updated = await _openEvidenceForm(
+                        context: context,
+                        notifier: notifier,
+                        ticket: ticket,
+                        type: 'delivery',
+                      );
+                      if (updated && context.mounted) {
+                        _lockActions(context, ticketId);
+                        await _showDeliveryCompletion(
+                          context: context,
+                          ref: ref,
+                          deliveredTicketId: ticketId,
+                        );
+                      }
+                      return;
+                    }
+                    try {
+                      final ok = await notifier.changeStatus(status);
+                      if (!context.mounted) return;
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                          content: Text(
+                            ok
+                                ? 'Estado actualizado correctamente.'
+                                : 'No se pudo actualizar el estado.',
+                          ),
+                        ),
+                      );
+                    } catch (e) {
+                      if (!context.mounted) return;
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(content: Text(_friendlyError(e))),
+                      );
+                    } finally {
+                      _lockActions(context, ticketId);
+                    }
+                  },
+                  onNoveltySelected: () async {
                     final updated = await _openEvidenceForm(
                       context: context,
                       notifier: notifier,
                       ticket: ticket,
-                      type: 'delivery',
+                      type: 'novelty',
+                    );
+                    if (updated) _lockActions(context, ticketId);
+                  },
+                  onFailedDeliverySelected: () async {
+                    final confirmed = await showDialog<bool>(
+                      context: context,
+                      builder: (dialogContext) => AlertDialog(
+                        title: const Text('Confirmar entrega no realizada'),
+                        content: const Text(
+                          'El ticket se enviara a retorno y la mercaderia debera regresar a bodega.',
+                        ),
+                        actions: [
+                          TextButton(
+                            onPressed: () =>
+                                Navigator.pop(dialogContext, false),
+                            child: const Text('Cancelar'),
+                          ),
+                          FilledButton(
+                            onPressed: () => Navigator.pop(dialogContext, true),
+                            child: const Text('Continuar'),
+                          ),
+                        ],
+                      ),
+                    );
+                    if (confirmed != true || !context.mounted) return;
+                    final updated = await _openEvidenceForm(
+                      context: context,
+                      notifier: notifier,
+                      ticket: ticket,
+                      type: 'failed_delivery',
                     );
                     if (updated && context.mounted) {
-                      _lockActions(context, ticketId);
-                      await _showDeliveryCompletion(
-                        context: context,
-                        ref: ref,
-                        deliveredTicketId: ticketId,
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(
+                          content: Text('Ticket enviado a retorno'),
+                        ),
                       );
+                      Navigator.pop(context, true);
                     }
-                    return;
-                  }
-                  try {
-                    final ok = await notifier.changeStatus(status);
-                    if (!context.mounted) return;
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(
-                        content: Text(
-                          ok
-                              ? 'Estado actualizado correctamente.'
-                              : 'No se pudo actualizar el estado.',
-                        ),
-                      ),
-                    );
-                  } catch (e) {
-                    if (!context.mounted) return;
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(content: Text(_friendlyError(e))),
-                    );
-                  } finally {
-                    _lockActions(context, ticketId);
-                  }
-                },
-                onNoveltySelected: () async {
-                  final updated = await _openEvidenceForm(
-                    context: context,
-                    notifier: notifier,
-                    ticket: ticket,
-                    type: 'novelty',
-                  );
-                  if (updated) _lockActions(context, ticketId);
-                },
-                onFailedDeliverySelected: () async {
-                  final confirmed = await showDialog<bool>(
-                    context: context,
-                    builder: (dialogContext) => AlertDialog(
-                      title: const Text('Confirmar entrega no realizada'),
-                      content: const Text(
-                        'El ticket se enviara a retorno y la mercaderia debera regresar a bodega.',
-                      ),
-                      actions: [
-                        TextButton(
-                          onPressed: () =>
-                              Navigator.pop(dialogContext, false),
-                          child: const Text('Cancelar'),
-                        ),
-                        FilledButton(
-                          onPressed: () =>
-                              Navigator.pop(dialogContext, true),
-                          child: const Text('Continuar'),
-                        ),
-                      ],
-                    ),
-                  );
-                  if (confirmed != true || !context.mounted) return;
-                  final updated = await _openEvidenceForm(
-                    context: context,
-                    notifier: notifier,
-                    ticket: ticket,
-                    type: 'failed_delivery',
-                  );
-                  if (updated && context.mounted) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(
-                        content: Text('Ticket enviado a retorno'),
-                      ),
-                    );
-                    Navigator.pop(context, true);
-                  }
-                },
-              ),
+                  },
+                ),
+              ],
               const SizedBox(height: 12),
               _SectionHeader(title: 'TIMELINE', icon: Icons.timeline_outlined),
               const SizedBox(height: 6),
@@ -189,7 +195,7 @@ class LogisticsTicketDetailPage extends ConsumerWidget {
     final container = ProviderScope.containerOf(context, listen: false);
     if (container.read(lockProvider)) return;
     container.read(lockProvider.notifier).state = true;
-    Future<void>.delayed(const Duration(seconds: 30), () {
+    Future<void>.delayed(const Duration(seconds: 10), () {
       container.read(lockProvider.notifier).state = false;
     });
   }
@@ -203,10 +209,7 @@ class LogisticsTicketDetailPage extends ConsumerWidget {
     final updated = await Navigator.pushNamed(
       context,
       'logistics/ticket/evidence',
-      arguments: {
-        'ticket': ticket,
-        'type': type,
-      },
+      arguments: {'ticket': ticket, 'type': type},
     );
     if (updated is LogisticsTicket) {
       notifier.setTicket(updated);
@@ -217,8 +220,8 @@ class LogisticsTicketDetailPage extends ConsumerWidget {
             type == 'novelty'
                 ? 'Novedad registrada.'
                 : type == 'failed_delivery'
-                    ? 'Ticket enviado a retorno.'
-                    : 'Evidencia de entrega guardada.',
+                ? 'Ticket enviado a retorno.'
+                : 'Evidencia de entrega guardada.',
           ),
         ),
       );
@@ -235,15 +238,19 @@ class LogisticsTicketDetailPage extends ConsumerWidget {
     List<LogisticsTicket> activeTickets = const [];
     try {
       final user = await ref.read(logisticsSessionUserProvider.future);
-      activeTickets = await ref.read(logisticsRepositoryProvider).getAssignedTickets(
+      activeTickets = await ref
+          .read(logisticsRepositoryProvider)
+          .getAssignedTickets(
             userId: user.id ?? '',
             role: user.rol ?? '',
             scope: 'active',
           );
       activeTickets = activeTickets
-          .where((ticket) =>
-              ticket.id != deliveredTicketId &&
-              !const {'delivered', 'cancelled'}.contains(ticket.status))
+          .where(
+            (ticket) =>
+                ticket.id != deliveredTicketId &&
+                !const {'delivered', 'cancelled'}.contains(ticket.status),
+          )
           .toList();
     } catch (_) {
       // La lista puede recargarse al volver; la entrega ya fue confirmada.
@@ -294,13 +301,23 @@ class LogisticsTicketDetailPage extends ConsumerWidget {
   LogisticsTicket? _seedFromRoute(BuildContext context) {
     final args = ModalRoute.of(context)?.settings.arguments;
     if (args is LogisticsTicket) return args;
+    if (args is Map && args['ticket'] is LogisticsTicket) {
+      return args['ticket'] as LogisticsTicket;
+    }
     if (args is Map) {
       return LogisticsTicket.fromJson(Map<String, dynamic>.from(args));
     }
     return null;
   }
-}
 
+  bool _routeTaskAllowsAction(BuildContext context) {
+    final args = ModalRoute.of(context)?.settings.arguments;
+    if (args is Map && args['requires_driver_action'] is bool) {
+      return args['requires_driver_action'] as bool;
+    }
+    return true;
+  }
+}
 
 class _HeaderCard extends StatelessWidget {
   const _HeaderCard({required this.ticket});
@@ -410,7 +427,8 @@ class _HeaderCard extends StatelessWidget {
               const SizedBox(width: 10),
               _MetaTag(
                 icon: Icons.inventory_2_outlined,
-                label: '${ticket.itemsCount > 0 ? ticket.itemsCount : ticket.products.length} prod.',
+                label:
+                    '${ticket.itemsCount > 0 ? ticket.itemsCount : ticket.products.length} prod.',
                 color: Colors.teal,
               ),
             ],
@@ -499,5 +517,3 @@ class _SectionHeader extends StatelessWidget {
     );
   }
 }
-
-

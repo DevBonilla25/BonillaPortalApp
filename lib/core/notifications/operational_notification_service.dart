@@ -1,6 +1,8 @@
 import 'dart:convert';
 
 import 'package:bonilla_portal/features/logistics/domain/logistics_ticket.dart';
+import 'package:bonilla_portal/features/logistics/domain/pickup_order.dart';
+import 'package:bonilla_portal/features/logistics/presentation/delivery_routes_providers.dart';
 import 'package:bonilla_portal/features/logistics/presentation/logistics_notifications_notifier.dart';
 import 'package:bonilla_portal/features/logistics/presentation/logistics_providers.dart';
 import 'package:bonilla_portal/features/logistics/presentation/logistics_ticket_detail_notifier.dart';
@@ -15,14 +17,42 @@ class OperationalNotificationService {
   final GlobalKey<NavigatorState> _navigatorKey;
 
   static const ticketDetailRoute = 'logistics/ticket/detail';
+  static const pickupDetailRoute = 'logistics/pickup/detail';
 
   OperationalNotificationPayload? parsePayload(Map<String, dynamic> data) {
     final type = data['type']?.toString().toLowerCase().trim();
-    final ticketId = _firstText(data, const [
-      'ticket_id',
-      'ticketId',
-      'id',
+    final pickupOrderId = _firstText(data, const [
+      'pickup_order_id',
+      'pickupOrderId',
+      'pickup_id',
+      'pickupId',
     ]);
+    final pickupOrderCode = _firstText(data, const [
+      'pickup_order_code',
+      'pickupOrderCode',
+      'pickup_code',
+      'pickupCode',
+    ]);
+    final isPickupEvent =
+        pickupOrderId != null ||
+        (type?.contains('pickup_order') ?? false) ||
+        (type?.contains('pickup') ?? false) ||
+        (type?.contains('retiro') ?? false);
+
+    if (isPickupEvent) {
+      if (pickupOrderId == null) return null;
+      return OperationalNotificationPayload(
+        notificationId: _notificationId(data),
+        type: type ?? '',
+        pickupOrderId: pickupOrderId,
+        pickupOrderCode: pickupOrderCode,
+        title: data['title']?.toString(),
+        body: data['body']?.toString(),
+        rawData: data,
+      );
+    }
+
+    final ticketId = _firstText(data, const ['ticket_id', 'ticketId', 'id']);
     final ticketCode = _firstText(data, const [
       'ticket_code',
       'ticketCode',
@@ -31,13 +61,15 @@ class OperationalNotificationService {
 
     if (ticketId == null && ticketCode == null) return null;
 
-    final isTicketEvent = type == null ||
+    final isTicketEvent =
+        type == null ||
         type.isEmpty ||
         type.startsWith('ticket_') ||
         type == 'ticket.dispatched' ||
         type == 'ticket.assigned' ||
         type.contains('notification');
-    final isSupportedStatus = type == null ||
+    final isSupportedStatus =
+        type == null ||
         type.isEmpty ||
         type.contains('assigned') ||
         type.contains('asignment') ||
@@ -47,11 +79,7 @@ class OperationalNotificationService {
     if (!isTicketEvent || !isSupportedStatus) return null;
 
     return OperationalNotificationPayload(
-      notificationId: _firstText(data, const [
-        'notification_id',
-        'notificationId',
-        'driver_notification_id',
-      ]),
+      notificationId: _notificationId(data),
       type: type ?? '',
       ticketId: ticketId,
       ticketCode: ticketCode,
@@ -71,14 +99,14 @@ class OperationalNotificationService {
     final payload = parsePayload(data);
     if (payload == null) return;
     await markNotificationRead(payload);
-    refreshTicket(payload);
-    await openTicket(payload);
+    refreshOperationalData(payload);
+    await openDetail(payload);
   }
 
-  void refreshTicketFromData(Map<String, dynamic> data) {
+  void refreshFromData(Map<String, dynamic> data) {
     final payload = parsePayload(data);
     if (payload == null) return;
-    refreshTicket(payload);
+    refreshOperationalData(payload);
   }
 
   Future<void> handleLocalNotificationPayload(String? payload) async {
@@ -93,9 +121,21 @@ class OperationalNotificationService {
     await handleRemoteData(Map<String, dynamic>.from(decoded));
   }
 
-  Future<void> openTicket(OperationalNotificationPayload payload) async {
+  Future<void> openDetail(OperationalNotificationPayload payload) async {
     final navigator = _navigatorKey.currentState;
     if (navigator == null) return;
+
+    if (payload.isPickupOrder) {
+      await navigator.pushNamed(
+        pickupDetailRoute,
+        arguments: PickupOrder(
+          id: payload.pickupOrderId!,
+          code: payload.pickupOrderCode ?? '',
+          status: 'assigned',
+        ),
+      );
+      return;
+    }
 
     final ticket = LogisticsTicket(
       id: payload.ticketId,
@@ -104,12 +144,26 @@ class OperationalNotificationService {
     await navigator.pushNamed(ticketDetailRoute, arguments: ticket);
   }
 
-  void refreshTicket(OperationalNotificationPayload payload) {
-    final ticketId = payload.ticketId;
+  void refreshOperationalData(OperationalNotificationPayload payload) {
     final context = _navigatorKey.currentContext;
-    if (ticketId == null || ticketId.isEmpty || context == null) return;
-
+    if (context == null) return;
     final container = ProviderScope.containerOf(context, listen: false);
+
+    if (payload.isPickupOrder) {
+      final pickupOrderId = payload.pickupOrderId;
+      if (pickupOrderId != null && pickupOrderId.isNotEmpty) {
+        container.invalidate(pickupOrderProvider(pickupOrderId));
+      }
+      container.read(deliveryRoutesRefreshProvider.notifier).state++;
+      container
+          .read(logisticsNotificationsRefreshSignalProvider.notifier)
+          .state++;
+      return;
+    }
+
+    final ticketId = payload.ticketId;
+    if (ticketId == null || ticketId.isEmpty) return;
+
     final cache = container.read(logisticsTicketDetailCacheProvider);
     if (cache.containsKey(ticketId)) {
       container.read(logisticsTicketDetailCacheProvider.notifier).state = {
@@ -121,15 +175,14 @@ class OperationalNotificationService {
       logisticsTicketDetailProvider(
         LogisticsTicketDetailArgs(
           ticketId: ticketId,
-          seed: LogisticsTicket(
-            id: payload.ticketId,
-            code: payload.ticketCode,
-          ),
+          seed: LogisticsTicket(id: payload.ticketId, code: payload.ticketCode),
         ),
       ),
     );
     container.read(logisticsTicketsRefreshSignalProvider.notifier).state++;
-    container.read(logisticsNotificationsRefreshSignalProvider.notifier).state++;
+    container
+        .read(logisticsNotificationsRefreshSignalProvider.notifier)
+        .state++;
   }
 
   Future<void> markNotificationRead(
@@ -147,6 +200,14 @@ class OperationalNotificationService {
           .read(logisticsRepositoryProvider)
           .markNotificationRead(notificationId);
     } catch (_) {}
+  }
+
+  String? _notificationId(Map<String, dynamic> data) {
+    return _firstText(data, const [
+      'notification_id',
+      'notificationId',
+      'driver_notification_id',
+    ]);
   }
 
   String? _firstText(Map<String, dynamic> data, List<String> keys) {
@@ -167,6 +228,8 @@ class OperationalNotificationPayload {
     required this.rawData,
     this.ticketId,
     this.ticketCode,
+    this.pickupOrderId,
+    this.pickupOrderCode,
     this.title,
     this.body,
   });
@@ -175,7 +238,11 @@ class OperationalNotificationPayload {
   final String type;
   final String? ticketId;
   final String? ticketCode;
+  final String? pickupOrderId;
+  final String? pickupOrderCode;
   final String? title;
   final String? body;
   final Map<String, dynamic> rawData;
+
+  bool get isPickupOrder => pickupOrderId != null && pickupOrderId!.isNotEmpty;
 }
