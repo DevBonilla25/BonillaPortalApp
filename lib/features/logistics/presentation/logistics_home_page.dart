@@ -24,9 +24,9 @@ class LogisticsHomePage extends ConsumerWidget {
               Text(
                 'Hola, ${user.nombres ?? user.userName ?? ''}',
                 style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                      fontWeight: FontWeight.w700,
-                      color: MyColors.secondyColor,
-                    ),
+                  fontWeight: FontWeight.w700,
+                  color: MyColors.secondyColor,
+                ),
               ),
               const SizedBox(height: 4),
               Text(
@@ -34,6 +34,13 @@ class LogisticsHomePage extends ConsumerWidget {
                 style: TextStyle(color: MyColors.secondyColorOpacity),
               ),
               const SizedBox(height: 20),
+              _ActionTile(
+                icon: Icons.route_outlined,
+                title: 'Rutas de reparto',
+                subtitle: 'Consulta tu ruta, orden de entregas y novedades.',
+                onTap: () => Navigator.pushNamed(context, 'logistics/routes'),
+              ),
+              const SizedBox(height: 12),
               _ActionTile(
                 icon: Icons.assignment_outlined,
                 title: 'Tickets activos',

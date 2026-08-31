@@ -44,6 +44,8 @@
 		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
 
+	<key>NSLocationWhenInUseUsageDescription</key>
+    <string>Necesitamos tu ubicacion para registrar los eventos de reparto.</string>
 	<key>NSCameraUsageDescription</key>
     <string>Necesitamos acceso a la cámara para tomar fotos.</string>
     <key>NSPhotoLibraryUsageDescription</key>

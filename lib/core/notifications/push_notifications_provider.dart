@@ -121,7 +121,7 @@ class PushNotificationsProvider {
     FirebaseMessaging.onMessage.listen((RemoteMessage message) {
       print('NUEVA NOTIFICACION EN PRIMER PLANO');
 
-      operationalNotificationService?.refreshTicketFromData(message.data);
+      operationalNotificationService?.refreshFromData(message.data);
       _showForegroundNotification(message);
     });
 

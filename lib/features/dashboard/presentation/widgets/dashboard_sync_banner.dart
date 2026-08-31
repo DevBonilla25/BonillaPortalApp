@@ -36,7 +36,7 @@ class DashboardSyncBanner extends StatelessWidget {
               children: [
                 Icon(
                   Icons.sync,
-                  color: Colors.orange.shade700,
+                  color: MyColors.primarycolor,
                   size: 22,
                 ),
                 const SizedBox(width: 10),
@@ -53,7 +53,7 @@ class DashboardSyncBanner extends StatelessWidget {
                 TextButton(
                   onPressed: onViewTap,
                   style: TextButton.styleFrom(
-                    foregroundColor: Colors.blue.shade700,
+                    foregroundColor: MyColors.secondyColor,
                     padding: const EdgeInsets.symmetric(horizontal: 8),
                     minimumSize: Size.zero,
                     tapTargetSize: MaterialTapTargetSize.shrinkWrap,

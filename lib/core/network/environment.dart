@@ -11,7 +11,7 @@ class Environment {
 
   /// Backend logístico local (Laravel).
   /// En emulador Android usar 10.0.2.2 en lugar de 127.0.0.1.
-  static const String apiLogistics = "http://10.10.10.128:8000";
+  static const String apiLogistics = "http://10.10.10.116:8000";
 
   /// Backend logistico pre-produccion pruebas de campo
   //  static const String apiLogistics = "https://cycles-throughout-practices-tiny.trycloudflare.com";

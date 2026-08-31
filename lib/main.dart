@@ -1,5 +1,9 @@
 import 'package:bonilla_portal/features/account/presentation/account_page.dart';
 import 'package:bonilla_portal/features/logistics/presentation/logistics_home_page.dart';
+import 'package:bonilla_portal/features/logistics/presentation/delivery_routes_list_page.dart';
+import 'package:bonilla_portal/features/logistics/presentation/delivery_route_detail_page.dart';
+import 'package:bonilla_portal/features/logistics/presentation/delivery_route_novelty_page.dart';
+import 'package:bonilla_portal/features/logistics/presentation/pickup_order_detail_page.dart';
 import 'package:bonilla_portal/features/logistics/presentation/logistics_evidence_page.dart';
 import 'package:bonilla_portal/features/logistics/presentation/logistics_notifications_page.dart';
 import 'package:bonilla_portal/features/logistics/presentation/logistics_providers.dart';
@@ -163,6 +167,10 @@ class _MyAppState extends ConsumerState<MyApp> with WidgetsBindingObserver {
           'reclame/create': (BuildContext context) => const ReclameCreatePage(),
           'pallet/transfer/history': (BuildContext context) =>  const PalletTransferHistoryPage(pallet: null),
           'logistics/home': (BuildContext context) => const LogisticsHomePage(),
+          'logistics/routes': (BuildContext context) => const DeliveryRoutesListPage(),
+          'logistics/route/detail': (BuildContext context) => const DeliveryRouteDetailPage(),
+          'logistics/route/novelty': (BuildContext context) => const DeliveryRouteNoveltyPage(),
+          'logistics/pickup/detail': (BuildContext context) => const PickupOrderDetailPage(),
           'logistics/notifications': (BuildContext context) =>
               const LogisticsNotificationsPage(),
           'logistics/tickets': (BuildContext context) => const LogisticsTicketsListPage(),
