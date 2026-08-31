@@ -1,8 +1,9 @@
+/*
 import 'package:bonilla_portal/core/utils/my_colors.dart';
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter/material.dart';
 
-/*
+
 class ConnectivityService with ChangeNotifier {
   bool _hasInternet = true;
 

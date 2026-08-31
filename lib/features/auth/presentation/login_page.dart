@@ -7,6 +7,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:bonilla_portal/features/auth/presentation/login_notifier.dart';
 import 'package:bonilla_portal/core/utils/my_colors.dart';
+import 'package:bonilla_portal/core/auth/app_role.dart';
+import 'package:bonilla_portal/features/logistics/presentation/logistics_providers.dart';
 
 /// Pantalla de login (MVVM + Riverpod): UI y navegación; estado en [LoginNotifier].
 class LoginPage extends ConsumerStatefulWidget {
@@ -30,7 +32,10 @@ class _LoginPageState extends ConsumerState<LoginPage> {
     final goHome = await notifier.bootstrap();
     if (!mounted) return;
     if (goHome) {
-      Navigator.pushNamedAndRemoveUntil(context, 'home', (route) => false);
+      final user = await ref.read(logisticsSessionUserProvider.future);
+      final route = await AppEntryRoute.forUser(user);
+      if (!mounted) return;
+      Navigator.pushNamedAndRemoveUntil(context, route, (route) => false);
     }
   }
 
@@ -40,7 +45,10 @@ class _LoginPageState extends ConsumerState<LoginPage> {
     if (!mounted) return;
     if (result.isSuccess) {
       Fluttertoast.showToast(msg: ' Bienvenido ${result.welcomeName}!');
-      Navigator.pushNamedAndRemoveUntil(context, 'home', (route) => false);
+      final user = await ref.read(logisticsSessionUserProvider.future);
+      final route = await AppEntryRoute.forUser(user);
+      if (!mounted) return;
+      Navigator.pushNamedAndRemoveUntil(context, route, (route) => false);
     } else if (result.errorMessage.isNotEmpty) {
       Fluttertoast.showToast(msg: result.errorMessage);
     }

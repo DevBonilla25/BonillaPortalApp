@@ -3,19 +3,14 @@ import 'dart:io';
 
 import 'package:http/http.dart' as http;
 
-import 'package:bonilla_portal/features/auth/data/auth_repository.dart';
 import 'package:bonilla_portal/core/network/environment.dart';
 import 'package:bonilla_portal/core/domain/response_api.dart';
 import 'package:bonilla_portal/core/domain/user.dart';
 import 'package:bonilla_portal/core/network/api_helper.dart';
+import 'package:bonilla_portal/core/session/portal_session.dart';
 
-/// Perfil de usuario: lectura desde caché, detalle remoto y actualización multipart.
+/// Perfil de usuario: detalle remoto y actualización multipart (API ASP.NET).
 class AccountRepository {
-  AccountRepository({required AuthRepository authRepository})
-      : _auth = authRepository;
-
-  final AuthRepository _auth;
-
   static const _base = Environment.apiBonillaPortal;
   static const _apiPrefix = '/api/ApiAccess';
 
@@ -23,14 +18,6 @@ class AccountRepository {
     final normalized = path.replaceAll(r'\', '/');
     final i = normalized.lastIndexOf('/');
     return i == -1 ? normalized : normalized.substring(i + 1);
-  }
-
-  Future<User?> loadCachedUser() async {
-    final raw = await _auth.readUserJson();
-    if (raw == null || raw.isEmpty) {
-      return null;
-    }
-    return User.fromJson(raw);
   }
 
   Future<User> fetchUserById(String userId) async {
@@ -69,7 +56,7 @@ class AccountRepository {
     }
   }
 
-  void persistUser(User user) {
-    _auth.saveUser(user);
+  Future<void> persistPortalUser(User user) async {
+    await PortalSession.save(user);
   }
 }

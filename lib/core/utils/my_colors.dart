@@ -14,6 +14,12 @@ class MyColors {
   static Color secondyColor = Color(0xFF071E4A);
   static Color secondyColorOpacity = const Color(0xff78828a);
   static Color outline = Color(0xFFD0DBEA);
+  static Color redColor = Color(0xFFC62828);
+  static Color redColorOpacity = Color(0xFFC62828).withOpacity(0.55);
+  
+
+  /// Fondo de contenido (dashboard, pallets hub, etc.).
+  static const Color screenBackground = Color(0xFFEDECF2);
 
 //
   // static Color primaryGrey = const Color(0xff78828a);

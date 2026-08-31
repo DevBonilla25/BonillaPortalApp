@@ -1,79 +1,132 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
-import 'package:bonilla_portal/core/utils/shared_pref.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:video_player/video_player.dart';
 
-import 'package:bonilla_portal/features/auth/presentation/login_page.dart';
+import 'package:bonilla_portal/core/app_update/app_update_page.dart';
+import 'package:bonilla_portal/core/app_update/app_update_service.dart';
+import 'package:bonilla_portal/features/dashboard/presentation/dashboard_providers.dart';
+import 'package:bonilla_portal/core/auth/app_role.dart';
 
-
-class SplashScreen extends StatefulWidget {
-  const SplashScreen({Key? key}) : super(key: key);
+class SplashScreen extends ConsumerStatefulWidget {
+  const SplashScreen({super.key});
 
   @override
-  _SplashScreenState createState() => _SplashScreenState();
+  ConsumerState<SplashScreen> createState() => _SplashScreenState();
 }
 
-class _SplashScreenState extends State<SplashScreen> {
-  final SharedPref _sharedPref = SharedPref();
-  late VideoPlayerController _controller;
-  bool _videoEnded = false; // Variable para controlar si el video ha terminado
+class _SplashScreenState extends ConsumerState<SplashScreen> {
+  static const _videoAsset = 'assets/screenshot/splashgb.mp4';
+
+  late final Future<String?> _sessionFuture;
+  late final VideoPlayerController _controller;
+  bool _videoReady = false;
+  bool _leaving = false;
 
   @override
   void initState() {
     super.initState();
-    _controller = VideoPlayerController.asset('assets/screenshot/splashgb.mp4')
-      ..initialize().then((_) {
-        setState(() {});
-        _controller.play();
-        // Agrega un listener para detectar cuando el video llega al final
-        _controller.addListener(() async {
-          final pos = _controller.value.position;
-          final dur = _controller.value.duration;
-          if (dur == Duration.zero || pos < dur || _videoEnded) return;
+    _sessionFuture = _validateSession();
+    _controller = VideoPlayerController.asset(_videoAsset)
+      ..addListener(_onVideoUpdate);
+    unawaited(_startVideo());
+  }
 
-          _videoEnded = true;
-          if (!mounted) return;
+  Future<String?> _validateSession() async {
+    try {
+      final user = await ref.read(dashboardSessionUserProvider.future);
+      if ((user.id ?? '').isNotEmpty) {
+        unawaited(_ignore(ref.read(dashboardTicketsProvider.future)));
+        return AppEntryRoute.forUser(user);
+      }
+      return null;
+    } catch (_) {
+      return null;
+    }
+  }
 
-          final userData = await _sharedPref.read('user');
-          if (userData != null) {
-            if (!mounted) return;
-            Navigator.pushNamedAndRemoveUntil(
-              context,
-              'home',
-              (route) => false,
-            );
-          } else {
-            if (!mounted) return;
-            Navigator.of(context).pushReplacement(
-              MaterialPageRoute<void>(
-                builder: (context) => const LoginPage(),
-              ),
-            );
-          }
-        });
+  Future<void> _ignore<T>(Future<T> future) async {
+    try {
+      await future;
+    } catch (_) {}
+  }
+
+  Future<void> _startVideo() async {
+    try {
+      await _controller.initialize();
+      if (!mounted) return;
+      setState(() {
+        _videoReady = true;
       });
+      await _controller.play();
+    } catch (_) {
+      unawaited(_leaveAfterSession());
+    }
+  }
+
+  void _onVideoUpdate() {
+    if (_controller.value.isCompleted) {
+      unawaited(_leaveAfterSession());
+    }
+  }
+
+  Future<void> _leaveAfterSession() async {
+    if (_leaving || !mounted) return;
+    final entryRoute = await _sessionFuture;
+    if (!mounted || _leaving) return;
+
+    try {
+      final updateInfo = await AppUpdateService().checkForRequiredUpdate();
+      if (!mounted || _leaving) return;
+
+      if (updateInfo.updateRequired) {
+        _leaving = true;
+        Navigator.pushAndRemoveUntil(
+          context,
+          MaterialPageRoute<void>(
+            builder: (_) => AppUpdatePage(updateInfo: updateInfo),
+          ),
+          (_) => false,
+        );
+        return;
+      }
+    } catch (_) {
+      // Un fallo temporal de Firebase no debe impedir el ingreso a la app.
+    }
+
+    if (!mounted || _leaving) return;
+    _leaving = true;
+    Navigator.pushNamedAndRemoveUntil(
+      context,
+      entryRoute ?? 'login',
+      (_) => false,
+    );
   }
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      child: Scaffold(
-        backgroundColor: Colors.white,
-          body: Center(
-            child: _controller.value.isInitialized
-                ? AspectRatio(
-              aspectRatio: _controller.value.aspectRatio,
-              child: VideoPlayer(_controller),
+    return Scaffold(
+      backgroundColor: Colors.white,
+      body: _videoReady
+          ? Center(
+              child: FittedBox(
+                fit: BoxFit.contain,
+                child: SizedBox(
+                  width: _controller.value.size.width,
+                  height: _controller.value.size.height,
+                  child: VideoPlayer(_controller),
+                ),
+              ),
             )
-                : Container(), // En lugar de CircularProgressIndicator(), usa un Container vacío o cualquier otro widget que desees mostrar mientras se carga el video.
-          )
-
-      ),
+          : const SizedBox.expand(),
     );
   }
 
   @override
   void dispose() {
-    super.dispose();
+    _controller.removeListener(_onVideoUpdate);
     _controller.dispose();
+    super.dispose();
   }
 }
