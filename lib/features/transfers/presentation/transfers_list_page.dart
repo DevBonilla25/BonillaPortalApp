@@ -18,6 +18,7 @@ class TransfersListPage extends ConsumerStatefulWidget {
 
 class _TransfersListPageState extends ConsumerState<TransfersListPage> {
   final ScrollController _scrollController = ScrollController();
+  final TextEditingController _searchController = TextEditingController();
 
   @override
   void initState() {
@@ -39,6 +40,7 @@ class _TransfersListPageState extends ConsumerState<TransfersListPage> {
   void dispose() {
     _scrollController.removeListener(_onScroll);
     _scrollController.dispose();
+    _searchController.dispose();
     super.dispose();
   }
 
@@ -50,10 +52,7 @@ class _TransfersListPageState extends ConsumerState<TransfersListPage> {
       loading: () => Scaffold(
         appBar: AppBar(title: const Text('Tus Transferencias')),
         body: Center(
-          child: LoadingTextWidget(
-            text: 'Cargando sesión...',
-            fontSize: 18,
-          ),
+          child: LoadingTextWidget(text: 'Cargando sesión...', fontSize: 18),
         ),
       ),
       error: (_, __) => Scaffold(
@@ -70,12 +69,12 @@ class _TransfersListPageState extends ConsumerState<TransfersListPage> {
         }
 
         final listState = ref.watch(transfersListNotifierProvider(id));
-        final listNotifier = ref.read(transfersListNotifierProvider(id).notifier);
+        final listNotifier = ref.read(
+          transfersListNotifierProvider(id).notifier,
+        );
 
         return Scaffold(
-          appBar: AppBar(
-            title: const Text('Tus Transferencias'),
-          ),
+          appBar: AppBar(title: const Text('Tus Transferencias')),
           body: listState.isLoading && listState.transfers.isEmpty
               ? Center(
                   child: LoadingTextWidget(
@@ -83,42 +82,67 @@ class _TransfersListPageState extends ConsumerState<TransfersListPage> {
                     fontSize: 18,
                   ),
                 )
+              : listState.errorMessage != null && listState.transfers.isEmpty
+              ? Center(
+                  child: Padding(
+                    padding: const EdgeInsets.all(24),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          listState.errorMessage!,
+                          textAlign: TextAlign.center,
+                        ),
+                        const SizedBox(height: 12),
+                        ElevatedButton(
+                          onPressed: listNotifier.refresh,
+                          child: const Text('Reintentar'),
+                        ),
+                      ],
+                    ),
+                  ),
+                )
               : RefreshIndicator(
                   onRefresh: listNotifier.refresh,
                   child: CustomScrollView(
                     controller: _scrollController,
                     slivers: [
-                      SliverToBoxAdapter(
-                        child: _textFieldSearch(id),
-                      ),
-                      const SliverToBoxAdapter(
-                        child: SizedBox(height: 0),
-                      ),
-                      SliverList(
-                        delegate: SliverChildBuilderDelegate(
-                          (context, index) {
-                            if (index < listState.transfers.length) {
-                              final transfer = listState.transfers[index];
-                              return _buildTransferItem(
-                                transfer,
-                                id,
-                              );
-                            }
-                            return Padding(
-                              padding: const EdgeInsets.symmetric(vertical: 20),
-                              child: Center(
-                                child: LoadingTextWidget(
-                                  text: 'Cargando tus transferencias...',
-                                  fontSize: 18,
+                      SliverToBoxAdapter(child: _textFieldSearch(id)),
+                      const SliverToBoxAdapter(child: SizedBox(height: 0)),
+                      if (listState.transfers.isEmpty)
+                        const SliverFillRemaining(
+                          hasScrollBody: false,
+                          child: Center(
+                            child: Text(
+                              'No tienes transferencias registradas.',
+                            ),
+                          ),
+                        )
+                      else
+                        SliverList(
+                          delegate: SliverChildBuilderDelegate(
+                            (context, index) {
+                              if (index < listState.transfers.length) {
+                                final transfer = listState.transfers[index];
+                                return _buildTransferItem(transfer, id);
+                              }
+                              return Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  vertical: 20,
                                 ),
-                              ),
-                            );
-                          },
-                          childCount: listState.hasMoreData
-                              ? listState.transfers.length + 1
-                              : listState.transfers.length,
+                                child: Center(
+                                  child: LoadingTextWidget(
+                                    text: 'Cargando tus transferencias...',
+                                    fontSize: 18,
+                                  ),
+                                ),
+                              );
+                            },
+                            childCount: listState.isLoading
+                                ? listState.transfers.length + 1
+                                : listState.transfers.length,
+                          ),
                         ),
-                      ),
                     ],
                   ),
                 ),
@@ -132,7 +156,8 @@ class _TransfersListPageState extends ConsumerState<TransfersListPage> {
       children: [
         Container(
           width: MediaQuery.of(context).size.width * 1,
-          margin: const EdgeInsets.symmetric(vertical: 15, horizontal: 10),
+          margin: const EdgeInsets.symmetric(vertical: 12, horizontal: 10),
+          padding: const EdgeInsets.symmetric(vertical: 8),
           decoration: BoxDecoration(
             color: Colors.white,
             borderRadius: BorderRadius.circular(10),
@@ -146,8 +171,9 @@ class _TransfersListPageState extends ConsumerState<TransfersListPage> {
           ),
           child: GestureDetector(
             onTap: () async {
-              final listNotifier =
-                  ref.read(transfersListNotifierProvider(userId).notifier);
+              final listNotifier = ref.read(
+                transfersListNotifierProvider(userId).notifier,
+              );
               final result = await Navigator.push(
                 context,
                 MaterialPageRoute(
@@ -164,85 +190,89 @@ class _TransfersListPageState extends ConsumerState<TransfersListPage> {
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     SizedBox(
-                      height: 100,
-                      width: 150,
+                      height: 70,
+                      width: 130,
                       child: ClipRRect(
                         borderRadius: BorderRadius.circular(5),
-                        child: FadeInImage(
-                          image: transfer.foto != null &&
-                                  transfer.foto!.isNotEmpty
-                              ? NetworkImage(transfer.foto!)
-                              : const AssetImage('assets/img/no-image.png'),
-                          fit: BoxFit.contain,
-                          fadeInDuration: const Duration(milliseconds: 50),
-                          placeholder:
-                              const AssetImage('assets/img/no-image.png'),
-                          imageErrorBuilder: (context, error, stackTrace) {
-                            return Image.asset(
-                              'assets/img/no-image.png',
-                              fit: BoxFit.contain,
-                            );
-                          },
-                        ),
+                        child: transfer.foto?.isNotEmpty == true
+                            ? Image.network(
+                                transfer.foto!,
+                                fit: BoxFit.contain,
+                                errorBuilder: (_, __, ___) =>
+                                    _defaultPalletImage(),
+                              )
+                            : _defaultPalletImage(),
                       ),
                     ),
-                    Container(
-                      width: MediaQuery.of(context).size.width * 0.52,
-                      padding: const EdgeInsets.all(10),
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.start,
-                        crossAxisAlignment: CrossAxisAlignment.end,
-                        children: [
-                          _buildTextInfTransf(
-                            'ID: ',
-                            transfer.codigoInterno ?? '',
-                          ),
-                          Row(
-                            children: [
-                              _buildTextInfTransf('Estado:     ', ''),
-                              Center(
-                                child: Container(
-                                  padding: const EdgeInsets.all(6),
-                                  decoration: BoxDecoration(
-                                    borderRadius: BorderRadius.circular(5),
-                                    color: TransfersListNotifier.colorForStatus(
-                                      transfer.descEstado,
-                                    ),
+                    Expanded(
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 10),
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.start,
+                          crossAxisAlignment: CrossAxisAlignment.end,
+                          children: [
+                            _buildTextInfTransf(
+                              'ID: ',
+                              transfer.codigoInterno ?? '',
+                            ),
+                            Row(
+                              children: [
+                                Text(
+                                  'Estado:',
+                                  style: TextStyle(
+                                    color: MyColors.secondyColor,
+                                    fontWeight: FontWeight.w600,
+                                    fontSize: 15,
                                   ),
-                                  child: Text(
-                                    transfer.descEstado ?? '',
-                                    style: const TextStyle(
-                                      color: Colors.white,
-                                      fontSize: 12,
+                                ),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: Container(
+                                    padding: const EdgeInsets.all(8),
+                                    decoration: BoxDecoration(
+                                      borderRadius: BorderRadius.circular(5),
+                                      color:
+                                          TransfersListNotifier.colorForStatus(
+                                            transfer.descEstado,
+                                          ),
+                                    ),
+                                    child: Text(
+                                      transfer.descEstado ?? '',
+                                      maxLines: 2,
+                                      softWrap: true,
+                                      textAlign: TextAlign.center,
+                                      style: const TextStyle(
+                                        color: Colors.white,
+                                        fontSize: 12,
+                                      ),
                                     ),
                                   ),
                                 ),
-                              ),
-                            ],
-                          ),
-                        ],
+                              ],
+                            ),
+                          ],
+                        ),
                       ),
                     ),
                   ],
                 ),
                 Container(
-                  padding:
-                      const EdgeInsets.symmetric(vertical: 8, horizontal: 10),
+                  padding: const EdgeInsets.symmetric(horizontal: 10),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       _buildTextInfTransf(
-                        'Envia Usuario: ',
+                        'Envía: ',
                         transfer.nombreUserEnvia ?? '',
                       ),
-                      _buildDateText('Fecha Envío: ', transfer.fechaEnvio),
+                      _buildDateText('Envío: ', transfer.fechaEnvio),
                       _buildTextInfTransf(
-                        'Recibe Usuario: ',
+                        'Recibe: ',
                         transfer.nombreUserRecibe ?? '',
                       ),
-                      _buildDateText('Fecha Recibido: ', transfer.fechaRecibo),
-                      _buildDateText('Fecha Rechazado: ', transfer.fechaRechazo),
-                      _buildDateText('Fecha Anulado: ', transfer.fechaAnulado),
+                      _buildDateText('Recibido: ', transfer.fechaRecibo),
+                      _buildDateText('Rechazado: ', transfer.fechaRechazo),
+                      _buildDateText('Anulado: ', transfer.fechaAnulado),
                     ],
                   ),
                 ),
@@ -254,30 +284,42 @@ class _TransfersListPageState extends ConsumerState<TransfersListPage> {
     );
   }
 
+  Widget _defaultPalletImage() {
+    return Image.asset('assets/img/no-image.png', fit: BoxFit.contain);
+  }
+
   Widget _buildTextInfTransf(String title, String description) {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 8),
-      child: RichText(
-        text: TextSpan(
-          children: [
-            TextSpan(
-              text: title,
-              style: TextStyle(
-                color: MyColors.secondyColor,
-                fontWeight: FontWeight.w600,
-                fontSize: 15,
-              ),
+      child: Row(
+        children: [
+          Padding(
+            padding: const EdgeInsets.only(right: 5),
+            child: Icon(Icons.person, size: 17, color: MyColors.secondyColor),
+          ),
+          RichText(
+            text: TextSpan(
+              children: [
+                TextSpan(
+                  text: title,
+                  style: TextStyle(
+                    color: MyColors.secondyColor,
+                    fontWeight: FontWeight.w600,
+                    fontSize: 15,
+                  ),
+                ),
+                TextSpan(
+                  text: description,
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w500,
+                    fontSize: 14,
+                    color: Color(0xff78828a),
+                  ),
+                ),
+              ],
             ),
-            TextSpan(
-              text: description,
-              style: const TextStyle(
-                fontWeight: FontWeight.w500,
-                fontSize: 14,
-                color: Color(0xff78828a),
-              ),
-            ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
@@ -290,27 +332,39 @@ class _TransfersListPageState extends ConsumerState<TransfersListPage> {
     }
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 8),
-      child: RichText(
-        text: TextSpan(
-          children: [
-            TextSpan(
-              text: title,
-              style: TextStyle(
-                color: MyColors.secondyColor,
-                fontWeight: FontWeight.w600,
-                fontSize: 15,
-              ),
+      child: Row(
+        children: [
+          Padding(
+            padding: const EdgeInsets.only(right: 5),
+            child: Icon(
+              Icons.calendar_month,
+              size: 17,
+              color: MyColors.secondyColor,
             ),
-            TextSpan(
-              text: formattedDate,
-              style: const TextStyle(
-                fontWeight: FontWeight.w500,
-                fontSize: 14,
-                color: Color(0xff78828a),
-              ),
+          ),
+          RichText(
+            text: TextSpan(
+              children: [
+                TextSpan(
+                  text: title,
+                  style: TextStyle(
+                    color: MyColors.secondyColor,
+                    fontWeight: FontWeight.w600,
+                    fontSize: 15,
+                  ),
+                ),
+                TextSpan(
+                  text: formattedDate,
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w500,
+                    fontSize: 14,
+                    color: Color(0xff78828a),
+                  ),
+                ),
+              ],
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
@@ -328,15 +382,36 @@ class _TransfersListPageState extends ConsumerState<TransfersListPage> {
       width: MediaQuery.of(context).size.width,
       padding: const EdgeInsets.symmetric(vertical: 20, horizontal: 10),
       child: TextField(
-        onChanged: notifier.onSearchTextChanged,
+        controller: _searchController,
+        textInputAction: TextInputAction.search,
+        onChanged: (_) => setState(() {}),
+        onSubmitted: notifier.search,
         decoration: InputDecoration(
           filled: false,
           fillColor: Colors.white,
-          prefixIcon: Icon(
-            Icons.search_sharp,
-            size: 25,
-            color: MyColors.secondyColor,
+          prefixIcon: IconButton(
+            tooltip: 'Buscar',
+            onPressed: () {
+              FocusScope.of(context).unfocus();
+              notifier.search(_searchController.text);
+            },
+            icon: Icon(
+              Icons.search_sharp,
+              size: 25,
+              color: MyColors.secondyColor,
+            ),
           ),
+          suffixIcon: _searchController.text.isEmpty
+              ? null
+              : IconButton(
+                  tooltip: 'Limpiar búsqueda',
+                  icon: const Icon(Icons.close),
+                  onPressed: () {
+                    _searchController.clear();
+                    setState(() {});
+                    notifier.clearSearch();
+                  },
+                ),
           hintText: 'Buscar.. ',
           hintStyle: TextStyle(fontSize: 13, color: Colors.grey[500]),
           enabledBorder: OutlineInputBorder(

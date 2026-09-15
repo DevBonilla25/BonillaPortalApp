@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:dio/dio.dart';
 import 'package:bonilla_portal/features/transfers/domain/transfer.dart';
+import 'package:bonilla_portal/core/domain/response_api.dart';
 
 /// Acceso HTTP a endpoints de transferencias (antes en [TransfersProvider] con `http`).
 class TransfersRepository {
@@ -32,33 +33,33 @@ class TransfersRepository {
     try {
       final res = await _dio.get(
         '$_api/GetTransfers',
-        queryParameters: {
-          'userId': userId,
-          'page': page,
-          'pageSize': pageSize,
-        },
+        queryParameters: {'userId': userId, 'page': page, 'pageSize': pageSize},
       );
-      return _listFrom(res.data);
-    } on DioException {
-      return [];
+      return _listFrom(readResponse(res.data).data);
+    } on DioException catch (error) {
+      throw apiExceptionFromDio(error);
     }
   }
 
   Future<List<Transfer>> getTransfersByUserAndName(
     String userId,
-    String searchTerm,
-  ) async {
+    String searchTerm, {
+    int page = 1,
+    int pageSize = 10,
+  }) async {
     try {
       final res = await _dio.get(
         '$_api/GetTransfers',
         queryParameters: {
           'userId': userId,
           'searchTerm': searchTerm,
+          'page': page,
+          'pageSize': pageSize,
         },
       );
-      return _listFrom(res.data);
-    } on DioException {
-      return [];
+      return _listFrom(readResponse(res.data).data);
+    } on DioException catch (error) {
+      throw apiExceptionFromDio(error);
     }
   }
 
@@ -68,9 +69,9 @@ class TransfersRepository {
         '$_api/GetTransferByPallet',
         queryParameters: {'Id': palletId},
       );
-      return _listFrom(res.data);
-    } on DioException {
-      return [];
+      return _listFrom(readResponse(res.data).data);
+    } on DioException catch (error) {
+      throw apiExceptionFromDio(error);
     }
   }
 
@@ -80,7 +81,7 @@ class TransfersRepository {
         '$_api/GetTransferById',
         queryParameters: {'id': id},
       );
-      final data = res.data;
+      final data = readResponse(res.data).data;
       if (data is! Map) return null;
       return Transfer.fromJson(Map<String, dynamic>.from(data));
     } on DioException {
@@ -94,16 +95,17 @@ class TransfersRepository {
         '$_api/AddTransfer',
         data: _transferBody(transfer),
       );
-      if (res.statusCode != 201) return false;
-      final data = res.data;
-      if (data is String) return data.contains('Ok');
+      readResponse(res.data);
       return true;
     } on DioException {
       return false;
     }
   }
 
-  Future<bool> createTransferWithImage(Transfer transfer, File? imageFile) async {
+  Future<ResponseApi<dynamic>> createTransferWithImage(
+    Transfer transfer,
+    File? imageFile,
+  ) async {
     try {
       final map = <String, dynamic>{
         'codigoInterno': transfer.codigoInterno ?? '',
@@ -124,13 +126,13 @@ class TransfersRepository {
       }
       final formData = FormData.fromMap(map);
       final res = await _dio.post('$_api/AddTransfer', data: formData);
-      return res.statusCode == 201;
-    } on DioException {
-      return false;
+      return readResponse(res.data);
+    } on DioException catch (error) {
+      throw apiExceptionFromDio(error);
     }
   }
 
-  Future<bool> createReclamo(Transfer transfer) async {
+  Future<ResponseApi<dynamic>> createReclamo(Transfer transfer) async {
     try {
       final formData = FormData.fromMap({
         'codigoInterno': transfer.codigoInterno ?? '',
@@ -141,46 +143,51 @@ class TransfersRepository {
         'jsonPalets': transfer.jsonPalets ?? '',
       });
       final res = await _dio.post('$_api/AddReclamo', data: formData);
-      return res.statusCode == 201;
-    } on DioException {
-      return false;
+      return readResponse(res.data);
+    } on DioException catch (error) {
+      throw apiExceptionFromDio(error);
     }
   }
 
-  Future<bool> processTransfer(
+  Future<ResponseApi<dynamic>> processTransfer(
     String transferenciaId,
+    String idUserProcesa,
     String estado,
     String observaciones,
-    String imageArray,
   ) async {
     try {
       final res = await _dio.post(
         '$_api/ProcessTransfer',
         data: {
-          'TransferenciaId': transferenciaId,
-          'Estado': estado,
-          'Observaciones': observaciones,
-          'ImageArray': imageArray,
+          'transferenciaId': transferenciaId,
+          'idUserProcesa': idUserProcesa,
+          'estado': estado,
+          'observaciones': observaciones,
         },
       );
-      return res.statusCode == 201;
-    } on DioException {
-      return false;
+      return readResponse(res.data);
+    } on DioException catch (error) {
+      throw apiExceptionFromDio(error);
     }
   }
 
-  Future<bool> anularTransfer(String transferenciaId, String observaciones) async {
+  Future<ResponseApi<dynamic>> anularTransfer(
+    String transferenciaId,
+    String idUserProcesa,
+    String observaciones,
+  ) async {
     try {
       final res = await _dio.post(
         '$_api/AnularTransfer',
         data: {
-          'TransferenciaId': transferenciaId,
-          'Observaciones': observaciones,
+          'transferenciaId': transferenciaId,
+          'idUserProcesa': idUserProcesa,
+          'observaciones': observaciones,
         },
       );
-      return res.statusCode == 201;
-    } on DioException {
-      return false;
+      return readResponse(res.data);
+    } on DioException catch (error) {
+      throw apiExceptionFromDio(error);
     }
   }
 }

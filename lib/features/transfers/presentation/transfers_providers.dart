@@ -13,7 +13,6 @@ final transfersDioProvider = Provider<Dio>((ref) {
       baseUrl: Environment.apiBonillaPortal,
       connectTimeout: const Duration(seconds: 30),
       receiveTimeout: const Duration(seconds: 30),
-      validateStatus: (code) => code != null,
     ),
   );
   ref.onDispose(dio.close);
@@ -39,7 +38,7 @@ final transfersSessionUserProvider = FutureProvider<User>((ref) async {
 /// Historial de transferencias asociadas a un palet (`GetTransferByPallet`).
 final palletTransferHistoryProvider =
     FutureProvider.family<List<Transfer>, String>((ref, palletId) async {
-  if (palletId.isEmpty) return [];
-  final repo = ref.watch(transfersRepositoryProvider);
-  return repo.getTransferByPallet(palletId);
-});
+      if (palletId.isEmpty) return [];
+      final repo = ref.watch(transfersRepositoryProvider);
+      return repo.getTransferByPallet(palletId);
+    });

@@ -5,14 +5,14 @@ import 'package:http/http.dart' as http;
 
 import 'package:bonilla_portal/features/auth/data/auth_repository.dart';
 import 'package:bonilla_portal/core/network/environment.dart';
-import 'package:bonilla_portal/core/domain/response_api.dart';
 import 'package:bonilla_portal/core/domain/user.dart';
 import 'package:bonilla_portal/core/network/api_helper.dart';
+import 'package:bonilla_portal/core/domain/response_api.dart';
 
 /// Perfil de usuario: lectura desde caché, detalle remoto y actualización multipart.
 class AccountRepository {
   AccountRepository({required AuthRepository authRepository})
-      : _auth = authRepository;
+    : _auth = authRepository;
 
   final AuthRepository _auth;
 
@@ -37,8 +37,8 @@ class AccountRepository {
     final url = Uri.parse('$_base$_apiPrefix/GetUserById?userId=$userId');
     final res = await ApiHelper.get(url.toString());
     if (res.statusCode == 200) {
-      final data = json.decode(res.body) as Map<String, dynamic>;
-      return User.fromJson(data);
+      final envelope = readResponse(json.decode(res.body));
+      return User.fromJson(Map<String, dynamic>.from(envelope.data as Map));
     }
     throw Exception('Failed to load user');
   }
@@ -63,13 +63,13 @@ class AccountRepository {
       final streamed = await request.send();
       final body = await streamed.stream.bytesToString();
       final data = json.decode(body) as Map<String, dynamic>;
-      return ResponseApi.fromJson(data);
+      return ResponseApi.fromJson(data)..status = streamed.statusCode;
     } catch (e) {
       return ResponseApi(title: 'Error', detail: e.toString(), status: 500);
     }
   }
 
-  void persistUser(User user) {
-    _auth.saveUser(user);
+  Future<void> persistUser(User user) async {
+    await _auth.saveUser(user);
   }
 }

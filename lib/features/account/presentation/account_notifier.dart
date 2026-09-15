@@ -39,8 +39,9 @@ class AccountUiState {
       user: user ?? this.user,
       isLoading: isLoading ?? this.isLoading,
       isSaving: isSaving ?? this.isSaving,
-      localAvatarFile:
-          clearLocalAvatar ? null : (localAvatarFile ?? this.localAvatarFile),
+      localAvatarFile: clearLocalAvatar
+          ? null
+          : (localAvatarFile ?? this.localAvatarFile),
       errorMessage: clearError ? null : (errorMessage ?? this.errorMessage),
     );
   }
@@ -80,10 +81,7 @@ class AccountNotifier extends AutoDisposeNotifier<AccountUiState> {
       phoneController.text = user.telefono ?? '';
       state = state.copyWith(user: user, isLoading: false, clearError: true);
     } catch (e) {
-      state = state.copyWith(
-        isLoading: false,
-        errorMessage: e.toString(),
-      );
+      state = state.copyWith(isLoading: false, errorMessage: e.toString());
     }
   }
 
@@ -131,21 +129,22 @@ class AccountNotifier extends AutoDisposeNotifier<AccountUiState> {
         telefono: phone,
       );
 
-      final responseApi = await _repo.updateProfile(myUser, state.localAvatarFile);
+      final responseApi = await _repo.updateProfile(
+        myUser,
+        state.localAvatarFile,
+      );
 
       if (responseApi.status == 201) {
         Fluttertoast.showToast(msg: responseApi.detail ?? '');
         final fresh = await _repo.fetchUserById(myUser.id ?? '');
-        _repo.persistUser(fresh);
+        await _repo.persistUser(fresh);
         if (context.mounted) {
-          Navigator.pushNamedAndRemoveUntil(
-            context,
-            'home',
-            (route) => false,
-          );
+          Navigator.pushNamedAndRemoveUntil(context, 'home', (route) => false);
         }
       } else {
-        Fluttertoast.showToast(msg: responseApi.detail ?? 'Error al actualizar');
+        Fluttertoast.showToast(
+          msg: responseApi.detail ?? 'Error al actualizar',
+        );
       }
     } catch (e) {
       Fluttertoast.showToast(msg: e.toString());
@@ -157,5 +156,5 @@ class AccountNotifier extends AutoDisposeNotifier<AccountUiState> {
 
 final accountNotifierProvider =
     NotifierProvider.autoDispose<AccountNotifier, AccountUiState>(
-  AccountNotifier.new,
-);
+      AccountNotifier.new,
+    );

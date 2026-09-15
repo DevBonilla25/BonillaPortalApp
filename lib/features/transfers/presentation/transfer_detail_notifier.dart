@@ -20,13 +20,10 @@ class TransferDetailRouteArg {
   @override
   bool operator ==(Object other) =>
       other is TransferDetailRouteArg &&
-      (id.isNotEmpty
-          ? other.id == id
-          : identical(other.transfer, transfer));
+      (id.isNotEmpty ? other.id == id : identical(other.transfer, transfer));
 
   @override
-  int get hashCode =>
-      id.isNotEmpty ? id.hashCode : identityHashCode(transfer);
+  int get hashCode => id.isNotEmpty ? id.hashCode : identityHashCode(transfer);
 }
 
 Transfer _mergeTransferDetail(Transfer seed, Transfer? api) {
@@ -75,7 +72,6 @@ class TransferDetailAsyncNotifier
     String estado,
     String tipoOperacion,
     String observaciones,
-    String imageArray,
   ) async {
     showDialog<void>(
       context: context,
@@ -86,57 +82,69 @@ class TransferDetailAsyncNotifier
     final usersProvider = UsersProvider();
     String? tokenUsuario;
     if (tipoOperacion == 'transferencia' || tipoOperacion == 'reclamo') {
-      final userEnvia =
-          await usersProvider.getUserById(transfer.idUserEnvia ?? '');
+      final userEnvia = await usersProvider.getUserById(
+        transfer.idUserEnvia ?? '',
+      );
       tokenUsuario = userEnvia.firebaseToken;
     } else {
-      final userRecibe =
-          await usersProvider.getUserById(transfer.idUserRecibe ?? '');
+      final userRecibe = await usersProvider.getUserById(
+        transfer.idUserRecibe ?? '',
+      );
       tokenUsuario = userRecibe.firebaseToken;
     }
 
-    final success = await ref.read(transfersRepositoryProvider).processTransfer(
-      transfer.id ?? '',
-      estado,
-      observaciones,
-      imageArray,
-    );
-
-    if (context.mounted) Navigator.pop(context);
-
-    if (!context.mounted) return;
-
-    if (success) {
-      await pushNotificationsProvider.initPushNotifications();
-      if (estado == 'aceptar') {
-        Fluttertoast.showToast(msg: '$tipoOperacion Aceptada con éxito.');
-        if (tokenUsuario != null && tokenUsuario.isNotEmpty) {
-          _sendNotification(
-            sessionUser,
-            transfer,
-            tokenUsuario,
-            'aceptado',
-            tipoOperacion,
+    try {
+      final response = await ref
+          .read(transfersRepositoryProvider)
+          .processTransfer(
+            transfer.id ?? '',
+            sessionUser.id ?? '',
+            estado,
+            observaciones,
           );
-        }
-      } else if (estado == 'rechazar') {
-        Fluttertoast.showToast(msg: '$tipoOperacion Rechazada con éxito.');
-        if (tokenUsuario != null && tokenUsuario.isNotEmpty) {
-          _sendNotification(
-            sessionUser,
-            transfer,
-            tokenUsuario,
-            'rechazado',
-            tipoOperacion,
-          );
-        }
-      }
-      if (context.mounted) Navigator.of(context).pop(true);
-    } else {
+
+      if (context.mounted) Navigator.pop(context);
+
       if (!context.mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Error al procesar la $tipoOperacion.')),
-      );
+
+      if (response.success == true) {
+        await pushNotificationsProvider.initPushNotifications();
+        if (estado == 'aceptar') {
+          Fluttertoast.showToast(msg: '$tipoOperacion Aceptada con éxito.');
+          if (tokenUsuario != null && tokenUsuario.isNotEmpty) {
+            _sendNotification(
+              sessionUser,
+              transfer,
+              tokenUsuario,
+              'aceptado',
+              tipoOperacion,
+            );
+          }
+        } else if (estado == 'rechazar') {
+          Fluttertoast.showToast(msg: '$tipoOperacion Rechazada con éxito.');
+          if (tokenUsuario != null && tokenUsuario.isNotEmpty) {
+            _sendNotification(
+              sessionUser,
+              transfer,
+              tokenUsuario,
+              'rechazado',
+              tipoOperacion,
+            );
+          }
+        }
+        if (context.mounted) Navigator.of(context).pop(true);
+      } else {
+        if (!context.mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Error al procesar la $tipoOperacion.')),
+        );
+      }
+    } catch (error) {
+      if (context.mounted) Navigator.pop(context);
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(error.toString())));
     }
   }
 
@@ -155,7 +163,6 @@ class TransferDetailAsyncNotifier
       'aceptar',
       tipoOperacion,
       observaciones,
-      '',
     );
   }
 
@@ -174,7 +181,6 @@ class TransferDetailAsyncNotifier
       'rechazar',
       tipoOperacion,
       observaciones,
-      '',
     );
   }
 
@@ -195,37 +201,51 @@ class TransferDetailAsyncNotifier
 
     final usersProvider = UsersProvider();
     final tokenUsuario = tipoOperacion == 'transferencia'
-        ? (await usersProvider.getUserById(transfer.idUserRecibe ?? ''))
-            .firebaseToken
-        : (await usersProvider.getUserById(transfer.idUserEnvia ?? ''))
-            .firebaseToken;
+        ? (await usersProvider.getUserById(
+            transfer.idUserRecibe ?? '',
+          )).firebaseToken
+        : (await usersProvider.getUserById(
+            transfer.idUserEnvia ?? '',
+          )).firebaseToken;
 
-    final success = await ref
-        .read(transfersRepositoryProvider)
-        .anularTransfer(transfer.id ?? '', observaciones);
+    try {
+      final response = await ref
+          .read(transfersRepositoryProvider)
+          .anularTransfer(
+            transfer.id ?? '',
+            sessionUser.id ?? '',
+            observaciones,
+          );
 
-    if (context.mounted) Navigator.pop(context);
+      if (context.mounted) Navigator.pop(context);
 
-    if (!context.mounted) return;
+      if (!context.mounted) return;
 
-    if (success) {
-      await pushNotificationsProvider.initPushNotifications();
-      Fluttertoast.showToast(msg: '$tipoOperacion anulada con éxito.');
-      if (tokenUsuario != null && tokenUsuario.isNotEmpty) {
-        _sendNotification(
-          sessionUser,
-          transfer,
-          tokenUsuario,
-          'anulado',
-          tipoOperacion,
+      if (response.success == true) {
+        await pushNotificationsProvider.initPushNotifications();
+        Fluttertoast.showToast(msg: '$tipoOperacion anulada con éxito.');
+        if (tokenUsuario != null && tokenUsuario.isNotEmpty) {
+          _sendNotification(
+            sessionUser,
+            transfer,
+            tokenUsuario,
+            'anulado',
+            tipoOperacion,
+          );
+        }
+        if (context.mounted) Navigator.of(context).pop(true);
+      } else {
+        if (!context.mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Error al anular la $tipoOperacion.')),
         );
       }
-      if (context.mounted) Navigator.of(context).pop(true);
-    } else {
+    } catch (error) {
+      if (context.mounted) Navigator.pop(context);
       if (!context.mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Error al anular la $tipoOperacion.')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(error.toString())));
     }
   }
 
@@ -235,5 +255,5 @@ class TransferDetailAsyncNotifier
 
 final transferDetailProvider = AsyncNotifierProvider.autoDispose
     .family<TransferDetailAsyncNotifier, Transfer, TransferDetailRouteArg>(
-  TransferDetailAsyncNotifier.new,
-);
+      TransferDetailAsyncNotifier.new,
+    );

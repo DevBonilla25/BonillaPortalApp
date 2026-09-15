@@ -12,7 +12,6 @@ final palletsDioProvider = Provider<Dio>((ref) {
       baseUrl: Environment.apiBonillaPortal,
       connectTimeout: const Duration(seconds: 30),
       receiveTimeout: const Duration(seconds: 30),
-      validateStatus: (code) => code != null,
     ),
   );
   ref.onDispose(dio.close);

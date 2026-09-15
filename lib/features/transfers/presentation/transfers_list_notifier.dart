@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:bonilla_portal/features/transfers/presentation/transfers_providers.dart';
@@ -13,6 +11,7 @@ class TransfersListUiState {
     this.hasMoreData = true,
     this.currentPage = 1,
     this.searchTerm = '',
+    this.errorMessage,
   });
 
   final List<Transfer> transfers;
@@ -20,6 +19,7 @@ class TransfersListUiState {
   final bool hasMoreData;
   final int currentPage;
   final String searchTerm;
+  final String? errorMessage;
 
   TransfersListUiState copyWith({
     List<Transfer>? transfers,
@@ -27,6 +27,8 @@ class TransfersListUiState {
     bool? hasMoreData,
     int? currentPage,
     String? searchTerm,
+    String? errorMessage,
+    bool clearError = false,
   }) {
     return TransfersListUiState(
       transfers: transfers ?? this.transfers,
@@ -34,52 +36,61 @@ class TransfersListUiState {
       hasMoreData: hasMoreData ?? this.hasMoreData,
       currentPage: currentPage ?? this.currentPage,
       searchTerm: searchTerm ?? this.searchTerm,
+      errorMessage: clearError ? null : errorMessage ?? this.errorMessage,
     );
   }
 }
 
 /// ViewModel del historial de transferencias (paginación + búsqueda por nombre en API).
-class TransfersListNotifier extends FamilyNotifier<TransfersListUiState, String> {
-  Timer? _searchDebounce;
+class TransfersListNotifier
+    extends FamilyNotifier<TransfersListUiState, String> {
   late String _userId;
 
   @override
   TransfersListUiState build(String userId) {
     _userId = userId;
-    ref.onDispose(() => _searchDebounce?.cancel());
     Future.microtask(refresh);
     return const TransfersListUiState(isLoading: true);
   }
 
   Future<void> refresh() async {
-    _searchDebounce?.cancel();
     state = state.copyWith(
       currentPage: 1,
       hasMoreData: true,
       transfers: const [],
       isLoading: false,
+      clearError: true,
     );
     await _loadPage();
   }
 
   Future<void> loadMore() async {
-    if (state.searchTerm.trim().isNotEmpty) return;
     if (state.isLoading || !state.hasMoreData) return;
     await _loadPage();
   }
 
-  void onSearchTextChanged(String text) {
-    _searchDebounce?.cancel();
-    _searchDebounce = Timer(const Duration(milliseconds: 800), () async {
-      final trimmed = text.trim();
-      state = state.copyWith(
-        searchTerm: trimmed,
-        currentPage: 1,
-        hasMoreData: trimmed.isEmpty,
-        transfers: const [],
-      );
-      await _loadPage();
-    });
+  Future<void> search(String text) async {
+    final trimmed = text.trim();
+    state = state.copyWith(
+      searchTerm: trimmed,
+      currentPage: 1,
+      hasMoreData: true,
+      transfers: const [],
+      clearError: true,
+    );
+    await _loadPage();
+  }
+
+  Future<void> clearSearch() async {
+    state = state.copyWith(
+      searchTerm: '',
+      currentPage: 1,
+      hasMoreData: true,
+      transfers: const [],
+      isLoading: false,
+      clearError: true,
+    );
+    await _loadPage();
   }
 
   void updateTransfer(Transfer updated) {
@@ -90,29 +101,27 @@ class TransfersListNotifier extends FamilyNotifier<TransfersListUiState, String>
   }
 
   Future<void> _loadPage() async {
-    if (!state.hasMoreData && state.searchTerm.isEmpty) return;
+    if (!state.hasMoreData) return;
 
-    state = state.copyWith(isLoading: true);
+    state = state.copyWith(isLoading: true, clearError: true);
     try {
       final repo = ref.read(transfersRepositoryProvider);
       final List<Transfer> page;
 
       if (state.searchTerm.isNotEmpty) {
-        page = await repo.getTransfersByUserAndName(_userId, state.searchTerm);
-        state = state.copyWith(
-          isLoading: false,
-          hasMoreData: false,
-          transfers: page,
-          currentPage: 1,
+        page = await repo.getTransfersByUserAndName(
+          _userId,
+          state.searchTerm,
+          page: state.currentPage,
+          pageSize: 10,
         );
-        return;
+      } else {
+        page = await repo.getTransfersByUser(
+          _userId,
+          page: state.currentPage,
+          pageSize: 10,
+        );
       }
-
-      page = await repo.getTransfersByUser(
-        _userId,
-        page: state.currentPage,
-        pageSize: 10,
-      );
 
       if (page.isEmpty) {
         state = state.copyWith(
@@ -131,8 +140,11 @@ class TransfersListNotifier extends FamilyNotifier<TransfersListUiState, String>
           transfers: merged,
         );
       }
-    } catch (_) {
-      state = state.copyWith(isLoading: false);
+    } catch (error) {
+      state = state.copyWith(
+        isLoading: false,
+        errorMessage: 'No se pudieron cargar las transferencias: $error',
+      );
     }
   }
 
@@ -152,6 +164,12 @@ class TransfersListNotifier extends FamilyNotifier<TransfersListUiState, String>
         return Colors.red;
       case 'Reclamado':
         return Colors.green;
+      case 'En revisión':
+        return Colors.amber.shade700;
+      case 'Procesado parcialmente':
+        return Colors.blueGrey;
+      case 'Retirado por corrección':
+        return Colors.deepOrange;
       default:
         return Colors.grey;
     }
@@ -159,6 +177,8 @@ class TransfersListNotifier extends FamilyNotifier<TransfersListUiState, String>
 }
 
 final transfersListNotifierProvider =
-    NotifierProvider.family<TransfersListNotifier, TransfersListUiState, String>(
-  TransfersListNotifier.new,
-);
+    NotifierProvider.family<
+      TransfersListNotifier,
+      TransfersListUiState,
+      String
+    >(TransfersListNotifier.new);

@@ -53,37 +53,38 @@ class Transfer {
   });
 
   factory Transfer.fromJson(Map<String, dynamic> json) => Transfer(
-        id: json["id"] is int ? json["id"].toString() : json["id"],
-        codigoInterno: json["codigoInterno"],
-        fechaEnvio: DateTime.parse(json["fechaEnvio"]),
-        fechaRecibo: DateTime.parse(json["fechaRecibo"]),
-        fechaRechazo: DateTime.parse(json["fechaRechazo"]),
-        fechaAnulado: DateTime.parse(json["fechaAnulado"]),
-        idUserEnvia: json["idUserEnvia"] is int
-            ? json["idUserEnvia"].toString()
-            : json["idUserEnvia"],
-        nombreUserEnvia: json["nombreUserEnvia"],
-        idUserRecibe: json["idUserRecibe"] is int
-            ? json["idUserRecibe"].toString()
-            : json["idUserRecibe"],
-        nombreUserRecibe: json["nombreUserRecibe"],
-        estado: json["estado"],
-        descEstado: json["descEstado"],
-        foto: json["foto"],
-        fotoFile: json["fotoFile"],
-        palets: json["palets"] != null
-            ? List<Pallet>.from(
-                json["palets"].map((model) => Pallet.fromJson(model)),
-              )
-            : [],
-        observaciones: json["observaciones"],
-        uqChecked: json["uqChecked"],
-        jsonPalets: json["jsonPalets"],
-        userList: json["userList"],
-        imageArray: json["imageArray"] != null
-            ? List<int>.from(json["imageArray"])
-            : null,
-      );
+    id: json["id"] is int ? json["id"].toString() : json["id"],
+    codigoInterno: json["codigoInterno"],
+    fechaEnvio: DateTime.parse(json["fechaEnvio"]),
+    fechaRecibo: DateTime.parse(json["fechaRecibo"]),
+    fechaRechazo: DateTime.parse(json["fechaRechazo"]),
+    fechaAnulado: DateTime.parse(json["fechaAnulado"]),
+    idUserEnvia: json["idUserEnvia"] is int
+        ? json["idUserEnvia"].toString()
+        : json["idUserEnvia"],
+    nombreUserEnvia: json["nombreUserEnvia"],
+    idUserRecibe: json["idUserRecibe"] is int
+        ? json["idUserRecibe"].toString()
+        : json["idUserRecibe"],
+    nombreUserRecibe: json["nombreUserRecibe"],
+    estado: json["estado"],
+    descEstado: json["descEstado"],
+    foto: json["foto"],
+    fotoFile: json["fotoFile"],
+    palets: json["palets"] != null
+        ? List<Pallet>.from(
+            json["palets"].map((model) => Pallet.fromJson(model)),
+          )
+        : [],
+    observaciones: json["observaciones"],
+    // Campo auxiliar del formulario web; la API puede devolverlo como lista.
+    uqChecked: null,
+    jsonPalets: json["jsonPalets"],
+    userList: json["userList"],
+    imageArray: json["imageArray"] != null
+        ? List<int>.from(json["imageArray"])
+        : null,
+  );
 
   Transfer.fromJsonList(List<dynamic>? jsonList) {
     if (jsonList == null) return;
@@ -94,25 +95,25 @@ class Transfer {
   }
 
   Map<String, dynamic> toJson() => {
-        "id": id,
-        "codigoInterno": codigoInterno,
-        "fechaEnvio": fechaEnvio?.toIso8601String(),
-        "fechaRecibo": fechaRecibo?.toIso8601String(),
-        "fechaRechazo": fechaRechazo?.toIso8601String(),
-        "fechaAnulado": fechaAnulado?.toIso8601String(),
-        "idUserEnvia": idUserEnvia,
-        "nombreUserEnvia": nombreUserEnvia,
-        "idUserRecibe": idUserRecibe,
-        "nombreUserRecibe": nombreUserRecibe,
-        "estado": estado,
-        "descEstado": descEstado,
-        "foto": foto,
-        "fotoFile": fotoFile,
-        "observaciones": observaciones,
-        "palets": palets?.map((pallet) => pallet.toJson()).toList(),
-        "uqChecked": uqChecked,
-        "jsonPalets": jsonPalets,
-        "userList": userList,
-        "imageArray": imageArray,
-      };
+    "id": id,
+    "codigoInterno": codigoInterno,
+    "fechaEnvio": fechaEnvio?.toIso8601String(),
+    "fechaRecibo": fechaRecibo?.toIso8601String(),
+    "fechaRechazo": fechaRechazo?.toIso8601String(),
+    "fechaAnulado": fechaAnulado?.toIso8601String(),
+    "idUserEnvia": idUserEnvia,
+    "nombreUserEnvia": nombreUserEnvia,
+    "idUserRecibe": idUserRecibe,
+    "nombreUserRecibe": nombreUserRecibe,
+    "estado": estado,
+    "descEstado": descEstado,
+    "foto": foto,
+    "fotoFile": fotoFile,
+    "observaciones": observaciones,
+    "palets": palets?.map((pallet) => pallet.toJson()).toList(),
+    "uqChecked": uqChecked,
+    "jsonPalets": jsonPalets,
+    "userList": userList,
+    "imageArray": imageArray,
+  };
 }

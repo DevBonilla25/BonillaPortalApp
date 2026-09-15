@@ -10,8 +10,6 @@ final authDioProvider = Provider<Dio>((ref) {
       baseUrl: Environment.apiBonillaPortal,
       connectTimeout: const Duration(seconds: 30),
       receiveTimeout: const Duration(seconds: 30),
-      // Igual que antes con http: leer el cuerpo aunque el código no sea 200.
-      validateStatus: (code) => code != null,
     ),
   );
   ref.onDispose(dio.close);

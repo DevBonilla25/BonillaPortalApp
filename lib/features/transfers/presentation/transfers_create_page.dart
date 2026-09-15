@@ -18,7 +18,8 @@ class TransfersCreatePage extends ConsumerStatefulWidget {
   const TransfersCreatePage({Key? key}) : super(key: key);
 
   @override
-  ConsumerState<TransfersCreatePage> createState() => _TransfersCreatePageState();
+  ConsumerState<TransfersCreatePage> createState() =>
+      _TransfersCreatePageState();
 }
 
 class _TransfersCreatePageState extends ConsumerState<TransfersCreatePage> {
@@ -55,9 +56,7 @@ class _TransfersCreatePageState extends ConsumerState<TransfersCreatePage> {
     final notifier = ref.read(transfersCreateNotifierProvider.notifier);
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Nueva Transferencia'),
-      ),
+      appBar: AppBar(title: const Text('Nueva Transferencia')),
       body: vm.palletsLoading && vm.pallet.isEmpty && vm.user != null
           ? const Center(child: CircularProgressIndicator())
           : GestureDetector(
@@ -83,7 +82,10 @@ class _TransfersCreatePageState extends ConsumerState<TransfersCreatePage> {
                               const SizedBox(height: 20),
                               _addPaletPhoto(context, vm, notifier),
                               const SizedBox(height: 20),
-                              _textCualquiera('Selecciona Pallets a Transferir', 16),
+                              _textCualquiera(
+                                'Selecciona Pallets a Transferir',
+                                16,
+                              ),
                             ],
                           ),
                         ),
@@ -109,12 +111,14 @@ class _TransfersCreatePageState extends ConsumerState<TransfersCreatePage> {
                             }
                             return const SizedBox.shrink();
                           },
-                          childCount: vm.pallet.length + (vm.palletsLoading ? 1 : 0),
+                          childCount:
+                              vm.pallet.length + (vm.palletsLoading ? 1 : 0),
                         ),
                       ),
                     ],
                   ),
-                  if (vm.isSearchExpanded) _userListOverlay(context, vm, notifier),
+                  if (vm.isSearchExpanded)
+                    _userListOverlay(context, vm, notifier),
                 ],
               ),
             ),
@@ -185,41 +189,40 @@ class _TransfersCreatePageState extends ConsumerState<TransfersCreatePage> {
           borderRadius: BorderRadius.circular(8),
           border: Border.all(color: Colors.grey),
           boxShadow: const [
-            BoxShadow(
-              color: Colors.black12,
-              blurRadius: 5,
-              spreadRadius: 2,
-            ),
+            BoxShadow(color: Colors.black12, blurRadius: 5, spreadRadius: 2),
           ],
         ),
         child: vm.usersLoading
             ? Center(
-                child: LoadingTextWidget(text: 'Cargando usuarios...', fontSize: 18),
+                child: LoadingTextWidget(
+                  text: 'Cargando usuarios...',
+                  fontSize: 18,
+                ),
               )
             : vm.errorMessage.isNotEmpty
-                ? Center(child: NoDataWidget(text: vm.errorMessage))
-                : filtered.isEmpty
-                    ? const Center(
-                        child: Text(
-                          'No se encontraron usuarios.',
-                          style: TextStyle(fontSize: 16, color: Colors.grey),
-                        ),
-                      )
-                    : ListView.builder(
-                        shrinkWrap: true,
-                        itemCount: filtered.length,
-                        itemBuilder: (context, index) {
-                          final user = filtered[index];
-                          return ListTile(
-                            title: Text(
-                              '${user.nombres} ${user.apellidos}',
-                              style: TextStyle(color: MyColors.secondyColor),
-                            ),
-                            subtitle: Text('${user.razonSocial} - ${user.rol}'),
-                            onTap: () => notifier.selectUser(user),
-                          );
-                        },
-                      ),
+            ? Center(child: NoDataWidget(text: vm.errorMessage))
+            : filtered.isEmpty
+            ? const Center(
+                child: Text(
+                  'No se encontraron usuarios.',
+                  style: TextStyle(fontSize: 16, color: Colors.grey),
+                ),
+              )
+            : ListView.builder(
+                shrinkWrap: true,
+                itemCount: filtered.length,
+                itemBuilder: (context, index) {
+                  final user = filtered[index];
+                  return ListTile(
+                    title: Text(
+                      '${user.nombres} ${user.apellidos}',
+                      style: TextStyle(color: MyColors.secondyColor),
+                    ),
+                    subtitle: Text('${user.razonSocial} - ${user.rol}'),
+                    onTap: () => notifier.selectUser(user),
+                  );
+                },
+              ),
       ),
     );
   }
@@ -263,10 +266,7 @@ class _TransfersCreatePageState extends ConsumerState<TransfersCreatePage> {
               if (vm.imagePath != null && vm.imagePath!.isNotEmpty)
                 ClipRRect(
                   borderRadius: BorderRadius.circular(10),
-                  child: Image.file(
-                    File(vm.imagePath!),
-                    fit: BoxFit.cover,
-                  ),
+                  child: Image.file(File(vm.imagePath!), fit: BoxFit.cover),
                 )
               else
                 const Padding(
@@ -277,7 +277,10 @@ class _TransfersCreatePageState extends ConsumerState<TransfersCreatePage> {
                       Icon(Icons.photo, size: 65, color: Colors.grey),
                       Text(
                         'Añadir foto del Pallet',
-                        style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
+                        style: TextStyle(
+                          fontSize: 17,
+                          fontWeight: FontWeight.bold,
+                        ),
                       ),
                       Text('Siempre y cuando existan novedades'),
                     ],
@@ -290,7 +293,10 @@ class _TransfersCreatePageState extends ConsumerState<TransfersCreatePage> {
     );
   }
 
-  void _showImagePickerDialog(BuildContext context, TransfersCreateNotifier notifier) {
+  void _showImagePickerDialog(
+    BuildContext context,
+    TransfersCreateNotifier notifier,
+  ) {
     final style = ElevatedButton.styleFrom(
       backgroundColor: MyColors.secondyColor,
       foregroundColor: Colors.white,
@@ -345,7 +351,11 @@ class _TransfersCreatePageState extends ConsumerState<TransfersCreatePage> {
             ],
           ),
           child: ListTile(
-            leading: Image.asset('assets/img/pallet.png', width: 30, height: 30),
+            leading: Image.asset(
+              'assets/img/pallet.png',
+              width: 30,
+              height: 30,
+            ),
             title: Text(pallet.descripcion ?? ''),
             trailing: Checkbox(
               activeColor: Colors.green,
@@ -389,9 +399,7 @@ class _TransfersCreatePageState extends ConsumerState<TransfersCreatePage> {
         height: 50,
         onPressed: () => Navigator.pop(context),
         color: MyColors.primarycolor,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(50),
-        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(50)),
         child: const Center(
           child: Text('Cancelar', style: TextStyle(color: Colors.white)),
         ),
@@ -412,14 +420,21 @@ class _TransfersCreatePageState extends ConsumerState<TransfersCreatePage> {
         title: Text(title),
         content: Text(
           content,
-          style: const TextStyle(color: Colors.black45, fontSize: 15, wordSpacing: 1.5),
+          style: const TextStyle(
+            color: Colors.black45,
+            fontSize: 15,
+            wordSpacing: 1.5,
+          ),
         ),
         actionsAlignment: MainAxisAlignment.spaceEvenly,
         actions: [
           MaterialButton(
             color: MyColors.primarycolor,
             onPressed: () => Navigator.pop(ctx),
-            child: const Text('Cancelar', style: TextStyle(color: Colors.white)),
+            child: const Text(
+              'Cancelar',
+              style: TextStyle(color: Colors.white),
+            ),
           ),
           MaterialButton(
             color: MyColors.secondyColor,
@@ -427,7 +442,10 @@ class _TransfersCreatePageState extends ConsumerState<TransfersCreatePage> {
               Navigator.pop(ctx);
               onConfirm();
             },
-            child: Text(textButton, style: const TextStyle(color: Colors.white)),
+            child: Text(
+              textButton,
+              style: const TextStyle(color: Colors.white),
+            ),
           ),
         ],
       ),
@@ -461,15 +479,16 @@ class _TransfersCreatePageState extends ConsumerState<TransfersCreatePage> {
           );
         },
         color: MyColors.secondyColor,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(50),
-        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(50)),
         child: const Text('Transferir', style: TextStyle(color: Colors.white)),
       ),
     );
   }
 
-  Future<void> _submitTransfer(BuildContext context, TransfersCreateNotifier notifier) async {
+  Future<void> _submitTransfer(
+    BuildContext context,
+    TransfersCreateNotifier notifier,
+  ) async {
     showDialog<void>(
       context: context,
       barrierDismissible: false,
@@ -483,27 +502,23 @@ class _TransfersCreatePageState extends ConsumerState<TransfersCreatePage> {
     );
 
     try {
-      final success = await notifier.submitTransfer();
+      final result = await notifier.submitTransfer();
       if (!context.mounted) return;
       Navigator.of(context).pop();
 
-      if (success) {
-        Fluttertoast.showToast(msg: 'Transferencia creada con éxito');
-        notifier.sendNotificationToReceiver();
-        Navigator.of(context).pop(true);
-      } else {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Error al crear la transferencia. Inténtalo de nuevo.'),
-          ),
-        );
-      }
+      Fluttertoast.showToast(
+        msg: result.message.isEmpty
+            ? 'Transferencia creada con éxito.'
+            : result.message,
+      );
+      notifier.sendNotificationToReceiver();
+      Navigator.of(context).pop(true);
     } catch (e) {
       if (!context.mounted) return;
       Navigator.of(context).pop();
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Error durante el envío: $e')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(e.toString())));
     }
   }
 }

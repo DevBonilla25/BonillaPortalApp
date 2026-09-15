@@ -226,17 +226,17 @@ class _PalletTransferTile extends ConsumerWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       _buildTextInfTransf(
-                        'Envia Usuario: ',
+                        'Envia: ',
                         transfer.nombreUserEnvia ?? '',
                       ),
                       _buildDateText('Fecha Envío: ', transfer.fechaEnvio),
                       _buildTextInfTransf(
-                        'Recibe Usuario: ',
+                        'Recibe: ',
                         transfer.nombreUserRecibe,
                       ),
-                      _buildDateText('Fecha Recibido: ', transfer.fechaRecibo),
-                      _buildDateText('Fecha Rechazado: ', transfer.fechaRechazo),
-                      _buildDateText('Fecha Anulado: ', transfer.fechaAnulado),
+                      _buildDateText('Recibido: ', transfer.fechaRecibo),
+                      _buildDateText('Rechazado: ', transfer.fechaRechazo),
+                      _buildDateText('Anulado: ', transfer.fechaAnulado),
                     ],
                   ),
                 ),
@@ -251,27 +251,32 @@ class _PalletTransferTile extends ConsumerWidget {
   Widget _buildTextInfTransf(String title, String? description) {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 8),
-      child: RichText(
-        text: TextSpan(
-          children: [
-            TextSpan(
-              text: title,
-              style: TextStyle(
-                color: MyColors.secondyColor,
-                fontWeight: FontWeight.w600,
-                fontSize: 15,
-              ),
+      child: Row(
+        children: [
+          Padding(padding: const EdgeInsets.only(right: 5), child: Icon( Icons.person, size: 17, color: MyColors.secondyColor,),),
+          RichText(
+            text: TextSpan(
+              children: [
+                TextSpan(
+                  text: title,
+                  style: TextStyle(
+                    color: MyColors.secondyColor,
+                    fontWeight: FontWeight.w600,
+                    fontSize: 15,
+                  ),
+                ),
+                TextSpan(
+                  text: description,
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w500,
+                    fontSize: 14,
+                    color: Color(0xff78828a),
+                  ),
+                ),
+              ],
             ),
-            TextSpan(
-              text: description ?? '',
-              style: const TextStyle(
-                fontWeight: FontWeight.w500,
-                fontSize: 14,
-                color: Color(0xff78828a),
-              ),
-            ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
@@ -286,27 +291,32 @@ class _PalletTransferTile extends ConsumerWidget {
     }
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 8),
-      child: RichText(
-        text: TextSpan(
-          children: [
-            TextSpan(
-              text: title,
-              style: TextStyle(
-                color: MyColors.secondyColor,
-                fontWeight: FontWeight.w600,
-                fontSize: 15,
+      child: Row(
+        children: [
+          Padding(padding: const EdgeInsets.only(right: 5), child: Icon( Icons.calendar_month, size: 17, color: MyColors.secondyColor,),),
+          RichText(
+            text: TextSpan(
+              children: [
+                TextSpan(
+                  text: title,
+                  style: TextStyle(
+                    color: MyColors.secondyColor,
+                    fontWeight: FontWeight.w600,
+                    fontSize: 15,
+                  ),
+                ),
+              TextSpan(
+                text: formattedDate,
+                style: const TextStyle(
+                  fontWeight: FontWeight.w500,
+                  fontSize: 14,
+                  color: Color(0xff78828a),
+                ),
               ),
-            ),
-            TextSpan(
-              text: formattedDate,
-              style: const TextStyle(
-                fontWeight: FontWeight.w500,
-                fontSize: 14,
-                color: Color(0xff78828a),
-              ),
-            ),
-          ],
-        ),
+            ],
+          ),
+          ),        
+        ],
       ),
     );
   }

@@ -1,5 +1,6 @@
 import 'package:dio/dio.dart';
 import 'package:bonilla_portal/features/pallets/domain/pallet.dart';
+import 'package:bonilla_portal/core/domain/response_api.dart';
 
 /// Acceso HTTP a endpoints de pallets (antes en [PalletsProvider] con `http`).
 class PalletsRepository {
@@ -32,9 +33,9 @@ class PalletsRepository {
           'pageSize': pageSize,
         },
       );
-      return _listFrom(res.data);
-    } on DioException {
-      return [];
+      return _listFrom(readResponse(res.data).data);
+    } on DioException catch (error) {
+      throw apiExceptionFromDio(error);
     }
   }
 
@@ -52,16 +53,16 @@ class PalletsRepository {
           'pageSize': pageSize,
         },
       );
-      return _listFrom(res.data);
-    } on DioException {
-      return [];
+      return _listFrom(readResponse(res.data).data);
+    } on DioException catch (error) {
+      throw apiExceptionFromDio(error);
     }
   }
 
   Future<List<Pallet>> listProductsRecentAdd() async {
     try {
       final res = await _dio.get('$_api/listProductsRecentAdd');
-      return _listFrom(res.data);
+      return _listFrom(readResponse(res.data).data);
     } on DioException {
       return [];
     }
@@ -70,7 +71,7 @@ class PalletsRepository {
   Future<List<Pallet>> listProductsRandom() async {
     try {
       final res = await _dio.get('$_api/listProductsRandom');
-      return _listFrom(res.data);
+      return _listFrom(readResponse(res.data).data);
     } on DioException {
       return [];
     }
@@ -79,7 +80,7 @@ class PalletsRepository {
   Future<List<Pallet>> getBySubcategory(String idSubcategory) async {
     try {
       final res = await _dio.get('$_api/findBySubcategory/$idSubcategory');
-      return _listFrom(res.data);
+      return _listFrom(readResponse(res.data).data);
     } on DioException {
       return [];
     }
@@ -88,7 +89,7 @@ class PalletsRepository {
   Future<List<Pallet>> getByCategory(String idCategory) async {
     try {
       final res = await _dio.get('$_api/findByCategory/$idCategory');
-      return _listFrom(res.data);
+      return _listFrom(readResponse(res.data).data);
     } on DioException {
       return [];
     }
@@ -102,10 +103,9 @@ class PalletsRepository {
       final res = await _dio.get(
         '$_api/findByCategoryAndProductName/$idCategory/$productName',
       );
-      return _listFrom(res.data);
+      return _listFrom(readResponse(res.data).data);
     } on DioException {
       return [];
     }
   }
-
 }

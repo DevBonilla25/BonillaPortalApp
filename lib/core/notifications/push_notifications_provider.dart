@@ -25,14 +25,27 @@ class PushNotificationsProvider {
     channel = AndroidNotificationChannel(
       'custom_channel', // ID del canal
       'Custom Notifications', // Nombre del canal visible para el usuario
-      description: 'Este canal se utiliza para notificaciones importantes', // Descripción del canal
+      description:
+          'Este canal se utiliza para notificaciones importantes', // Descripción del canal
       importance: Importance.high,
-      sound: RawResourceAndroidNotificationSound(soundFileName), // Sonido personalizado
+      sound: RawResourceAndroidNotificationSound(
+        soundFileName,
+      ), // Sonido personalizado
       enableLights: false, // Habilitar luces LED
       enableVibration: true, // Habilitar vibración
       playSound: true, // Reproducir sonido
-      ledColor: const Color.fromARGB(255, 255, 0, 0), // Color de la luz LED (rojo)
-      vibrationPattern: Int64List.fromList([0, 1000, 500, 1000]), // Patrón de vibración
+      ledColor: const Color.fromARGB(
+        255,
+        255,
+        0,
+        0,
+      ), // Color de la luz LED (rojo)
+      vibrationPattern: Int64List.fromList([
+        0,
+        1000,
+        500,
+        1000,
+      ]), // Patrón de vibración
     );
 
     /*
@@ -56,30 +69,30 @@ class PushNotificationsProvider {
           y luego vibrar otro segundo).
      */
 
-
     // Crear el canal en Android
-    await flutterLocalNotificationsPlugin?.resolvePlatformSpecificImplementation<
-        AndroidFlutterLocalNotificationsPlugin>()?.createNotificationChannel(channel!);
+    await flutterLocalNotificationsPlugin
+        ?.resolvePlatformSpecificImplementation<
+          AndroidFlutterLocalNotificationsPlugin
+        >()
+        ?.createNotificationChannel(channel!);
 
     // Configuración de presentación de notificaciones en primer plano para iOS
-    await FirebaseMessaging.instance.setForegroundNotificationPresentationOptions(
-      alert: true,
-      badge: true,
-      sound: true,
-    );
+    await FirebaseMessaging.instance
+        .setForegroundNotificationPresentationOptions(
+          alert: true,
+          badge: true,
+          sound: true,
+        );
   }
 
   void onMessageListener() async {
-
-    FirebaseMessaging.instance
-        .getInitialMessage()
-        .then((RemoteMessage? message) {
-      if (message != null) {
-      }
+    FirebaseMessaging.instance.getInitialMessage().then((
+      RemoteMessage? message,
+    ) {
+      if (message != null) {}
     });
 
     FirebaseMessaging.onMessage.listen((RemoteMessage message) {
-
       print('NUEVA NOTIFICACION EN PRIMER PLANO');
 
       RemoteNotification? notification = message.notification;
@@ -88,27 +101,26 @@ class PushNotificationsProvider {
         final ch = channel;
         if (ch == null) return;
         flutterLocalNotificationsPlugin?.show(
-            notification.hashCode,
-            notification.title,
-            notification.body,
-            NotificationDetails(
-              android: AndroidNotificationDetails(
-                ch.id,
-                ch.name,
-                //channel.description,
-                // TODO add a proper drawable resource to android, for now using
-                //      one that already exists in example app.
-                icon: 'launch_background',
-              ),
-            ));
+          notification.hashCode,
+          notification.title,
+          notification.body,
+          NotificationDetails(
+            android: AndroidNotificationDetails(
+              ch.id,
+              ch.name,
+              //channel.description,
+              // TODO add a proper drawable resource to android, for now using
+              //      one that already exists in example app.
+              icon: 'launch_background',
+            ),
+          ),
+        );
       }
     });
 
     FirebaseMessaging.onMessageOpenedApp.listen((RemoteMessage message) {
       print('A new onMessageOpenedApp event was published!');
-
     });
-
   }
 
   void saveToken(String idUser) async {
@@ -118,39 +130,42 @@ class PushNotificationsProvider {
     await usersProvider.updateNotificationToken(idUser, token);
   }
 
-  Future<void> sendMessage(String to, Map<String, dynamic> data, String title, String body) async {
-    Uri url = Uri.https('fcm.googleapis.com', '/v1/projects/portal-bonilla/messages:send');
+  Future<void> sendMessage(
+    String to,
+    Map<String, dynamic> data,
+    String title,
+    String body,
+  ) async {
+    Uri url = Uri.https(
+      'fcm.googleapis.com',
+      '/v1/projects/portal-bonilla/messages:send',
+    );
 
     // Obtén el token de acceso desde el backend (Está implementado en la API ASP.NET)
     String accessToken = await getAccessTokenFromBackend();
     //print('Token de acceso OAuth: $accessToken');  // Verifica el token
-    print('Enviando notificación a través de FCM V1 con token de acceso: $accessToken');
+    print(
+      'Enviando notificación a través de FCM V1 con token de acceso: $accessToken',
+    );
 
     await http.post(
       url,
       headers: <String, String>{
         'Content-Type': 'application/json',
-        'Authorization': 'Bearer $accessToken',  // Token de acceso OAuth 2.0
+        'Authorization': 'Bearer $accessToken', // Token de acceso OAuth 2.0
       },
-      body: jsonEncode(
-          <String, dynamic>{
-            'message': <String, dynamic>{
-              'token': to,  // Token del dispositivo al que se envía el mensaje
-              'notification': <String, dynamic>{
-                'body': body,
-                'title': title,
-              },
-              'data': data,
-            }
-          }
-      ),
+      body: jsonEncode(<String, dynamic>{
+        'message': <String, dynamic>{
+          'token': to, // Token del dispositivo al que se envía el mensaje
+          'notification': <String, dynamic>{'body': body, 'title': title},
+          'data': data,
+        },
+      }),
     );
-
   }
 
   // Mueve esta función fuera de `sendMessageMultiple`
   Future<String> getAccessTokenFromBackend() async {
-
     // URL del backend donde obtienes el token
     Uri url = Uri.parse('$_url$_api/notifications/token');
 
@@ -160,15 +175,23 @@ class PushNotificationsProvider {
     if (response.statusCode == 200) {
       // Decodificar la respuesta
       var jsonResponse = jsonDecode(response.body);
-      return jsonResponse['accessToken'];
+      return jsonResponse['data']['accessToken'];
     } else {
       throw Exception('Error al obtener el token de acceso');
     }
   }
 
-// Función para enviar mensajes a múltiples dispositivos
-  Future<void> sendMessageMultiple(List<String> toList, Map<String, dynamic> data, String title, String body) async {
-    Uri url = Uri.https('fcm.googleapis.com', '/v1/projects/portal-bonilla/messages:send');
+  // Función para enviar mensajes a múltiples dispositivos
+  Future<void> sendMessageMultiple(
+    List<String> toList,
+    Map<String, dynamic> data,
+    String title,
+    String body,
+  ) async {
+    Uri url = Uri.https(
+      'fcm.googleapis.com',
+      '/v1/projects/portal-bonilla/messages:send',
+    );
 
     // Obtén el token de acceso desde el backend (deberías implementarlo en tu API ASP.NET)
     String accessToken = await getAccessTokenFromBackend();
@@ -177,42 +200,19 @@ class PushNotificationsProvider {
       url,
       headers: <String, String>{
         'Content-Type': 'application/json',
-        'Authorization': 'Bearer $accessToken',  // Token de acceso OAuth 2.0
+        'Authorization': 'Bearer $accessToken', // Token de acceso OAuth 2.0
       },
-      body: jsonEncode(
-        <String, dynamic>{
-          'message': <String, dynamic>{
-            'notification': <String, dynamic>{
-              'body': body,
-              'title': title,
-            },
-            'data': data,
-            'tokens': toList,  // Lista de tokens de dispositivos
-          }
+      body: jsonEncode(<String, dynamic>{
+        'message': <String, dynamic>{
+          'notification': <String, dynamic>{'body': body, 'title': title},
+          'data': data,
+          'tokens': toList, // Lista de tokens de dispositivos
         },
-      ),
+      }),
     );
   }
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-/*
+  /*
 
   // Listener para recibir notificaciones
   void onMessageListener() async {

@@ -5,17 +5,15 @@ import 'dart:io';
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter/material.dart';
 import 'package:bonilla_portal/core/network/environment.dart';
-import 'package:bonilla_portal/core/domain/response_api.dart';
 import 'package:bonilla_portal/core/domain/user.dart';
-
 
 import 'package:http/http.dart' as http;
 import 'package:path/path.dart';
 
 import 'package:bonilla_portal/core/network/api_helper.dart';
+import 'package:bonilla_portal/core/domain/response_api.dart';
 
 class UsersProvider {
-
   final String _url = Environment.apiBonillaPortal;
   final String _api = '/api/ApiAccess';
 
@@ -28,7 +26,14 @@ class UsersProvider {
     this.token = token ?? '';
   }
 
-  Future<ResponseApi> create(String firstName, String lastName, String userName, String email, String password, String confirmPassword) async {
+  Future<ResponseApi> create(
+    String firstName,
+    String lastName,
+    String userName,
+    String email,
+    String password,
+    String confirmPassword,
+  ) async {
     try {
       // Combinamos directamente la URL base con el path específico
       Uri url = Uri.parse('$_url$_api/register');
@@ -40,20 +45,18 @@ class UsersProvider {
         'password': password,
         'confirmPassword': confirmPassword,
       });
-      Map<String, String> headers = {
-        'Content-type': 'application/json',
-      };
+      Map<String, String> headers = {'Content-type': 'application/json'};
 
       var connectivityResult = await (Connectivity().checkConnectivity());
       if (connectivityResult == ConnectivityResult.none) {
         return ResponseApi(
-            detail: 'No tienes acceso a Internet. Conéctese a una red Wi-Fi o de datos móviles.',
-            //succeced: false,
-            title: "",
-            data: null
+          detail:
+              'No tienes acceso a Internet. Conéctese a una red Wi-Fi o de datos móviles.',
+          //succeced: false,
+          title: "",
+          data: null,
         );
       }
-
 
       final response = await http.post(url, headers: headers, body: bodyParams);
       final data = json.decode(response.body);
@@ -104,8 +107,13 @@ class UsersProvider {
 
       if (res.statusCode == 200) {
         // Decodifica la respuesta JSON
-        Map<String, dynamic> data = json.decode(res.body);
-        print('Raw Response - User data: $data'); // Verifica los datos decodificados
+        final envelope = readResponse(json.decode(res.body));
+        Map<String, dynamic> data = Map<String, dynamic>.from(
+          envelope.data as Map,
+        );
+        print(
+          'Raw Response - User data: $data',
+        ); // Verifica los datos decodificados
 
         // Mapea el JSON a un objeto User
         User user = User.fromJson(data);
@@ -124,7 +132,8 @@ class UsersProvider {
       //Uri url = Uri.http(_url, '$_api/findById/$id');
       Uri url = Uri.parse('$_url$_api/GetUsers');
       Map<String, String> headers = {
-        'Content-type': 'application/json',// aqui va una (,)para continuar la linea de abajo
+        'Content-type':
+            'application/json', // aqui va una (,)para continuar la linea de abajo
         //'Authorization': sessionUser.sessionToken
       };
 
@@ -141,40 +150,34 @@ class UsersProvider {
        */
 
       // Decodifica la respuesta JSON, que debe ser una lista
-      List<dynamic> data = json.decode(res.body);
+      final envelope = readResponse(json.decode(res.body));
+      List<dynamic> data = List<dynamic>.from(envelope.data as List);
 
       // Mapea cada elemento JSON a un objeto User
       List<User> users = data.map((item) => User.fromJson(item)).toList();
       return users;
-
-    }
-    catch(e) {
+    } catch (e) {
       print('Error: $e');
       return <User>[];
     }
   }
 
-
- Future<ResponseApi> createWithImage(User user) async{
-
+  Future<ResponseApi> createWithImage(User user) async {
     try {
       Uri url = Uri.http(_url, '$_api/create');
       String bodyParams = json.encode(user);
 
-      Map<String, String> headers ={
-        'Content-type':'application/json'
-      };
+      Map<String, String> headers = {'Content-type': 'application/json'};
 
       final res = await http.post(url, headers: headers, body: bodyParams);
       final data = json.decode(res.body);
       ResponseApi responseApi = ResponseApi.fromJson(data);
       return responseApi;
-
-  } catch (e) {
-    print('Error: $e');
-    return ResponseApi(title: 'Error', detail: e.toString(), status: 500);
+    } catch (e) {
+      print('Error: $e');
+      return ResponseApi(title: 'Error', detail: e.toString(), status: 500);
+    }
   }
- }
 
   /* Future<Stream> createWithImage(User user, File image) async {
     try {
@@ -207,13 +210,15 @@ class UsersProvider {
       final request = http.MultipartRequest('PUT', url);
       //request.headers['Authorization'] = token;
 
-      if(image != null) {
-        request.files.add(http.MultipartFile(
+      if (image != null) {
+        request.files.add(
+          http.MultipartFile(
             'image',
             http.ByteStream(image.openRead().cast()),
             await image.length(),
-            filename: basename(image.path)
-        ));
+            filename: basename(image.path),
+          ),
+        );
       }
 
       request.fields['user'] = json.encode(user);
@@ -227,29 +232,28 @@ class UsersProvider {
        */
 
       return response.stream.transform(utf8.decoder);
-    }
-    catch(e) {
+    } catch (e) {
       print('Error: $e');
       return Stream<String>.empty();
     }
   }
 
-  Future<ResponseApi> updateNotificationToken(String idUser, String token) async {
+  Future<ResponseApi> updateNotificationToken(
+    String idUser,
+    String token,
+  ) async {
     try {
       Uri url = Uri.http(_url, '$_api/updateNotificationToken');
       String bodyParams = json.encode({
         'id': idUser,
-        'notification_token': token
+        'notification_token': token,
       });
-      Map<String, String> headers = {
-        'Content-type': 'application/json'
-      };
+      Map<String, String> headers = {'Content-type': 'application/json'};
       final response = await http.put(url, headers: headers, body: bodyParams);
       final data = json.decode(response.body);
       ResponseApi responseApi = ResponseApi.fromJson(data);
       return responseApi;
-    }
-    catch(e) {
+    } catch (e) {
       print('Error: $e');
       return ResponseApi(title: 'Error', detail: e.toString(), status: 500);
     }
@@ -304,14 +308,18 @@ class UsersProvider {
 
    */
 
-
-
-  Future<Object> login(String user, String password, String firebaseToken) async {
+  Future<Object> login(
+    String user,
+    String password,
+    String firebaseToken,
+  ) async {
     try {
       // Construye la URL con los parámetros de usuario y contraseña
       //Uri url = Uri.parse('https://equipoti-001-site1.ftempurl.com/api/ApiAccess/Login?User=$user&Password=$password');
       //Uri url = Uri.http('$_url$_api/Login?User=$user&Password=$password');
-      Uri url = Uri.parse('$_url$_api/Login?User=$user&Password=$password&firebaseToken=$firebaseToken');
+      Uri url = Uri.parse(
+        '$_url$_api/Login?User=$user&Password=$password&firebaseToken=$firebaseToken',
+      );
 
       /* SOLO ESTE METODO FUNCIONA CUADNO NO HAY INTERNET
       // Verifica la conectividad a internet
@@ -327,7 +335,6 @@ class UsersProvider {
 
        */
 
-
       // Utiliza ApiHelper para realizar la solicitud GET y obtener la respuesta
       final http.Response res = await ApiHelper.get(url.toString());
       print('Raw response: ${res.body}');
@@ -341,30 +348,25 @@ class UsersProvider {
       // Verifica si la respuesta tiene un código de estado 200 (éxito)
       if (res.statusCode == 200 || res.statusCode == 201) {
         // Aquí asumimos que el servidor devuelve directamente el objeto User en formato JSON
-        final responseData = jsonDecode(res.body);
-        if (responseData is Map<String, dynamic>) {
+        final envelope = readResponse(jsonDecode(res.body));
+        final responseData = envelope.data;
+        if (responseData is Map) {
           // Si la respuesta es un JSON válido que contiene los datos del usuario
-          User user = User.fromJson(responseData);
+          User user = User.fromJson(Map<String, dynamic>.from(responseData));
           return user;
         }
         ResponseApi responseApi = ResponseApi.fromJson(responseData);
         return responseApi;
-
       } else {
         // La solicitud falló con un código de estado diferente de 200
         final responseData = jsonDecode(res.body);
         ResponseApi responseApi = ResponseApi.fromJson(responseData);
         return responseApi;
       }
-
     } catch (e) {
       // Ocurrió un error durante la solicitud
       print('Error: $e');
       return ResponseApi(title: 'Error', detail: e.toString(), status: 500);
     }
   }
-
-
-
-
 }

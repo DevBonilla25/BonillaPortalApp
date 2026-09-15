@@ -1,14 +1,14 @@
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:dio/dio.dart';
-import 'package:bonilla_portal/core/domain/response_api.dart';
 import 'package:bonilla_portal/core/domain/user.dart';
 import 'package:bonilla_portal/core/utils/shared_pref.dart';
+import 'package:bonilla_portal/core/domain/response_api.dart';
 
 /// Login contra el API y lectura/escritura mínima en preferencias.
 class AuthRepository {
   AuthRepository({required Dio dio, SharedPref? sharedPref})
-      : _dio = dio,
-        _prefs = sharedPref ?? SharedPref();
+    : _dio = dio,
+      _prefs = sharedPref ?? SharedPref();
 
   final Dio _dio;
   final SharedPref _prefs;
@@ -16,7 +16,11 @@ class AuthRepository {
   static const _loginPath = '/api/ApiAccess/Login';
   static const _registerPath = '/api/ApiAccess/register';
 
-  Future<Object> login(String email, String password, String firebaseToken) async {
+  Future<Object> login(
+    String email,
+    String password,
+    String firebaseToken,
+  ) async {
     try {
       final res = await _dio.get(
         _loginPath,
@@ -26,15 +30,20 @@ class AuthRepository {
           'firebaseToken': firebaseToken,
         },
       );
-      final body = _toMap(res.data);
+      final envelope = readResponse(res.data);
+      final body = _toMap(envelope.data);
       if (body == null) {
-        return ResponseApi(title: 'Error', detail: 'Respuesta inválida', status: res.statusCode);
+        return ResponseApi(
+          title: 'Error',
+          detail: 'Respuesta inválida',
+          status: res.statusCode,
+        );
       }
       final code = res.statusCode ?? 0;
       if (code == 200 || code == 201) {
         return User.fromJson(body);
       }
-      return ResponseApi.fromJson(body);
+      return ResponseApi.fromJson(body)..status = res.statusCode;
     } on DioException catch (e) {
       final body = _toMap(e.response?.data);
       if (body != null) {
@@ -56,8 +65,8 @@ class AuthRepository {
     return null;
   }
 
-  void saveUser(User user) {
-    _prefs.save('user', user.toJson());
+  Future<void> saveUser(User user) async {
+    await _prefs.save('user', user.toJson());
   }
 
   Future<Map<String, dynamic>?> readUserJson() async {

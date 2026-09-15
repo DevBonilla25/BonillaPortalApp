@@ -89,8 +89,15 @@ class TransfersCreateUiState {
   }
 }
 
+class TransferSubmitResult {
+  const TransferSubmitResult({required this.message});
+
+  final String message;
+}
+
 /// ViewModel: usuarios, pallets del usuario, imagen opcional y envío (Dio).
-class TransfersCreateNotifier extends AutoDisposeNotifier<TransfersCreateUiState> {
+class TransfersCreateNotifier
+    extends AutoDisposeNotifier<TransfersCreateUiState> {
   final FocusNode focusNode = FocusNode();
   final UsersProvider _usersProvider = UsersProvider();
   StreamSubscription<ConnectivityResult>? _connSub;
@@ -122,8 +129,8 @@ class TransfersCreateNotifier extends AutoDisposeNotifier<TransfersCreateUiState
       raw is Map<String, dynamic>
           ? raw
           : raw is Map
-              ? Map<String, dynamic>.from(raw)
-              : {},
+          ? Map<String, dynamic>.from(raw)
+          : {},
     );
     state = state.copyWith(user: user);
     await pushNotificationsProvider.initPushNotifications();
@@ -168,10 +175,7 @@ class TransfersCreateNotifier extends AutoDisposeNotifier<TransfersCreateUiState
       }
       state = state.copyWith(users: users, usersLoading: false);
     } catch (e) {
-      state = state.copyWith(
-        usersLoading: false,
-        errorMessage: e.toString(),
-      );
+      state = state.copyWith(usersLoading: false, errorMessage: e.toString());
     }
   }
 
@@ -263,12 +267,16 @@ class TransfersCreateNotifier extends AutoDisposeNotifier<TransfersCreateUiState
     state = state.copyWith(imagePath: picked.path);
   }
 
-  Future<bool> submitTransfer() async {
+  Future<TransferSubmitResult> submitTransfer() async {
     final user = state.user;
-    if (user == null || (user.id ?? '').isEmpty) return false;
-    if (state.selectedUserId.isEmpty) return false;
+    if (user == null || (user.id ?? '').isEmpty) {
+      throw Exception('La sesión del usuario no es válida.');
+    }
+    if (state.selectedUserId.isEmpty) {
+      throw Exception('Selecciona el usuario receptor.');
+    }
     final selected = state.pallet.where((p) => p.isSelected == true).toList();
-    if (selected.isEmpty) return false;
+    if (selected.isEmpty) throw Exception('Selecciona al menos un pallet.');
 
     final transfer = Transfer(
       codigoInterno: DateTime.now().toString(),
@@ -285,9 +293,13 @@ class TransfersCreateNotifier extends AutoDisposeNotifier<TransfersCreateUiState
       ),
     );
 
-    final file =
-        state.imagePath != null && state.imagePath!.isNotEmpty ? File(state.imagePath!) : null;
-    return ref.read(transfersRepositoryProvider).createTransferWithImage(transfer, file);
+    final file = state.imagePath != null && state.imagePath!.isNotEmpty
+        ? File(state.imagePath!)
+        : null;
+    final response = await ref
+        .read(transfersRepositoryProvider)
+        .createTransferWithImage(transfer, file);
+    return TransferSubmitResult(message: response.message ?? '');
   }
 
   void sendNotificationToReceiver() {
@@ -303,6 +315,7 @@ class TransfersCreateNotifier extends AutoDisposeNotifier<TransfersCreateUiState
 }
 
 final transfersCreateNotifierProvider =
-    NotifierProvider.autoDispose<TransfersCreateNotifier, TransfersCreateUiState>(
-  TransfersCreateNotifier.new,
-);
+    NotifierProvider.autoDispose<
+      TransfersCreateNotifier,
+      TransfersCreateUiState
+    >(TransfersCreateNotifier.new);

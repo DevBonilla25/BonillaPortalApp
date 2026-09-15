@@ -6,6 +6,9 @@ import 'package:bonilla_portal/features/auth/presentation/auth_providers.dart';
 import 'package:bonilla_portal/core/domain/response_api.dart';
 import 'package:bonilla_portal/core/domain/user.dart';
 import 'package:bonilla_portal/core/network/network_helper.dart';
+import 'package:bonilla_portal/features/catalog/presentation/catalog_providers.dart';
+import 'package:bonilla_portal/features/pallets/presentation/pallets_providers.dart';
+import 'package:bonilla_portal/features/transfers/presentation/transfers_providers.dart';
 
 /// Resultado del login: [isSuccess] y nombre para el toast, o mensaje de error (vacío = sin toast).
 class LoginSubmitResult {
@@ -16,10 +19,10 @@ class LoginSubmitResult {
   });
 
   const LoginSubmitResult.success(String name)
-      : this._(isSuccess: true, welcomeName: name);
+    : this._(isSuccess: true, welcomeName: name);
 
   const LoginSubmitResult.error(String message)
-      : this._(isSuccess: false, errorMessage: message);
+    : this._(isSuccess: false, errorMessage: message);
 
   const LoginSubmitResult.silent() : this._(isSuccess: false);
 
@@ -85,7 +88,9 @@ class LoginNotifier extends AutoDisposeNotifier<bool> {
 
     final token = _firebaseToken ?? '';
     if (token.isEmpty) {
-      return const LoginSubmitResult.error('No se pudo obtener el token del dispositivo');
+      return const LoginSubmitResult.error(
+        'No se pudo obtener el token del dispositivo',
+      );
     }
 
     if (!await NetworkHelper.checkInternetConnection(context)) {
@@ -96,7 +101,11 @@ class LoginNotifier extends AutoDisposeNotifier<bool> {
     try {
       final data = await _repo.login(email, password, token);
       if (data is User) {
-        _repo.saveUser(data);
+        // Guardar antes de navegar evita que las pantallas lean al usuario anterior.
+        await _repo.saveUser(data);
+        ref.invalidate(catalogSessionUserProvider);
+        ref.invalidate(palletsSessionUserProvider);
+        ref.invalidate(transfersSessionUserProvider);
         return LoginSubmitResult.success(data.nombres ?? '');
       }
       if (data is ResponseApi) {
@@ -109,5 +118,6 @@ class LoginNotifier extends AutoDisposeNotifier<bool> {
   }
 }
 
-final loginNotifierProvider =
-    NotifierProvider.autoDispose<LoginNotifier, bool>(LoginNotifier.new);
+final loginNotifierProvider = NotifierProvider.autoDispose<LoginNotifier, bool>(
+  LoginNotifier.new,
+);

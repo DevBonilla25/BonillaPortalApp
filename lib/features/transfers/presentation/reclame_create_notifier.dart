@@ -69,6 +69,12 @@ class ReclameCreateUiState {
   }
 }
 
+class ReclamoSubmitResult {
+  const ReclamoSubmitResult({required this.message});
+
+  final String message;
+}
+
 /// ViewModel: búsqueda de pallets, selección y envío del reclamo (Dio).
 class ReclameCreateNotifier extends AutoDisposeNotifier<ReclameCreateUiState> {
   final FocusNode focusNode = FocusNode();
@@ -102,8 +108,8 @@ class ReclameCreateNotifier extends AutoDisposeNotifier<ReclameCreateUiState> {
       raw is Map<String, dynamic>
           ? raw
           : raw is Map
-              ? Map<String, dynamic>.from(raw)
-              : {},
+          ? Map<String, dynamic>.from(raw)
+          : {},
     );
     state = state.copyWith(user: user);
     await pushNotificationsProvider.initPushNotifications();
@@ -151,10 +157,7 @@ class ReclameCreateNotifier extends AutoDisposeNotifier<ReclameCreateUiState> {
         }
       }
     } catch (e) {
-      state = state.copyWith(
-        isLoading: false,
-        errorMessage: e.toString(),
-      );
+      state = state.copyWith(isLoading: false, errorMessage: e.toString());
     } finally {
       _palletRequestInFlight = false;
     }
@@ -206,6 +209,14 @@ class ReclameCreateNotifier extends AutoDisposeNotifier<ReclameCreateUiState> {
     final idx = state.pallet.indexWhere((p) => p.id == paletId);
     if (idx < 0) return;
     final palletToUpdate = state.pallet[idx];
+    final estado = palletToUpdate.descEstado ?? '';
+    final permitido =
+        estado == 'Disponible' ||
+        estado == 'Reclamado' ||
+        estado == 'En transferencia';
+    if (!permitido || palletToUpdate.applicationUserId == state.user?.id) {
+      return;
+    }
 
     if (state.selectedPalets.any((p) => p.id == paletId)) {
       state = state.copyWith(isSearchExpanded: false);
@@ -234,10 +245,14 @@ class ReclameCreateNotifier extends AutoDisposeNotifier<ReclameCreateUiState> {
   }
 
   /// Crea el reclamo en el servidor. La UI muestra diálogos de carga/resultado.
-  Future<bool> submitReclamo() async {
+  Future<ReclamoSubmitResult> submitReclamo() async {
     final user = state.user;
-    if (user == null || (user.id ?? '').isEmpty) return false;
-    if (state.selectedPalets.isEmpty) return false;
+    if (user == null || (user.id ?? '').isEmpty) {
+      throw Exception('La sesión del usuario no es válida.');
+    }
+    if (state.selectedPalets.isEmpty) {
+      throw Exception('Selecciona al menos un pallet.');
+    }
 
     final transfer = Transfer(
       codigoInterno: DateTime.now().toString(),
@@ -254,11 +269,12 @@ class ReclameCreateNotifier extends AutoDisposeNotifier<ReclameCreateUiState> {
     );
 
     final repo = ref.read(transfersRepositoryProvider);
-    return repo.createReclamo(transfer);
+    final response = await repo.createReclamo(transfer);
+    return ReclamoSubmitResult(message: response.message ?? '');
   }
 }
 
 final reclameCreateNotifierProvider =
     NotifierProvider.autoDispose<ReclameCreateNotifier, ReclameCreateUiState>(
-  ReclameCreateNotifier.new,
-);
+      ReclameCreateNotifier.new,
+    );
