@@ -18,6 +18,12 @@ class Pallet {
   String? userList;
   String? estatusList;
   String? image1;
+  String? estadoDetalle;
+  String? descEstadoDetalle;
+  DateTime? fechaEstadoDetalle;
+  String? observacionesDetalle;
+  int? idDetalleOrigen;
+  String? applicationUserIdResuelveDetalle;
   List<Pallet> toList = [];
 
   Pallet({
@@ -34,25 +40,42 @@ class Pallet {
     this.userList,
     this.estatusList,
     this.image1,
+    this.estadoDetalle,
+    this.descEstadoDetalle,
+    this.fechaEstadoDetalle,
+    this.observacionesDetalle,
+    this.idDetalleOrigen,
+    this.applicationUserIdResuelveDetalle,
   });
 
   factory Pallet.fromJson(Map<String, dynamic> json) => Pallet(
-        id: json["id"] is int ? json["id"].toString() : json["id"],
-        descripcion: json["descripcion"],
-        observaciones: json["observaciones"],
-        estado: json["estado"],
-        descEstado: json["descEstado"],
-        fechaCreacion: json['fechaCreacion'] != null
-            ? DateTime.parse(json['fechaCreacion'])
-            : DateTime.now(),
-        applicationUserId: json["applicationUserId"],
-        applicationUserName: json["applicationUserName"],
-        rolUser: json["rolUser"],
-        isSelected: json['isSelected'] ?? false,
-        userList: json["userList"],
-        estatusList: json["estatusList"],
-        image1: json["image1"],
-      );
+    id: json["id"] is int ? json["id"].toString() : json["id"],
+    descripcion: json["descripcion"],
+    observaciones: json["observaciones"],
+    estado: json["estado"],
+    descEstado: json["descEstado"],
+    fechaCreacion: json['fechaCreacion'] != null
+        ? DateTime.parse(json['fechaCreacion'])
+        : DateTime.now(),
+    applicationUserId: json["applicationUserId"],
+    applicationUserName: json["applicationUserName"],
+    rolUser: json["rolUser"],
+    isSelected: json['isSelected'] ?? false,
+    userList: json["userList"],
+    estatusList: json["estatusList"],
+    image1: json["image1"],
+    estadoDetalle: json['estadoDetalle']?.toString(),
+    descEstadoDetalle: json['descEstadoDetalle']?.toString(),
+    fechaEstadoDetalle: json['fechaEstadoDetalle'] != null
+        ? DateTime.tryParse(json['fechaEstadoDetalle'].toString())
+        : null,
+    observacionesDetalle: json['observacionesDetalle']?.toString(),
+    idDetalleOrigen: json['idDetalleOrigen'] is int
+        ? json['idDetalleOrigen']
+        : int.tryParse(json['idDetalleOrigen']?.toString() ?? ''),
+    applicationUserIdResuelveDetalle: json['applicationUserIdResuelveDetalle']
+        ?.toString(),
+  );
 
   Pallet.fromJsonList(List<dynamic>? jsonList) {
     if (jsonList == null) return;
@@ -63,20 +86,26 @@ class Pallet {
   }
 
   Map<String, dynamic> toJson() => {
-        "id": id,
-        "descripcion": descripcion,
-        "observaciones": observaciones,
-        "estado": estado,
-        "descEstado": descEstado,
-        "fechaCreacion": fechaCreacion?.toIso8601String(),
-        "applicationUserId": applicationUserId,
-        "applicationUserName": applicationUserName,
-        "rolUser": rolUser,
-        "isSelected": isSelected,
-        "userList": userList,
-        "estatusList": estatusList,
-        "image1": image1,
-      };
+    "id": id,
+    "descripcion": descripcion,
+    "observaciones": observaciones,
+    "estado": estado,
+    "descEstado": descEstado,
+    "fechaCreacion": fechaCreacion?.toIso8601String(),
+    "applicationUserId": applicationUserId,
+    "applicationUserName": applicationUserName,
+    "rolUser": rolUser,
+    "isSelected": isSelected,
+    "userList": userList,
+    "estatusList": estatusList,
+    "image1": image1,
+    "estadoDetalle": estadoDetalle,
+    "descEstadoDetalle": descEstadoDetalle,
+    "fechaEstadoDetalle": fechaEstadoDetalle?.toIso8601String(),
+    "observacionesDetalle": observacionesDetalle,
+    "idDetalleOrigen": idDetalleOrigen,
+    "applicationUserIdResuelveDetalle": applicationUserIdResuelveDetalle,
+  };
 
   static bool isInteger(num value) =>
       value is int || value == value.roundToDouble();

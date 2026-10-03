@@ -96,12 +96,12 @@ class PalletsListTabState extends ConsumerState<PalletsListTab>
             controller: scrollController,
             physics: const AlwaysScrollableScrollPhysics(),
             slivers: [
-              const SliverToBoxAdapter(child: SizedBox(height: 10)),
-              SliverToBoxAdapter(
-                child: _textCualquiera('${user.nombres} -  Mis Pallets ', 18),
-              ),
+              //  const SliverToBoxAdapter(child: SizedBox(height: 10)),
               SliverToBoxAdapter(
                 child: _textFieldSearchPallet(listState, listNotifier),
+              ),
+              SliverToBoxAdapter(
+                child: _textCualquiera('${user.nombres} -  Mis Pallets ', 18),
               ),
               SliverList(
                 delegate: SliverChildBuilderDelegate(
@@ -190,7 +190,7 @@ class PalletsListTabState extends ConsumerState<PalletsListTab>
     PalletsListNotifier listNotifier,
   ) {
     return Container(
-      margin: const EdgeInsets.symmetric(vertical: 10, horizontal: 10),
+      margin: const EdgeInsets.symmetric(vertical: 18, horizontal: 10),
       width: MediaQuery.sizeOf(context).width,
       child: TextField(
         controller: searchController,

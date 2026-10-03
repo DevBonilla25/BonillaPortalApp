@@ -12,7 +12,9 @@ import 'package:bonilla_portal/features/pallets/transfers/presentation/widgets/t
 
 /// Pestaña «Transferencias» dentro del hub de pallets.
 class TransfersListTab extends ConsumerStatefulWidget {
-  const TransfersListTab({super.key});
+  const TransfersListTab({super.key, this.onOperationCompleted});
+
+  final Future<void> Function()? onOperationCompleted;
 
   @override
   ConsumerState<TransfersListTab> createState() => TransfersListTabState();
@@ -21,6 +23,7 @@ class TransfersListTab extends ConsumerStatefulWidget {
 class TransfersListTabState extends ConsumerState<TransfersListTab>
     with AutomaticKeepAliveClientMixin {
   final ScrollController scrollController = ScrollController();
+  final TextEditingController searchController = TextEditingController();
 
   @override
   bool get wantKeepAlive => true;
@@ -45,6 +48,7 @@ class TransfersListTabState extends ConsumerState<TransfersListTab>
   void dispose() {
     scrollController.removeListener(_onScroll);
     scrollController.dispose();
+    searchController.dispose();
     super.dispose();
   }
 
@@ -54,6 +58,15 @@ class TransfersListTabState extends ConsumerState<TransfersListTab>
     await ref.read(transfersListNotifierProvider(id).notifier).refresh();
   }
 
+  Future<void> refreshTransfersSilently() async {
+    final id = ref.read(sessionUserProvider).value?.id ?? '';
+    if (id.isEmpty) return;
+    searchController.clear();
+    await ref
+        .read(transfersListNotifierProvider(id).notifier)
+        .refreshSilently();
+  }
+
   @override
   Widget build(BuildContext context) {
     super.build(context);
@@ -61,12 +74,10 @@ class TransfersListTabState extends ConsumerState<TransfersListTab>
 
     return session.when(
       loading: () => Center(
-        child: LoadingTextWidget(
-          text: 'Cargando sesión...',
-          fontSize: 18,
-        ),
+        child: LoadingTextWidget(text: 'Cargando sesión...', fontSize: 18),
       ),
-      error: (_, __) => const Center(child: Text('No se pudo cargar el usuario')),
+      error: (_, __) =>
+          const Center(child: Text('No se pudo cargar el usuario')),
       data: (user) {
         final id = user.id ?? '';
         if (id.isEmpty) {
@@ -76,13 +87,31 @@ class TransfersListTabState extends ConsumerState<TransfersListTab>
         }
 
         final listState = ref.watch(transfersListNotifierProvider(id));
-        final listNotifier = ref.read(transfersListNotifierProvider(id).notifier);
+        final listNotifier = ref.read(
+          transfersListNotifierProvider(id).notifier,
+        );
 
         if (listState.isLoading && listState.transfers.isEmpty) {
           return Center(
             child: LoadingTextWidget(
               text: 'Cargando tus transferencias...',
               fontSize: 18,
+            ),
+          );
+        }
+
+        if (listState.errorMessage != null && listState.transfers.isEmpty) {
+          return Center(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(listState.errorMessage!, textAlign: TextAlign.center),
+                const SizedBox(height: 12),
+                ElevatedButton(
+                  onPressed: listNotifier.refresh,
+                  child: const Text('Reintentar'),
+                ),
+              ],
             ),
           );
         }
@@ -94,32 +123,39 @@ class TransfersListTabState extends ConsumerState<TransfersListTab>
             physics: const AlwaysScrollableScrollPhysics(),
             slivers: [
               SliverToBoxAdapter(child: _textFieldSearch(id, listNotifier)),
-              SliverList(
-                delegate: SliverChildBuilderDelegate(
-                  (context, index) {
-                    if (index < listState.transfers.length) {
-                      return _buildTransferItem(
-                        listState.transfers[index],
-                        id,
-                        listNotifier,
-                      );
-                    }
-                    if (!listState.hasMoreData) return null;
-                    return Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 20),
-                      child: Center(
-                        child: LoadingTextWidget(
-                          text: 'Cargando tus transferencias...',
-                          fontSize: 18,
+              if (listState.transfers.isEmpty)
+                const SliverFillRemaining(
+                  hasScrollBody: false,
+                  child: Center(
+                    child: Text('No tienes transferencias registradas.'),
+                  ),
+                )
+              else
+                SliverList(
+                  delegate: SliverChildBuilderDelegate(
+                    (context, index) {
+                      if (index < listState.transfers.length) {
+                        return _buildTransferItem(
+                          listState.transfers[index],
+                          id,
+                          listNotifier,
+                        );
+                      }
+                      return Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 20),
+                        child: Center(
+                          child: LoadingTextWidget(
+                            text: 'Cargando tus transferencias...',
+                            fontSize: 18,
+                          ),
                         ),
-                      ),
-                    );
-                  },
-                  childCount: listState.hasMoreData
-                      ? listState.transfers.length + 1
-                      : listState.transfers.length,
+                      );
+                    },
+                    childCount: listState.isLoading
+                        ? listState.transfers.length + 1
+                        : listState.transfers.length,
+                  ),
                 ),
-              ),
             ],
           ),
         );
@@ -142,7 +178,12 @@ class TransfersListTabState extends ConsumerState<TransfersListTab>
           ),
         );
         if (result == true && context.mounted) {
-          await listNotifier.refresh();
+          if (widget.onOperationCompleted != null) {
+            await widget.onOperationCompleted!();
+          } else {
+            searchController.clear();
+            await listNotifier.refreshSilently();
+          }
         }
       },
     );
@@ -153,13 +194,34 @@ class TransfersListTabState extends ConsumerState<TransfersListTab>
       width: MediaQuery.sizeOf(context).width,
       padding: const EdgeInsets.symmetric(vertical: 20, horizontal: 10),
       child: TextField(
-        onChanged: notifier.onSearchTextChanged,
+        controller: searchController,
+        textInputAction: TextInputAction.search,
+        onChanged: (_) => setState(() {}),
+        onSubmitted: notifier.search,
         decoration: InputDecoration(
-          prefixIcon: Icon(
-            Icons.search_sharp,
-            size: 25,
-            color: MyColors.secondyColor,
+          prefixIcon: IconButton(
+            tooltip: 'Buscar',
+            onPressed: () {
+              FocusScope.of(context).unfocus();
+              notifier.search(searchController.text);
+            },
+            icon: Icon(
+              Icons.search_sharp,
+              size: 25,
+              color: MyColors.secondyColor,
+            ),
           ),
+          suffixIcon: searchController.text.isEmpty
+              ? null
+              : IconButton(
+                  tooltip: 'Limpiar búsqueda',
+                  icon: const Icon(Icons.close),
+                  onPressed: () {
+                    searchController.clear();
+                    setState(() {});
+                    notifier.clearSearch();
+                  },
+                ),
           hintText: 'Buscar.. ',
           hintStyle: TextStyle(fontSize: 13, color: Colors.grey[500]),
           enabledBorder: OutlineInputBorder(

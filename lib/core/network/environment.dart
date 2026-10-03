@@ -1,7 +1,9 @@
 class Environment {
   // Un error comun es mandar con hhtps:// y son los ( // ) que no me permite conectar
 
-  static const String apiBonillaPortal = "https://equipoti-001-site1.ftempurl.com";
+  static const String apiBonillaPortal = "http://10.10.10.116:7291";
+
+  /// static const String apiBonillaPortal = "https://equipoti-001-site1.ftempurl.com";
 
   /// Backend logisitico con dominio propio Namecheap con Cloudfare
   /// static const String apiLogistics = "https://api.megaferreteriabonilla.com";

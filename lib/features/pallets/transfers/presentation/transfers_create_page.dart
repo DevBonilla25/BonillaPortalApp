@@ -1,4 +1,4 @@
-import 'dart:io';
+﻿import 'dart:io';
 
 import 'package:bonilla_portal/core/navigation/pallets_hub_routes.dart';
 import 'package:bonilla_portal/features/pallets/transfers/presentation/transfers_create_notifier.dart';
@@ -6,8 +6,6 @@ import 'package:bonilla_portal/features/pallets/domain/pallet.dart';
 import 'package:bonilla_portal/core/utils/my_colors.dart';
 import 'package:bonilla_portal/core/utils/my_snackbar.dart';
 import 'package:bonilla_portal/core/utils/utils.dart';
-import 'package:bonilla_portal/core/widgets/loading_text_widget.dart';
-import 'package:bonilla_portal/core/widgets/no_data_widget.dart';
 import 'package:dotted_border/dotted_border.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -19,11 +17,14 @@ class TransfersCreatePage extends ConsumerStatefulWidget {
   const TransfersCreatePage({Key? key}) : super(key: key);
 
   @override
-  ConsumerState<TransfersCreatePage> createState() => _TransfersCreatePageState();
+  ConsumerState<TransfersCreatePage> createState() =>
+      _TransfersCreatePageState();
 }
 
 class _TransfersCreatePageState extends ConsumerState<TransfersCreatePage> {
   final ScrollController _scrollController = ScrollController();
+  final TextEditingController _palletSearchController = TextEditingController();
+  bool _showEvidence = false;
 
   @override
   void initState() {
@@ -47,6 +48,7 @@ class _TransfersCreatePageState extends ConsumerState<TransfersCreatePage> {
   void dispose() {
     _scrollController.removeListener(_onScroll);
     _scrollController.dispose();
+    _palletSearchController.dispose();
     super.dispose();
   }
 
@@ -54,71 +56,65 @@ class _TransfersCreatePageState extends ConsumerState<TransfersCreatePage> {
   Widget build(BuildContext context) {
     final vm = ref.watch(transfersCreateNotifierProvider);
     final notifier = ref.read(transfersCreateNotifierProvider.notifier);
+    final useAdvancedPalletSelection = vm.useAdvancedPalletSelection;
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Nueva Transferencia'),
-      ),
-      body: vm.palletsLoading && vm.pallet.isEmpty && vm.user != null
-          ? const Center(child: CircularProgressIndicator())
-          : GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onTap: () {
-                if (vm.isSearchExpanded) {
-                  notifier.closeSearchOverlay();
-                }
-              },
-              child: Stack(
+      appBar: AppBar(title: const Text('Nueva Transferencia')),
+      body: CustomScrollView(
+        controller: _scrollController,
+        slivers: [
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 15),
+              child: Column(
                 children: [
-                  CustomScrollView(
-                    controller: _scrollController,
-                    slivers: [
-                      SliverToBoxAdapter(
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 15),
-                          child: Column(
-                            children: [
-                              _searchBar(context, vm, notifier),
-                              if (vm.selectedUserId.isNotEmpty)
-                                _selectedUserDisplay(vm),
-                              const SizedBox(height: 20),
-                              _addPaletPhoto(context, vm, notifier),
-                              const SizedBox(height: 20),
-                              _textCualquiera('Selecciona Pallets a Transferir', 16),
-                            ],
-                          ),
-                        ),
-                      ),
-                      SliverList(
-                        delegate: SliverChildBuilderDelegate(
-                          (context, index) {
-                            if (index < vm.pallet.length) {
-                              final pallet = vm.pallet[index];
-                              return _checkboxSelectorPallets(
-                                context,
-                                pallet,
-                                notifier,
-                              );
-                            }
-                            if (vm.palletsLoading) {
-                              return const Center(
-                                child: Padding(
-                                  padding: EdgeInsets.all(16),
-                                  child: CircularProgressIndicator(),
-                                ),
-                              );
-                            }
-                            return const SizedBox.shrink();
-                          },
-                          childCount: vm.pallet.length + (vm.palletsLoading ? 1 : 0),
-                        ),
-                      ),
-                    ],
+                  _searchBar(context, vm, notifier),
+                  if (vm.isSearchExpanded)
+                    _userListDropdown(context, vm, notifier),
+                  if (vm.selectedUserId.isNotEmpty)
+                    _selectedRecipientDisplay(vm),
+                  _sectionTitle(
+                    useAdvancedPalletSelection
+                        ? 'Busca y selecciona pallets'
+                        : 'Selecciona pallets',
                   ),
-                  if (vm.isSearchExpanded) _userListOverlay(context, vm, notifier),
+                  if (useAdvancedPalletSelection) ...[
+                    _palletSearchField(vm, notifier),
+                    const SizedBox(height: 10),
+                    _selectedPalletsList(vm, notifier),
+                    const SizedBox(height: 10),
+                    _textCualquiera('Resultados', 16),
+                  ],
+                  const SizedBox(height: 10),
                 ],
               ),
             ),
+          ),
+          SliverList(
+            delegate: SliverChildBuilderDelegate((context, index) {
+              if (index < vm.pallet.length) {
+                final pallet = vm.pallet[index];
+                return _checkboxSelectorPallets(context, pallet, notifier);
+              }
+              if (vm.palletsLoading) {
+                return const Center(
+                  child: Padding(
+                    padding: EdgeInsets.all(16),
+                    child: CircularProgressIndicator(),
+                  ),
+                );
+              }
+              return const SizedBox.shrink();
+            }, childCount: vm.pallet.length + (vm.palletsLoading ? 1 : 0)),
+          ),
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 15),
+              child: _evidenceSection(context, vm, notifier),
+            ),
+          ),
+        ],
+      ),
       bottomNavigationBar: Container(
         padding: const EdgeInsets.all(15),
         height: MediaQuery.of(context).size.height * 0.1,
@@ -128,6 +124,23 @@ class _TransfersCreatePageState extends ConsumerState<TransfersCreatePage> {
             _buttonCancel(context),
             _buttonTransfer(context, vm, notifier),
           ],
+        ),
+      ),
+    );
+  }
+
+  Widget _sectionTitle(String text) {
+    return Align(
+      alignment: Alignment.centerLeft,
+      child: Padding(
+        padding: const EdgeInsets.only(top: 18, bottom: 8),
+        child: Text(
+          text,
+          style: TextStyle(
+            color: MyColors.primarycolor,
+            fontSize: 16,
+            fontWeight: FontWeight.w700,
+          ),
         ),
       ),
     );
@@ -143,7 +156,9 @@ class _TransfersCreatePageState extends ConsumerState<TransfersCreatePage> {
       padding: const EdgeInsets.symmetric(vertical: 10),
       child: GestureDetector(
         onTap: () {
-          notifier.toggleSearchExpanded();
+          if (!vm.isSearchExpanded) {
+            notifier.toggleSearchExpanded();
+          }
           Future.delayed(const Duration(milliseconds: 200), () {
             if (!context.mounted) return;
             FocusScope.of(context).requestFocus(notifier.focusNode);
@@ -151,7 +166,7 @@ class _TransfersCreatePageState extends ConsumerState<TransfersCreatePage> {
         },
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 200),
-          height: vm.isSearchExpanded ? 80 : 50,
+          height: vm.isSearchExpanded ? 50 : 60,
           child: TextField(
             focusNode: notifier.focusNode,
             enabled: vm.isSearchExpanded,
@@ -168,76 +183,154 @@ class _TransfersCreatePageState extends ConsumerState<TransfersCreatePage> {
     );
   }
 
-  Widget _userListOverlay(
+  Widget _selectedRecipientDisplay(TransfersCreateUiState vm) {
+    final index = vm.users.indexWhere((user) => user.id == vm.selectedUserId);
+    if (index < 0) return const SizedBox.shrink();
+    final selected = vm.users[index];
+    return Align(
+      alignment: Alignment.centerLeft,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 6),
+        child: Text(
+          //  '${selected.razonSocial ?? ''} - '
+          '${selected.nombres ?? ''} ${selected.apellidos ?? ''} '
+          '- (${selected.rol ?? ''})',
+          style: TextStyle(
+            color: MyColors.secondyColor,
+            fontSize: 15,
+            fontWeight: FontWeight.w500,
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _userListDropdown(
     BuildContext context,
     TransfersCreateUiState vm,
     TransfersCreateNotifier notifier,
   ) {
     final filtered = notifier.filteredUsers();
 
-    return Positioned(
-      top: 100,
-      left: 10,
-      right: 10,
-      child: Container(
-        height: MediaQuery.of(context).size.height * 0.35,
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(8),
-          border: Border.all(color: Colors.grey),
-          boxShadow: const [
-            BoxShadow(
-              color: Colors.black12,
-              blurRadius: 5,
-              spreadRadius: 2,
-            ),
-          ],
-        ),
-        child: vm.usersLoading
-            ? Center(
-                child: LoadingTextWidget(text: 'Cargando usuarios...', fontSize: 18),
-              )
-            : vm.errorMessage.isNotEmpty
-                ? Center(child: NoDataWidget(text: vm.errorMessage))
-                : filtered.isEmpty
-                    ? const Center(
-                        child: Text(
-                          'No se encontraron usuarios.',
-                          style: TextStyle(fontSize: 16, color: Colors.grey),
-                        ),
-                      )
-                    : ListView.builder(
-                        shrinkWrap: true,
-                        itemCount: filtered.length,
-                        itemBuilder: (context, index) {
-                          final user = filtered[index];
-                          return ListTile(
-                            title: Text(
-                              '${user.nombres} ${user.apellidos}',
-                              style: TextStyle(color: MyColors.secondyColor),
-                            ),
-                            subtitle: Text('${user.razonSocial} - ${user.rol}'),
-                            onTap: () => notifier.selectUser(user),
-                          );
-                        },
-                      ),
+    return Container(
+      height: MediaQuery.of(context).size.height * 0.35,
+      margin: const EdgeInsets.only(bottom: 10),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: Colors.grey),
+        boxShadow: const [
+          BoxShadow(color: Colors.black12, blurRadius: 5, spreadRadius: 2),
+        ],
       ),
+      child: vm.usersLoading
+          ? const Center(child: CircularProgressIndicator())
+          : vm.errorMessage.isNotEmpty
+          ? Center(child: Text(vm.errorMessage))
+          : filtered.isEmpty
+          ? const Center(
+              child: Text(
+                'No se encontraron usuarios.',
+                style: TextStyle(fontSize: 16, color: Colors.grey),
+              ),
+            )
+          : ListView.builder(
+              shrinkWrap: true,
+              itemCount: filtered.length,
+              itemBuilder: (context, index) {
+                final user = filtered[index];
+                return ListTile(
+                  title: Text(
+                    '${user.nombres} ${user.apellidos}',
+                    style: TextStyle(color: MyColors.secondyColor),
+                  ),
+                  subtitle: Text('${user.razonSocial} - ${user.rol}'),
+                  onTap: () => notifier.selectUser(user),
+                );
+              },
+            ),
     );
   }
 
-  Widget _selectedUserDisplay(TransfersCreateUiState vm) {
-    final idx = vm.users.indexWhere((u) => u.id == vm.selectedUserId);
-    if (idx == -1) return const SizedBox.shrink();
-    final selectedUser = vm.users[idx];
+  Widget _selectedPalletsList(
+    TransfersCreateUiState vm,
+    TransfersCreateNotifier notifier,
+  ) {
+    if (vm.selectedPallets.isEmpty) return const SizedBox.shrink();
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _textCualquiera('Usuario a enviar:', 16),
-        Text(
-          '${selectedUser.razonSocial ?? ''} - ${selectedUser.nombres ?? ''} ${selectedUser.apellidos ?? ''} - (${selectedUser.rol ?? ''})',
-          style: TextStyle(color: MyColors.secondyColor, fontSize: 15),
+        _textCualquiera(
+          'Pallets seleccionados (${vm.selectedPallets.length})',
+          15,
         ),
-        const SizedBox(height: 12),
+        ...vm.selectedPallets.indexed.map((entry) {
+          final index = entry.$1;
+          final pallet = entry.$2;
+          return ListTile(
+            dense: true,
+            contentPadding: EdgeInsets.zero,
+            minVerticalPadding: 0,
+            visualDensity: const VisualDensity(horizontal: -2, vertical: -4),
+            leading: SizedBox(
+              width: 48,
+              child: Row(
+                children: [
+                  SizedBox(
+                    width: 20,
+                    child: Text(
+                      '${index + 1}.',
+                      textAlign: TextAlign.right,
+                      style: const TextStyle(color: Colors.grey),
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                  Image.asset('assets/img/pallet.png', width: 22, height: 22),
+                ],
+              ),
+            ),
+            title: Text(
+              pallet.descripcion ?? '',
+              style: const TextStyle(fontSize: 14),
+            ),
+            trailing: IconButton(
+              tooltip: 'Quitar pallet',
+              padding: EdgeInsets.zero,
+              constraints: const BoxConstraints.tightFor(width: 36, height: 36),
+              icon: const Icon(
+                Icons.delete_outline,
+                color: Colors.red,
+                size: 21,
+              ),
+              onPressed: () => notifier.handleCheckboxChange(false, pallet),
+            ),
+          );
+        }),
+      ],
+    );
+  }
+
+  Widget _evidenceSection(
+    BuildContext context,
+    TransfersCreateUiState vm,
+    TransfersCreateNotifier notifier,
+  ) {
+    final expanded = _showEvidence || vm.imagePath?.isNotEmpty == true;
+    return Column(
+      children: [
+        ListTile(
+          contentPadding: const EdgeInsets.symmetric(horizontal: 8),
+          leading: Icon(
+            Icons.photo_camera_outlined,
+            color: MyColors.secondyColor,
+          ),
+          title: const Text('3. Evidencia opcional'),
+          //  subtitle: const Text('Añade una fotografía si existe una novedad'),
+          trailing: Icon(expanded ? Icons.expand_less : Icons.expand_more),
+          onTap: () => setState(() => _showEvidence = !_showEvidence),
+        ),
+        const SizedBox(height: 10),
+        if (expanded) _addPaletPhoto(context, vm, notifier),
       ],
     );
   }
@@ -264,10 +357,7 @@ class _TransfersCreatePageState extends ConsumerState<TransfersCreatePage> {
               if (vm.imagePath != null && vm.imagePath!.isNotEmpty)
                 ClipRRect(
                   borderRadius: BorderRadius.circular(10),
-                  child: Image.file(
-                    File(vm.imagePath!),
-                    fit: BoxFit.cover,
-                  ),
+                  child: Image.file(File(vm.imagePath!), fit: BoxFit.cover),
                 )
               else
                 const Padding(
@@ -278,7 +368,10 @@ class _TransfersCreatePageState extends ConsumerState<TransfersCreatePage> {
                       Icon(Icons.photo, size: 65, color: Colors.grey),
                       Text(
                         'Añadir foto del Pallet',
-                        style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
+                        style: TextStyle(
+                          fontSize: 17,
+                          fontWeight: FontWeight.bold,
+                        ),
                       ),
                       Text('Siempre y cuando existan novedades'),
                     ],
@@ -291,7 +384,10 @@ class _TransfersCreatePageState extends ConsumerState<TransfersCreatePage> {
     );
   }
 
-  void _showImagePickerDialog(BuildContext context, TransfersCreateNotifier notifier) {
+  void _showImagePickerDialog(
+    BuildContext context,
+    TransfersCreateNotifier notifier,
+  ) {
     final style = ElevatedButton.styleFrom(
       backgroundColor: MyColors.secondyColor,
       foregroundColor: Colors.white,
@@ -346,7 +442,11 @@ class _TransfersCreatePageState extends ConsumerState<TransfersCreatePage> {
             ],
           ),
           child: ListTile(
-            leading: Image.asset('assets/img/pallet.png', width: 30, height: 30),
+            leading: Image.asset(
+              'assets/img/pallet.png',
+              width: 30,
+              height: 30,
+            ),
             title: Text(pallet.descripcion ?? ''),
             trailing: Checkbox(
               activeColor: Colors.green,
@@ -358,6 +458,45 @@ class _TransfersCreatePageState extends ConsumerState<TransfersCreatePage> {
           ),
         ),
       ],
+    );
+  }
+
+  Widget _palletSearchField(
+    TransfersCreateUiState vm,
+    TransfersCreateNotifier notifier,
+  ) {
+    return TextField(
+      controller: _palletSearchController,
+      onChanged: notifier.onPalletSearchChanged,
+      decoration: InputDecoration(
+        prefixIcon: Icon(
+          Icons.search_sharp,
+          size: 25,
+          color: MyColors.secondyColor,
+        ),
+        suffixIcon: vm.palletSearchTerm.isEmpty
+            ? null
+            : IconButton(
+                tooltip: 'Limpiar búsqueda',
+                icon: const Icon(Icons.close),
+                color: MyColors.primarycolor,
+                onPressed: () {
+                  _palletSearchController.clear();
+                  notifier.clearPalletSearch();
+                },
+              ),
+        hintText: 'Buscar pallets...',
+        hintStyle: TextStyle(fontSize: 13, color: Colors.grey[500]),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(25),
+          borderSide: BorderSide(color: MyColors.secondyColor),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(5),
+          borderSide: BorderSide(color: MyColors.secondyColor),
+        ),
+        contentPadding: const EdgeInsets.all(1),
+      ),
     );
   }
 
@@ -375,7 +514,7 @@ class _TransfersCreatePageState extends ConsumerState<TransfersCreatePage> {
               fontSize: fontSize,
               fontWeight: FontWeight.w700,
               letterSpacing: 0.09,
-              color: MyColors.primarycolor,
+              color: MyColors.secondyColor,
             ),
           ),
         ],
@@ -390,9 +529,7 @@ class _TransfersCreatePageState extends ConsumerState<TransfersCreatePage> {
         height: 50,
         onPressed: () => Navigator.pop(context),
         color: MyColors.primarycolor,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(50),
-        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(50)),
         child: const Center(
           child: Text('Cancelar', style: TextStyle(color: Colors.white)),
         ),
@@ -413,14 +550,21 @@ class _TransfersCreatePageState extends ConsumerState<TransfersCreatePage> {
         title: Text(title),
         content: Text(
           content,
-          style: const TextStyle(color: Colors.black45, fontSize: 15, wordSpacing: 1.5),
+          style: const TextStyle(
+            color: Colors.black45,
+            fontSize: 15,
+            wordSpacing: 1.5,
+          ),
         ),
         actionsAlignment: MainAxisAlignment.spaceEvenly,
         actions: [
           MaterialButton(
             color: MyColors.primarycolor,
             onPressed: () => Navigator.pop(ctx),
-            child: const Text('Cancelar', style: TextStyle(color: Colors.white)),
+            child: const Text(
+              'Cancelar',
+              style: TextStyle(color: Colors.white),
+            ),
           ),
           MaterialButton(
             color: MyColors.secondyColor,
@@ -428,7 +572,10 @@ class _TransfersCreatePageState extends ConsumerState<TransfersCreatePage> {
               Navigator.pop(ctx);
               onConfirm();
             },
-            child: Text(textButton, style: const TextStyle(color: Colors.white)),
+            child: Text(
+              textButton,
+              style: const TextStyle(color: Colors.white),
+            ),
           ),
         ],
       ),
@@ -445,8 +592,7 @@ class _TransfersCreatePageState extends ConsumerState<TransfersCreatePage> {
       child: MaterialButton(
         height: 50,
         onPressed: () {
-          if (vm.selectedUserId.isEmpty ||
-              vm.pallet.where((p) => p.isSelected == true).isEmpty) {
+          if (vm.selectedUserId.isEmpty || vm.selectedPallets.isEmpty) {
             MySnackbar.show(
               context,
               'Para generar la transferencia, seleccione un usuario y al menos un pallet',
@@ -462,15 +608,21 @@ class _TransfersCreatePageState extends ConsumerState<TransfersCreatePage> {
           );
         },
         color: MyColors.secondyColor,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(50),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(50)),
+        child: Text(
+          vm.selectedPallets.isEmpty
+              ? 'Transferir'
+              : 'Transferir ${vm.selectedPallets.length}',
+          style: const TextStyle(color: Colors.white),
         ),
-        child: const Text('Transferir', style: TextStyle(color: Colors.white)),
       ),
     );
   }
 
-  Future<void> _submitTransfer(BuildContext context, TransfersCreateNotifier notifier) async {
+  Future<void> _submitTransfer(
+    BuildContext context,
+    TransfersCreateNotifier notifier,
+  ) async {
     showDialog<void>(
       context: context,
       barrierDismissible: false,
@@ -484,27 +636,23 @@ class _TransfersCreatePageState extends ConsumerState<TransfersCreatePage> {
     );
 
     try {
-      final success = await notifier.submitTransfer();
+      final result = await notifier.submitTransfer();
       if (!context.mounted) return;
       Navigator.of(context).pop();
 
-      if (success) {
-        Fluttertoast.showToast(msg: 'Transferencia creada con éxito');
-        notifier.sendNotificationToReceiver();
-        _returnAfterTransferCreated(context);
-      } else {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Error al crear la transferencia. Inténtalo de nuevo.'),
-          ),
-        );
-      }
+      Fluttertoast.showToast(
+        msg: result.message.isEmpty
+            ? 'Transferencia creada con éxito'
+            : result.message,
+      );
+      notifier.sendNotificationToReceiver();
+      _returnAfterTransferCreated(context);
     } catch (e) {
       if (!context.mounted) return;
       Navigator.of(context).pop();
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Error durante el envío: $e')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(e.toString())));
     }
   }
 

@@ -21,6 +21,7 @@ class TransfersCreateUiState {
     this.user,
     this.users = const [],
     this.pallet = const [],
+    this.selectedPallets = const [],
     this.selectedUserId = '',
     this.selectedUserName = '',
     this.selectedUserLastName = '',
@@ -30,7 +31,9 @@ class TransfersCreateUiState {
     this.usersLoading = false,
     this.palletCurrentPage = 1,
     this.palletHasMore = true,
+    this.useAdvancedPalletSelection = false,
     this.searchQuery = '',
+    this.palletSearchTerm = '',
     this.errorMessage = '',
     this.imagePath,
   });
@@ -38,6 +41,7 @@ class TransfersCreateUiState {
   final User? user;
   final List<User> users;
   final List<Pallet> pallet;
+  final List<Pallet> selectedPallets;
   final String selectedUserId;
   final String selectedUserName;
   final String selectedUserLastName;
@@ -47,7 +51,9 @@ class TransfersCreateUiState {
   final bool usersLoading;
   final int palletCurrentPage;
   final bool palletHasMore;
+  final bool useAdvancedPalletSelection;
   final String searchQuery;
+  final String palletSearchTerm;
   final String errorMessage;
   final String? imagePath;
 
@@ -55,6 +61,7 @@ class TransfersCreateUiState {
     User? user,
     List<User>? users,
     List<Pallet>? pallet,
+    List<Pallet>? selectedPallets,
     String? selectedUserId,
     String? selectedUserName,
     String? selectedUserLastName,
@@ -64,7 +71,9 @@ class TransfersCreateUiState {
     bool? usersLoading,
     int? palletCurrentPage,
     bool? palletHasMore,
+    bool? useAdvancedPalletSelection,
     String? searchQuery,
+    String? palletSearchTerm,
     String? errorMessage,
     String? imagePath,
     bool clearImage = false,
@@ -73,6 +82,7 @@ class TransfersCreateUiState {
       user: user ?? this.user,
       users: users ?? this.users,
       pallet: pallet ?? this.pallet,
+      selectedPallets: selectedPallets ?? this.selectedPallets,
       selectedUserId: selectedUserId ?? this.selectedUserId,
       selectedUserName: selectedUserName ?? this.selectedUserName,
       selectedUserLastName: selectedUserLastName ?? this.selectedUserLastName,
@@ -82,25 +92,41 @@ class TransfersCreateUiState {
       usersLoading: usersLoading ?? this.usersLoading,
       palletCurrentPage: palletCurrentPage ?? this.palletCurrentPage,
       palletHasMore: palletHasMore ?? this.palletHasMore,
+      useAdvancedPalletSelection:
+          useAdvancedPalletSelection ?? this.useAdvancedPalletSelection,
       searchQuery: searchQuery ?? this.searchQuery,
+      palletSearchTerm: palletSearchTerm ?? this.palletSearchTerm,
       errorMessage: errorMessage ?? this.errorMessage,
       imagePath: clearImage ? null : (imagePath ?? this.imagePath),
     );
   }
 }
 
+class TransferSubmitResult {
+  const TransferSubmitResult({required this.message});
+
+  final String message;
+}
+
 /// ViewModel: usuarios, pallets del usuario, imagen opcional y envío (Dio).
-class TransfersCreateNotifier extends AutoDisposeNotifier<TransfersCreateUiState> {
+class TransfersCreateNotifier
+    extends AutoDisposeNotifier<TransfersCreateUiState> {
+  static const _advancedPageSize = 10;
+  static const _simpleModeLimit = 30;
+
   final FocusNode focusNode = FocusNode();
   final UsersProvider _usersProvider = UsersProvider();
   StreamSubscription<ConnectivityResult>? _connSub;
+  Timer? _palletSearchDebounce;
   final Connectivity _connectivity = Connectivity();
   bool _palletRequestInFlight = false;
+  bool _pendingPalletLoad = false;
 
   @override
   TransfersCreateUiState build() {
     ref.onDispose(() {
       _connSub?.cancel();
+      _palletSearchDebounce?.cancel();
       focusNode.dispose();
     });
 
@@ -126,10 +152,23 @@ class TransfersCreateNotifier extends AutoDisposeNotifier<TransfersCreateUiState
       );
       return;
     }
-    state = state.copyWith(user: user);
+    state = state.copyWith(
+      user: user,
+      useAdvancedPalletSelection: _isBodeguero(user),
+    );
     await pushNotificationsProvider.initPushNotifications();
     await fetchUsers();
     await loadPalletsById();
+  }
+
+  bool _isBodeguero(User user) {
+    return (user.rol ?? '').trim().toLowerCase() == 'bodeguero';
+  }
+
+  int get _palletPageSize {
+    final user = state.user;
+    if (user != null && _isBodeguero(user)) return _advancedPageSize;
+    return _simpleModeLimit + 1;
   }
 
   Future<void> _reloadPaletsFromStart() async {
@@ -137,6 +176,8 @@ class TransfersCreateNotifier extends AutoDisposeNotifier<TransfersCreateUiState
       palletCurrentPage: 1,
       palletHasMore: true,
       pallet: const [],
+      selectedPallets: const [],
+      palletSearchTerm: '',
     );
     await loadPalletsById();
   }
@@ -169,19 +210,22 @@ class TransfersCreateNotifier extends AutoDisposeNotifier<TransfersCreateUiState
       }
       state = state.copyWith(users: users, usersLoading: false);
     } catch (e) {
-      state = state.copyWith(
-        usersLoading: false,
-        errorMessage: e.toString(),
-      );
+      state = state.copyWith(usersLoading: false, errorMessage: e.toString());
     }
   }
 
   Future<void> loadPalletsById() async {
     final uid = state.user?.id ?? '';
     if (uid.isEmpty) return;
-    if (_palletRequestInFlight) return;
+    if (_palletRequestInFlight) {
+      _pendingPalletLoad = true;
+      return;
+    }
     if (!state.palletHasMore) return;
 
+    final requestedPage = state.palletCurrentPage;
+    final requestedSearchTerm = state.palletSearchTerm;
+    final requestedPageSize = _palletPageSize;
     _palletRequestInFlight = true;
     state = state.copyWith(palletsLoading: true);
 
@@ -189,31 +233,65 @@ class TransfersCreateNotifier extends AutoDisposeNotifier<TransfersCreateUiState
       final repo = ref.read(palletsRepositoryProvider);
       final newPallets = await repo.getPaletsByUser(
         uid,
-        page: state.palletCurrentPage,
-        pageSize: 10,
+        searchTerm: requestedSearchTerm,
+        page: requestedPage,
+        pageSize: requestedPageSize,
       );
+
+      if (requestedSearchTerm != state.palletSearchTerm ||
+          requestedPage != state.palletCurrentPage) {
+        return;
+      }
 
       if (newPallets.isEmpty) {
         state = state.copyWith(
           palletsLoading: false,
           palletHasMore: false,
-          pallet: state.palletCurrentPage == 1 ? const [] : state.pallet,
+          pallet: requestedPage == 1 ? const [] : state.pallet,
         );
       } else {
-        final merged = state.palletCurrentPage == 1
-            ? List<Pallet>.from(newPallets)
-            : [...state.pallet, ...newPallets];
+        final selectedIds = state.selectedPallets.map((p) => p.id).toSet();
+        for (final pallet in newPallets) {
+          pallet.isSelected = selectedIds.contains(pallet.id);
+        }
+        final merged = requestedPage == 1
+            ? <Pallet>[]
+            : List<Pallet>.from(state.pallet);
+        final knownIds = merged.map((pallet) => pallet.id).toSet();
+        var addedCount = 0;
+        for (final pallet in newPallets) {
+          if (pallet.id != null && knownIds.add(pallet.id)) {
+            merged.add(pallet);
+            addedCount++;
+          }
+        }
+        final shouldUseAdvancedSelection =
+            state.useAdvancedPalletSelection ||
+            (requestedPage == 1 &&
+                requestedSearchTerm.isEmpty &&
+                newPallets.length > _simpleModeLimit);
         state = state.copyWith(
           palletsLoading: false,
-          palletHasMore: newPallets.length >= 10,
-          palletCurrentPage: state.palletCurrentPage + 1,
+          palletHasMore:
+              newPallets.length >= requestedPageSize && addedCount > 0,
+          palletCurrentPage: requestedPage + 1,
           pallet: merged,
+          useAdvancedPalletSelection: shouldUseAdvancedSelection,
         );
       }
     } catch (e) {
-      state = state.copyWith(palletsLoading: false, errorMessage: e.toString());
+      if (requestedSearchTerm == state.palletSearchTerm) {
+        state = state.copyWith(
+          palletsLoading: false,
+          errorMessage: e.toString(),
+        );
+      }
     } finally {
       _palletRequestInFlight = false;
+      if (_pendingPalletLoad) {
+        _pendingPalletLoad = false;
+        unawaited(loadPalletsById());
+      }
     }
   }
 
@@ -254,7 +332,42 @@ class TransfersCreateNotifier extends AutoDisposeNotifier<TransfersCreateUiState
 
   void handleCheckboxChange(bool isSelected, Pallet pallet) {
     pallet.isSelected = isSelected;
-    state = state.copyWith(pallet: [...state.pallet]);
+    final selected = List<Pallet>.from(state.selectedPallets);
+    if (isSelected) {
+      if (!selected.any((current) => current.id == pallet.id)) {
+        selected.add(pallet);
+      }
+    } else {
+      selected.removeWhere((current) => current.id == pallet.id);
+    }
+    state = state.copyWith(
+      pallet: [...state.pallet],
+      selectedPallets: selected,
+    );
+  }
+
+  void onPalletSearchChanged(String text) {
+    _palletSearchDebounce?.cancel();
+    _palletSearchDebounce = Timer(const Duration(milliseconds: 600), () {
+      state = state.copyWith(
+        palletSearchTerm: text.trim(),
+        palletCurrentPage: 1,
+        palletHasMore: true,
+        pallet: const [],
+      );
+      loadPalletsById();
+    });
+  }
+
+  Future<void> clearPalletSearch() async {
+    _palletSearchDebounce?.cancel();
+    state = state.copyWith(
+      palletSearchTerm: '',
+      palletCurrentPage: 1,
+      palletHasMore: true,
+      pallet: const [],
+    );
+    await loadPalletsById();
   }
 
   Future<void> pickImage(ImageSource source, BuildContext dialogContext) async {
@@ -264,12 +377,16 @@ class TransfersCreateNotifier extends AutoDisposeNotifier<TransfersCreateUiState
     state = state.copyWith(imagePath: picked.path);
   }
 
-  Future<bool> submitTransfer() async {
+  Future<TransferSubmitResult> submitTransfer() async {
     final user = state.user;
-    if (user == null || (user.id ?? '').isEmpty) return false;
-    if (state.selectedUserId.isEmpty) return false;
-    final selected = state.pallet.where((p) => p.isSelected == true).toList();
-    if (selected.isEmpty) return false;
+    if (user == null || (user.id ?? '').isEmpty) {
+      throw Exception('La sesión del usuario no es válida.');
+    }
+    if (state.selectedUserId.isEmpty) {
+      throw Exception('Selecciona el usuario receptor.');
+    }
+    final selected = state.selectedPallets;
+    if (selected.isEmpty) throw Exception('Selecciona al menos un pallet.');
 
     final transfer = Transfer(
       codigoInterno: DateTime.now().toString(),
@@ -286,9 +403,13 @@ class TransfersCreateNotifier extends AutoDisposeNotifier<TransfersCreateUiState
       ),
     );
 
-    final file =
-        state.imagePath != null && state.imagePath!.isNotEmpty ? File(state.imagePath!) : null;
-    return ref.read(transfersRepositoryProvider).createTransferWithImage(transfer, file);
+    final file = state.imagePath != null && state.imagePath!.isNotEmpty
+        ? File(state.imagePath!)
+        : null;
+    final response = await ref
+        .read(transfersRepositoryProvider)
+        .createTransferWithImage(transfer, file);
+    return TransferSubmitResult(message: response.message ?? '');
   }
 
   void sendNotificationToReceiver() {
@@ -304,6 +425,7 @@ class TransfersCreateNotifier extends AutoDisposeNotifier<TransfersCreateUiState
 }
 
 final transfersCreateNotifierProvider =
-    NotifierProvider.autoDispose<TransfersCreateNotifier, TransfersCreateUiState>(
-  TransfersCreateNotifier.new,
-);
+    NotifierProvider.autoDispose<
+      TransfersCreateNotifier,
+      TransfersCreateUiState
+    >(TransfersCreateNotifier.new);

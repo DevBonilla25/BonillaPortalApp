@@ -99,9 +99,7 @@ class _TransfersDetailPageState extends ConsumerState<TransfersDetailPage> {
 
   Widget _viewTransferPhoto(Transfer transfer) {
     return Container(
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(8),
-      ),
+      decoration: BoxDecoration(borderRadius: BorderRadius.circular(8)),
       child: SizedBox(
         width: double.infinity,
         height: 200,
@@ -127,6 +125,7 @@ class _TransfersDetailPageState extends ConsumerState<TransfersDetailPage> {
   }
 
   Widget _cardInfoTransfer(Transfer transfer) {
+    final tieneImagen = transfer.foto?.isNotEmpty == true;
     return SingleChildScrollView(
       child: Column(
         children: [
@@ -145,13 +144,16 @@ class _TransfersDetailPageState extends ConsumerState<TransfersDetailPage> {
                       child: ClipRRect(
                         borderRadius: BorderRadius.circular(15),
                         child: FadeInImage(
-                          image: (transfer.fotoFile != null &&
+                          image:
+                              (transfer.fotoFile != null &&
                                   transfer.fotoFile!.isNotEmpty)
                               ? NetworkImage(transfer.fotoFile!)
                               : const AssetImage('assets/img/pallet.png'),
                           fit: BoxFit.contain,
                           fadeInDuration: const Duration(milliseconds: 50),
-                          placeholder: const AssetImage('assets/img/pallet.png'),
+                          placeholder: const AssetImage(
+                            'assets/img/pallet.png',
+                          ),
                           imageErrorBuilder: (_, __, ___) => Image.asset(
                             'assets/img/pallet.png',
                             fit: BoxFit.contain,
@@ -159,49 +161,70 @@ class _TransfersDetailPageState extends ConsumerState<TransfersDetailPage> {
                         ),
                       ),
                     ),
-                    Container(
-                      padding: EdgeInsets.zero,
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.spaceAround,
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          _buildTextInfTransf(
-                            'ID: ',
-                            transfer.codigoInterno ?? '',
-                          ),
-                          Row(
-                            children: [
-                              _buildTextInfTransf('Estado:     ', ''),
-                              _buttonPorRecibir(transfer),
-                            ],
-                          ),
-                        ],
+                    Expanded(
+                      child: Container(
+                        padding: EdgeInsets.zero,
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.spaceAround,
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            _buildTextInfTransf(
+                              'ID: ',
+                              transfer.codigoInterno ?? '',
+                              icon: Icons.tag,
+                            ),
+                            Row(
+                              crossAxisAlignment: CrossAxisAlignment.center,
+                              children: [
+                                Text(
+                                  'Estado:',
+                                  style: TextStyle(
+                                    color: MyColors.secondyColor,
+                                    fontWeight: FontWeight.w600,
+                                    fontSize: 15,
+                                  ),
+                                ),
+                                const SizedBox(width: 6),
+                                Expanded(child: _statusBadge(transfer)),
+                              ],
+                            ),
+                          ],
+                        ),
                       ),
                     ),
                   ],
                 ),
                 Container(
-                  padding:
-                      const EdgeInsets.symmetric(vertical: 0, horizontal: 10),
+                  padding: const EdgeInsets.symmetric(
+                    vertical: 0,
+                    horizontal: 10,
+                  ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      _viewTransferPhoto(transfer),
-                      const SizedBox(height: 10),
+                      if (tieneImagen) ...[
+                        _viewTransferPhoto(transfer),
+                        const SizedBox(height: 10),
+                      ],
                       _buildTextInfTransf(
-                        'Envia Usuario: ',
+                        'Envia: ',
                         transfer.nombreUserEnvia ?? '',
+                        icon: Icons.person_outline,
                       ),
-                      _buildDateText('Fecha Envío: ', transfer.fechaEnvio),
+                      _buildDateText('Envío: ', transfer.fechaEnvio),
                       _buildTextInfTransf(
-                        'Recibe Usuario: ',
+                        'Recibe: ',
                         transfer.nombreUserRecibe ??
                             transfer.idUserRecibe ??
                             '',
+                        icon: Icons.person_outline,
                       ),
-                      _buildDateText('Fecha Recibido: ', transfer.fechaRecibo),
-                      _buildDateText('Fecha Rechazado: ', transfer.fechaRechazo),
-                      _buildDateText('Fecha Anulado: ', transfer.fechaAnulado),
+                      _buildDateText('Recibido: ', transfer.fechaRecibo),
+                      _buildDateText(
+                        'Rechazado: ',
+                        transfer.fechaRechazo,
+                      ),
+                      _buildDateText('Anulado: ', transfer.fechaAnulado),
                       _buildTextInfTransf('Palets Transferidos: ', ''),
                       _listPalets(transfer.palets ?? []),
                       const SizedBox(height: 15),
@@ -270,8 +293,9 @@ class _TransfersDetailPageState extends ConsumerState<TransfersDetailPage> {
     Transfer transfer,
     User user,
   ) {
-    final tipoOperacion =
-        transfer.descEstado == 'Por recibir' ? 'transferencia' : 'reclamo';
+    final tipoOperacion = transfer.descEstado == 'Por recibir'
+        ? 'transferencia'
+        : 'reclamo';
     final notifier = ref.read(transferDetailProvider(_arg).notifier);
 
     if (transfer.descEstado != 'Por recibir' &&
@@ -285,24 +309,14 @@ class _TransfersDetailPageState extends ConsumerState<TransfersDetailPage> {
           _alertConfirm(
             'Confirmación',
             '¿Confirma anular esta $tipoOperacion?',
-            () => notifier.anular(
-              context,
-              user,
-              _obsCtrl.text,
-              tipoOperacion,
-            ),
+            () => notifier.anular(context, user, _obsCtrl.text, tipoOperacion),
             'Anular',
           );
         },
         color: Colors.red,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(50),
-        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(50)),
         child: const Center(
-          child: Text(
-            'Anular',
-            style: TextStyle(color: Colors.white),
-          ),
+          child: Text('Anular', style: TextStyle(color: Colors.white)),
         ),
       );
     }
@@ -331,10 +345,7 @@ class _TransfersDetailPageState extends ConsumerState<TransfersDetailPage> {
                 borderRadius: BorderRadius.circular(50),
               ),
               child: const Center(
-                child: Text(
-                  'Rechazar',
-                  style: TextStyle(color: Colors.white),
-                ),
+                child: Text('Rechazar', style: TextStyle(color: Colors.white)),
               ),
             ),
           ),
@@ -359,10 +370,7 @@ class _TransfersDetailPageState extends ConsumerState<TransfersDetailPage> {
                 borderRadius: BorderRadius.circular(50),
               ),
               child: const Center(
-                child: Text(
-                  'Aceptar',
-                  style: TextStyle(color: Colors.white),
-                ),
+                child: Text('Aceptar', style: TextStyle(color: Colors.white)),
               ),
             ),
           ),
@@ -373,25 +381,27 @@ class _TransfersDetailPageState extends ConsumerState<TransfersDetailPage> {
     return Container();
   }
 
-  Widget _buttonPorRecibir(Transfer transfer) {
-    return MaterialButton(
-      height: 35,
-      onPressed: () {
-        if (transfer.descEstado == 'Por Recibir') {
-          // Reservado para acción futura
-        }
-      },
-      color: TransferDetailAsyncNotifier.colorForStatus(transfer.descEstado),
-      shape: RoundedRectangleBorder(
+  Widget _statusBadge(Transfer transfer) {
+    return Container(
+      constraints: const BoxConstraints(minHeight: 35),
+      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
+      margin: const EdgeInsets.only(right: 16),
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: TransferDetailAsyncNotifier.colorForStatus(transfer.descEstado),
         borderRadius: BorderRadius.circular(7),
+        boxShadow: const [
+          BoxShadow(color: Colors.black26, blurRadius: 4, offset: Offset(0, 2)),
+        ],
       ),
       child: Center(
         child: Text(
           transfer.descEstado ?? '',
-          style: const TextStyle(
-            color: Colors.white,
-            fontSize: 12,
-          ),
+          maxLines: 2,
+          softWrap: true,
+          overflow: TextOverflow.ellipsis,
+          textAlign: TextAlign.center,
+          style: const TextStyle(color: Colors.white, fontSize: 12),
         ),
       ),
     );
@@ -400,9 +410,11 @@ class _TransfersDetailPageState extends ConsumerState<TransfersDetailPage> {
   Widget _listPalets(List<Pallet> pallets) {
     return ListView.builder(
       shrinkWrap: true,
+      padding: EdgeInsets.zero,
       physics: const NeverScrollableScrollPhysics(),
       itemCount: pallets.length,
       itemBuilder: (context, index) {
+        final pallet = pallets[index];
         return Container(
           padding: const EdgeInsets.all(2),
           margin: const EdgeInsets.all(2),
@@ -419,11 +431,31 @@ class _TransfersDetailPageState extends ConsumerState<TransfersDetailPage> {
             ],
           ),
           child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceAround,
             children: [
+              const SizedBox(width: 10),
+              Text(
+                '${index + 1}',
+                style: const TextStyle(fontSize: 12, color: Colors.grey),
+              ),
+              const SizedBox(width: 8),
               Image.asset('assets/img/pallet.png', width: 20, height: 20),
-              Text(pallets[index].descripcion ?? ''),
-              const Icon(Icons.check, color: Colors.green),
+              const SizedBox(width: 6),
+              Expanded(child: Text(pallet.descripcion ?? '')),
+              if (pallet.descEstadoDetalle?.isNotEmpty == true)
+                Text(
+                  pallet.descEstadoDetalle!,
+                  style: const TextStyle(fontSize: 12, color: Colors.grey),
+                ),
+              const SizedBox(width: 8),
+              Icon(
+                pallet.descEstadoDetalle == 'Rechazado'
+                    ? Icons.cancel
+                    : Icons.check_circle,
+                color: pallet.descEstadoDetalle == 'Rechazado'
+                    ? Colors.red
+                    : Colors.green,
+              ),
+              const SizedBox(width: 10),
             ],
           ),
         );
@@ -452,30 +484,45 @@ class _TransfersDetailPageState extends ConsumerState<TransfersDetailPage> {
     );
   }
 
-  Widget _buildTextInfTransf(String title, String? description) {
+  Widget _buildTextInfTransf(
+    String title,
+    String? description, {
+    IconData? icon,
+  }) {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 6),
-      child: RichText(
-        text: TextSpan(
-          children: [
-            TextSpan(
-              text: title,
-              style: TextStyle(
-                color: MyColors.secondyColor,
-                fontWeight: FontWeight.w600,
-                fontSize: 15,
-              ),
-            ),
-            TextSpan(
-              text: description ?? '',
-              style: const TextStyle(
-                fontWeight: FontWeight.w500,
-                fontSize: 14,
-                color: Color(0xff78828a),
-              ),
-            ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (icon != null) ...[
+            Icon(icon, size: 17, color: MyColors.secondyColor),
+            const SizedBox(width: 5),
           ],
-        ),
+          Expanded(
+            child: RichText(
+              text: TextSpan(
+                children: [
+                  TextSpan(
+                    text: title,
+                    style: TextStyle(
+                      color: MyColors.secondyColor,
+                      fontWeight: FontWeight.w600,
+                      fontSize: 15,
+                    ),
+                  ),
+                  TextSpan(
+                    text: description ?? '',
+                    style: const TextStyle(
+                      fontWeight: FontWeight.w500,
+                      fontSize: 14,
+                      color: Color(0xff78828a),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -490,27 +537,36 @@ class _TransfersDetailPageState extends ConsumerState<TransfersDetailPage> {
     }
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 6),
-      child: RichText(
-        text: TextSpan(
-          children: [
-            TextSpan(
-              text: title,
-              style: TextStyle(
-                color: MyColors.secondyColor,
-                fontWeight: FontWeight.w600,
-                fontSize: 15,
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(Icons.calendar_month, size: 17, color: MyColors.secondyColor),
+          const SizedBox(width: 5),
+          Expanded(
+            child: RichText(
+              text: TextSpan(
+                children: [
+                  TextSpan(
+                    text: title,
+                    style: TextStyle(
+                      color: MyColors.secondyColor,
+                      fontWeight: FontWeight.w600,
+                      fontSize: 15,
+                    ),
+                  ),
+                  TextSpan(
+                    text: formattedDate,
+                    style: const TextStyle(
+                      fontWeight: FontWeight.w500,
+                      fontSize: 14,
+                      color: Color(0xff78828a),
+                    ),
+                  ),
+                ],
               ),
             ),
-            TextSpan(
-              text: formattedDate,
-              style: const TextStyle(
-                fontWeight: FontWeight.w500,
-                fontSize: 14,
-                color: Color(0xff78828a),
-              ),
-            ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
@@ -528,17 +584,11 @@ class _TransfersDetailPageState extends ConsumerState<TransfersDetailPage> {
       padding: const EdgeInsets.only(bottom: 12),
       child: Row(
         children: [
-          Image.asset(
-            'assets/img/pallet.png',
-            height: 17,
-          ),
+          Image.asset('assets/img/pallet.png', height: 17),
           const SizedBox(width: 7),
           const Text(
             'Transferencia Estándar',
-            style: TextStyle(
-              fontSize: 12,
-              color: Colors.green,
-            ),
+            style: TextStyle(fontSize: 12, color: Colors.green),
           ),
         ],
       ),
@@ -559,10 +609,7 @@ class _TransfersDetailPageState extends ConsumerState<TransfersDetailPage> {
           hintStyle: const TextStyle(fontSize: 14, color: Colors.black),
           border: InputBorder.none,
           contentPadding: const EdgeInsets.all(10),
-          suffixIcon: Icon(
-            Icons.description,
-            color: MyColors.primarycolor,
-          ),
+          suffixIcon: Icon(Icons.description, color: MyColors.primarycolor),
           enabledBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(5),
             borderSide: BorderSide(color: MyColors.secondyColor),

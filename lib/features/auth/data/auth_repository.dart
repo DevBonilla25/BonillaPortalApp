@@ -5,15 +5,11 @@ import 'package:bonilla_portal/core/domain/user.dart';
 
 /// Resultado del login contra el portal ASP.NET (pallets).
 class PortalLoginAttempt {
-  const PortalLoginAttempt._({
-    this.user,
-    this.errorMessage = '',
-  });
+  const PortalLoginAttempt._({this.user, this.errorMessage = ''});
 
   const PortalLoginAttempt.success(User user) : this._(user: user);
 
-  const PortalLoginAttempt.fail(String message)
-      : this._(errorMessage: message);
+  const PortalLoginAttempt.fail(String message) : this._(errorMessage: message);
 
   final User? user;
   final String errorMessage;
@@ -30,15 +26,27 @@ class AuthRepository {
   static const _loginPath = '/api/ApiAccess/Login';
   static const _registerPath = '/api/ApiAccess/register';
 
-  Future<Object> login(String email, String password, String firebaseToken) async {
+  Future<Object> login(
+    String email,
+    String password,
+    String firebaseToken,
+  ) async {
     final attempt = await tryLoginPortal(email, password, firebaseToken);
     if (attempt.isSuccess && attempt.user != null) {
       return attempt.user!;
     }
     if (attempt.errorMessage.isNotEmpty) {
-      return ResponseApi(title: 'Error', detail: attempt.errorMessage, status: 401);
+      return ResponseApi(
+        title: 'Error',
+        detail: attempt.errorMessage,
+        status: 401,
+      );
     }
-    return ResponseApi(title: 'Error', detail: 'Error de autenticación', status: 401);
+    return ResponseApi(
+      title: 'Error',
+      detail: 'Error de autenticación',
+      status: 401,
+    );
   }
 
   /// Login ASP.NET (usuario o correo + contraseña). [firebaseToken] puede ir vacío.
@@ -56,31 +64,16 @@ class AuthRepository {
           'firebaseToken': firebaseToken,
         },
       );
-      final body = _toMap(res.data);
+      final response = readResponse(res.data);
+      final body = _toMap(response.data);
       if (body == null) {
         return const PortalLoginAttempt.fail('Respuesta inválida');
       }
-      final code = res.statusCode ?? 0;
-      if (code == 200 || code == 201) {
-        return PortalLoginAttempt.success(User.fromJson(body));
-      }
-      try {
-        return PortalLoginAttempt.fail(
-          ResponseApi.fromJson(body).detail ?? 'Credenciales inválidas',
-        );
-      } catch (_) {
-        return const PortalLoginAttempt.fail('Credenciales inválidas');
-      }
+      return PortalLoginAttempt.success(User.fromJson(body));
     } on DioException catch (e) {
-      final body = _toMap(e.response?.data);
-      if (body != null) {
-        try {
-          return PortalLoginAttempt.fail(
-            ResponseApi.fromJson(body).detail ?? e.message ?? 'Sin conexión',
-          );
-        } catch (_) {}
-      }
-      return PortalLoginAttempt.fail(e.message ?? 'Sin conexión');
+      return PortalLoginAttempt.fail(apiExceptionFromDio(e).message);
+    } on ApiException catch (e) {
+      return PortalLoginAttempt.fail(e.message);
     } catch (e) {
       return PortalLoginAttempt.fail(e.toString());
     }
@@ -121,23 +114,15 @@ class AuthRepository {
           'confirmPassword': confirmPassword,
         },
       );
-      final body = _toMap(res.data);
-      if (body == null) {
-        return ResponseApi(
-          title: 'Error',
-          detail: 'Respuesta inválida',
-          status: res.statusCode,
-        );
-      }
-      return ResponseApi.fromJson(body);
+      return ResponseApi<dynamic>.from(res.data);
     } on DioException catch (e) {
-      final body = _toMap(e.response?.data);
-      if (body != null) {
-        return ResponseApi.fromJson(body);
-      }
+      final error = apiExceptionFromDio(e);
       return ResponseApi(
         title: 'Error',
-        detail: e.message ?? 'Sin conexión',
+        success: false,
+        message: error.message,
+        code: error.code,
+        detail: error.message,
         status: e.response?.statusCode ?? 500,
       );
     } catch (e) {

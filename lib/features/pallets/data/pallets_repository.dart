@@ -1,4 +1,5 @@
 import 'package:dio/dio.dart';
+import 'package:bonilla_portal/core/domain/response_api.dart';
 import 'package:bonilla_portal/features/pallets/domain/pallet.dart';
 
 /// Acceso HTTP a endpoints de pallets (antes en [PalletsProvider] con `http`).
@@ -32,9 +33,9 @@ class PalletsRepository {
           'pageSize': pageSize,
         },
       );
-      return _listFrom(res.data);
-    } on DioException {
-      return [];
+      return _listFrom(readResponse(res.data).data);
+    } on DioException catch (error) {
+      throw apiExceptionFromDio(error);
     }
   }
 
@@ -52,9 +53,9 @@ class PalletsRepository {
           'pageSize': pageSize,
         },
       );
-      return _listFrom(res.data);
-    } on DioException {
-      return [];
+      return _listFrom(readResponse(res.data).data);
+    } on DioException catch (error) {
+      throw apiExceptionFromDio(error);
     }
   }
 
@@ -107,5 +108,4 @@ class PalletsRepository {
       return [];
     }
   }
-
 }
