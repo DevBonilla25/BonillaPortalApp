@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:bonilla_portal/core/notifications/logistics_fcm_token_sync_service.dart';
-import 'package:bonilla_portal/features/logistics/presentation/logistics_providers.dart';
+import 'package:firebase_messaging/firebase_messaging.dart';
+
+import 'package:bonilla_portal/core/session/portal_session.dart';
+import 'package:bonilla_portal/core/session/session_user_provider.dart';
+import 'package:bonilla_portal/features/auth/presentation/auth_providers.dart';
 
 /// Resultado del login.
 class LoginSubmitResult {
@@ -12,10 +15,10 @@ class LoginSubmitResult {
   });
 
   const LoginSubmitResult.success(String name)
-      : this._(isSuccess: true, welcomeName: name);
+    : this._(isSuccess: true, welcomeName: name);
 
   const LoginSubmitResult.error(String message)
-      : this._(isSuccess: false, errorMessage: message);
+    : this._(isSuccess: false, errorMessage: message);
 
   const LoginSubmitResult.silent() : this._(isSuccess: false);
 
@@ -24,12 +27,12 @@ class LoginSubmitResult {
   final String errorMessage;
 }
 
-/// Login contra el backend logístico (Laravel Sanctum).
+/// Login principal de la edición Pallets contra el portal ASP.NET.
 class LoginNotifier extends AutoDisposeNotifier<bool> {
   final TextEditingController emailController = TextEditingController();
   final TextEditingController passwordController = TextEditingController();
 
-  get _authRepo => ref.read(logisticsAuthRepositoryProvider);
+  get _authRepo => ref.read(authRepositoryProvider);
 
   @override
   bool build() {
@@ -45,9 +48,9 @@ class LoginNotifier extends AutoDisposeNotifier<bool> {
     state = value;
   }
 
-  /// Solo true si hay sesión Laravel válida (misma regla que el splash).
+  /// Restaura directamente la sesión del portal de pallets.
   Future<bool> bootstrap() async {
-    return _authRepo.hasValidSession();
+    return PortalSession.hasPortalUser();
   }
 
   Future<LoginSubmitResult> submit(BuildContext context) async {
@@ -60,11 +63,17 @@ class LoginNotifier extends AutoDisposeNotifier<bool> {
 
     _loading(true);
     try {
-      final result = await _authRepo.login(email, password);
-      if (result.success && result.user != null) {
-        await LogisticsFcmTokenSyncService().syncIfPossible(force: true);
-        ref.invalidate(logisticsSessionUserProvider);
-        final name = result.user!.nombres ??
+      final firebaseToken = await FirebaseMessaging.instance.getToken() ?? '';
+      final result = await _authRepo.tryLoginPortal(
+        email,
+        password,
+        firebaseToken,
+      );
+      if (result.isSuccess && result.user != null) {
+        await PortalSession.save(result.user!);
+        ref.invalidate(sessionUserProvider);
+        final name =
+            result.user!.nombres ??
             result.user!.fullName ??
             result.user!.email ??
             '';
@@ -83,5 +92,6 @@ class LoginNotifier extends AutoDisposeNotifier<bool> {
   }
 }
 
-final loginNotifierProvider =
-    NotifierProvider.autoDispose<LoginNotifier, bool>(LoginNotifier.new);
+final loginNotifierProvider = NotifierProvider.autoDispose<LoginNotifier, bool>(
+  LoginNotifier.new,
+);

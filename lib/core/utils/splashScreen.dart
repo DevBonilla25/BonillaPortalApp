@@ -6,8 +6,8 @@ import 'package:video_player/video_player.dart';
 
 import 'package:bonilla_portal/core/app_update/app_update_page.dart';
 import 'package:bonilla_portal/core/app_update/app_update_service.dart';
-import 'package:bonilla_portal/features/dashboard/presentation/dashboard_providers.dart';
-import 'package:bonilla_portal/core/auth/app_role.dart';
+import 'package:bonilla_portal/core/navigation/pallets_hub_routes.dart';
+import 'package:bonilla_portal/core/session/portal_session.dart';
 
 class SplashScreen extends ConsumerStatefulWidget {
   const SplashScreen({super.key});
@@ -35,21 +35,10 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
 
   Future<String?> _validateSession() async {
     try {
-      final user = await ref.read(dashboardSessionUserProvider.future);
-      if ((user.id ?? '').isNotEmpty) {
-        unawaited(_ignore(ref.read(dashboardTicketsProvider.future)));
-        return AppEntryRoute.forUser(user);
-      }
-      return null;
+      return await PortalSession.hasPortalUser() ? PalletsHubRoutes.hub : null;
     } catch (_) {
       return null;
     }
-  }
-
-  Future<void> _ignore<T>(Future<T> future) async {
-    try {
-      await future;
-    } catch (_) {}
   }
 
   Future<void> _startVideo() async {

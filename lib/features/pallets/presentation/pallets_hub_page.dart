@@ -3,7 +3,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:bonilla_portal/core/navigation/pallets_hub_routes.dart';
+import 'package:bonilla_portal/core/navigation/app_drawer.dart';
+import 'package:bonilla_portal/core/navigation/app_drawer_item.dart';
 import 'package:bonilla_portal/core/session/session_user_provider.dart';
+import 'package:bonilla_portal/core/utils/logout_helper.dart';
 import 'package:bonilla_portal/core/widgets/pill_tab_bar.dart';
 import 'package:bonilla_portal/features/pallets/presentation/pallets_list_tab.dart';
 import 'package:bonilla_portal/features/pallets/transfers/presentation/transfers_list_tab.dart';
@@ -78,6 +81,22 @@ class _PalletsHubPageState extends ConsumerState<PalletsHubPage>
     final colorScheme = Theme.of(context).colorScheme;
 
     return Scaffold(
+      drawer: AppDrawer(
+        user: user,
+        items: const [
+          AppDrawerItem(
+            title: 'Pallets',
+            route: PalletsHubRoutes.hub,
+            assetIcon: 'assets/img/pallet.png',
+          ),
+          AppDrawerItem(
+            title: 'Mi cuenta',
+            route: 'user/account',
+            icon: Icons.person_outline,
+          ),
+        ],
+        onLogout: () => LogoutHelper.confirmAndLogoutPortal(context, ref),
+      ),
       appBar: AppBar(
         backgroundColor: colorScheme.surface,
         elevation: 0,
@@ -115,7 +134,7 @@ class _PalletsHubPageState extends ConsumerState<PalletsHubPage>
         children: [
           PillTabBar(
             controller: _tabController,
-            margin: EdgeInsets.all(0),
+            margin: const EdgeInsets.all(0),
             tabs: const [
               Tab(text: 'Mis pallets'),
               Tab(text: 'Transferencias'),

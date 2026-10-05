@@ -6,9 +6,8 @@ import 'package:fluttertoast/fluttertoast.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:bonilla_portal/features/auth/presentation/login_notifier.dart';
+import 'package:bonilla_portal/core/navigation/pallets_hub_routes.dart';
 import 'package:bonilla_portal/core/utils/my_colors.dart';
-import 'package:bonilla_portal/core/auth/app_role.dart';
-import 'package:bonilla_portal/features/logistics/presentation/logistics_providers.dart';
 
 /// Pantalla de login (MVVM + Riverpod): UI y navegación; estado en [LoginNotifier].
 class LoginPage extends ConsumerStatefulWidget {
@@ -32,10 +31,11 @@ class _LoginPageState extends ConsumerState<LoginPage> {
     final goHome = await notifier.bootstrap();
     if (!mounted) return;
     if (goHome) {
-      final user = await ref.read(logisticsSessionUserProvider.future);
-      final route = await AppEntryRoute.forUser(user);
-      if (!mounted) return;
-      Navigator.pushNamedAndRemoveUntil(context, route, (route) => false);
+      Navigator.pushNamedAndRemoveUntil(
+        context,
+        PalletsHubRoutes.hub,
+        (route) => false,
+      );
     }
   }
 
@@ -45,10 +45,11 @@ class _LoginPageState extends ConsumerState<LoginPage> {
     if (!mounted) return;
     if (result.isSuccess) {
       Fluttertoast.showToast(msg: ' Bienvenido ${result.welcomeName}!');
-      final user = await ref.read(logisticsSessionUserProvider.future);
-      final route = await AppEntryRoute.forUser(user);
-      if (!mounted) return;
-      Navigator.pushNamedAndRemoveUntil(context, route, (route) => false);
+      Navigator.pushNamedAndRemoveUntil(
+        context,
+        PalletsHubRoutes.hub,
+        (route) => false,
+      );
     } else if (result.errorMessage.isNotEmpty) {
       Fluttertoast.showToast(msg: result.errorMessage);
     }
@@ -61,9 +62,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
 
     return Stack(
       children: [
-        Scaffold(
-          body: _loginBody(context, notifier),
-        ),
+        Scaffold(body: _loginBody(context, notifier)),
         if (state)
           Positioned.fill(
             child: Container(
@@ -71,7 +70,9 @@ class _LoginPageState extends ConsumerState<LoginPage> {
               child: Center(
                 child: CircularProgressIndicator(
                   backgroundColor: MyColors.primarycolor,
-                  valueColor: AlwaysStoppedAnimation<Color>(MyColors.secondyColor),
+                  valueColor: AlwaysStoppedAnimation<Color>(
+                    MyColors.secondyColor,
+                  ),
                   strokeWidth: 8,
                 ),
               ),
@@ -107,12 +108,18 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                 children: <Widget>[
                   FadeInUp(
                     duration: const Duration(milliseconds: 1000),
-                    child: const Text('Portal Bonilla', style: TextStyle(color: Colors.white, fontSize: 40)),
+                    child: const Text(
+                      'Portal Bonilla',
+                      style: TextStyle(color: Colors.white, fontSize: 40),
+                    ),
                   ),
                   const SizedBox(height: 10),
                   FadeInUp(
                     duration: const Duration(milliseconds: 1200),
-                    child: Text('Colaboradores!', style: TextStyle(color: Colors.grey[100], fontSize: 18)),
+                    child: Text(
+                      'Colaboradores!',
+                      style: TextStyle(color: Colors.grey[100], fontSize: 18),
+                    ),
                   ),
                 ],
               ),
@@ -121,7 +128,10 @@ class _LoginPageState extends ConsumerState<LoginPage> {
             Container(
               decoration: const BoxDecoration(
                 color: Colors.white,
-                borderRadius: BorderRadius.only(topLeft: Radius.circular(60), topRight: Radius.circular(60)),
+                borderRadius: BorderRadius.only(
+                  topLeft: Radius.circular(60),
+                  topRight: Radius.circular(60),
+                ),
               ),
               child: Padding(
                 padding: const EdgeInsets.all(30),
@@ -140,7 +150,10 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                       duration: const Duration(milliseconds: 1500),
                       child: Text(
                         'Todo nuestro equipo conectado!',
-                        style: TextStyle(color: MyColors.secondyColor, fontSize: 14),
+                        style: TextStyle(
+                          color: MyColors.secondyColor,
+                          fontSize: 14,
+                        ),
                       ),
                     ),
                     const SizedBox(height: 60),
@@ -163,7 +176,11 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                             Container(
                               padding: const EdgeInsets.all(10),
                               decoration: BoxDecoration(
-                                border: Border(bottom: BorderSide(color: Colors.grey.shade200)),
+                                border: Border(
+                                  bottom: BorderSide(
+                                    color: Colors.grey.shade200,
+                                  ),
+                                ),
                               ),
                               child: TextFormField(
                                 controller: notifier.emailController,
@@ -184,7 +201,11 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                             Container(
                               padding: const EdgeInsets.all(10),
                               decoration: BoxDecoration(
-                                border: Border(bottom: BorderSide(color: Colors.grey.shade200)),
+                                border: Border(
+                                  bottom: BorderSide(
+                                    color: Colors.grey.shade200,
+                                  ),
+                                ),
                               ),
                               child: TextFormField(
                                 controller: notifier.passwordController,
@@ -200,10 +221,16 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                                 },
                                 decoration: InputDecoration(
                                   hintText: 'Password',
-                                  hintStyle: const TextStyle(color: Colors.grey),
+                                  hintStyle: const TextStyle(
+                                    color: Colors.grey,
+                                  ),
                                   prefixIcon: const Icon(Icons.lock),
                                   suffixIcon: IconButton(
-                                    icon: Icon(_showPassword ? Icons.visibility : Icons.visibility_off),
+                                    icon: Icon(
+                                      _showPassword
+                                          ? Icons.visibility
+                                          : Icons.visibility_off,
+                                    ),
                                     onPressed: () {
                                       setState(() {
                                         _showPassword = !_showPassword;
@@ -232,7 +259,11 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                         child: const Center(
                           child: Text(
                             'Login',
-                            style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold),
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontSize: 18,
+                              fontWeight: FontWeight.bold,
+                            ),
                           ),
                         ),
                       ),

@@ -8,8 +8,9 @@ import 'package:image_picker/image_picker.dart';
 import 'package:bonilla_portal/features/account/data/account_repository.dart';
 import 'package:bonilla_portal/features/account/presentation/account_providers.dart';
 import 'package:bonilla_portal/core/domain/user.dart';
+import 'package:bonilla_portal/core/navigation/pallets_hub_routes.dart';
+import 'package:bonilla_portal/core/session/portal_session.dart';
 import 'package:bonilla_portal/core/session/session_user_provider.dart';
-import 'package:bonilla_portal/features/logistics/presentation/logistics_providers.dart';
 import 'package:bonilla_portal/core/utils/my_snackbar.dart';
 import 'package:bonilla_portal/core/network/network_helper.dart';
 
@@ -41,8 +42,9 @@ class AccountUiState {
       user: user ?? this.user,
       isLoading: isLoading ?? this.isLoading,
       isSaving: isSaving ?? this.isSaving,
-      localAvatarFile:
-          clearLocalAvatar ? null : (localAvatarFile ?? this.localAvatarFile),
+      localAvatarFile: clearLocalAvatar
+          ? null
+          : (localAvatarFile ?? this.localAvatarFile),
       errorMessage: clearError ? null : (errorMessage ?? this.errorMessage),
     );
   }
@@ -69,13 +71,13 @@ class AccountNotifier extends AutoDisposeNotifier<AccountUiState> {
 
   Future<void> _bootstrap() async {
     try {
-      final authRepo = ref.read(logisticsAuthRepositoryProvider);
-      var user = ref.read(logisticsSessionUserProvider).valueOrNull;
-      user ??= await authRepo.readCachedUser();
+      var user = ref.read(sessionUserProvider).valueOrNull;
+      user ??= await PortalSession.readUser();
       if (user == null || (user.id ?? '').isEmpty) {
         state = state.copyWith(
           isLoading: false,
-          errorMessage: 'No se encontró sesión de logística. Inicia sesión de nuevo.',
+          errorMessage:
+              'No se encontró sesión de Palets. Inicia sesión de nuevo.',
         );
         return;
       }
@@ -84,10 +86,7 @@ class AccountNotifier extends AutoDisposeNotifier<AccountUiState> {
       phoneController.text = user.telefono ?? '';
       state = state.copyWith(user: user, isLoading: false, clearError: true);
     } catch (e) {
-      state = state.copyWith(
-        isLoading: false,
-        errorMessage: e.toString(),
-      );
+      state = state.copyWith(isLoading: false, errorMessage: e.toString());
     }
   }
 
@@ -135,23 +134,27 @@ class AccountNotifier extends AutoDisposeNotifier<AccountUiState> {
         telefono: phone,
       );
 
-      final responseApi = await _repo.updateProfile(myUser, state.localAvatarFile);
+      final responseApi = await _repo.updateProfile(
+        myUser,
+        state.localAvatarFile,
+      );
 
       if (responseApi.status == 201) {
         Fluttertoast.showToast(msg: responseApi.detail ?? '');
         final fresh = await _repo.fetchUserById(myUser.id ?? '');
         await _repo.persistPortalUser(fresh);
         ref.invalidate(sessionUserProvider);
-        ref.invalidate(logisticsSessionUserProvider);
         if (context.mounted) {
           Navigator.pushNamedAndRemoveUntil(
             context,
-            'home',
+            PalletsHubRoutes.hub,
             (route) => false,
           );
         }
       } else {
-        Fluttertoast.showToast(msg: responseApi.detail ?? 'Error al actualizar');
+        Fluttertoast.showToast(
+          msg: responseApi.detail ?? 'Error al actualizar',
+        );
       }
     } catch (e) {
       Fluttertoast.showToast(msg: e.toString());
@@ -163,5 +166,5 @@ class AccountNotifier extends AutoDisposeNotifier<AccountUiState> {
 
 final accountNotifierProvider =
     NotifierProvider.autoDispose<AccountNotifier, AccountUiState>(
-  AccountNotifier.new,
-);
+      AccountNotifier.new,
+    );

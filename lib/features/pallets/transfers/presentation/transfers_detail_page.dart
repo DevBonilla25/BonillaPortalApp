@@ -220,10 +220,7 @@ class _TransfersDetailPageState extends ConsumerState<TransfersDetailPage> {
                         icon: Icons.person_outline,
                       ),
                       _buildDateText('Recibido: ', transfer.fechaRecibo),
-                      _buildDateText(
-                        'Rechazado: ',
-                        transfer.fechaRechazo,
-                      ),
+                      _buildDateText('Rechazado: ', transfer.fechaRechazo),
                       _buildDateText('Anulado: ', transfer.fechaAnulado),
                       _buildTextInfTransf('Palets Transferidos: ', ''),
                       _listPalets(transfer.palets ?? []),
@@ -322,7 +319,7 @@ class _TransfersDetailPageState extends ConsumerState<TransfersDetailPage> {
     }
 
     if (transfer.idUserRecibe == user.id ||
-        (transfer.descEstado == 'Por reclamar' && user.rol == 'Admin')) {
+        (transfer.descEstado == 'Por reclamar' && _canResolveClaims(user))) {
       return Row(
         children: [
           Expanded(
@@ -379,6 +376,18 @@ class _TransfersDetailPageState extends ConsumerState<TransfersDetailPage> {
     }
 
     return Container();
+  }
+
+  /// Administradores y supervisores revisan reclamos en la edición Pallets.
+  /// El backend vuelve a validar el permiso al procesar la operación.
+  bool _canResolveClaims(User user) {
+    final roles = <String>{
+      if ((user.rol ?? '').isNotEmpty) ...user.rol!.split(','),
+      ...user.rolesList,
+    }.map((role) => role.trim().toLowerCase());
+    return roles.contains('admin') ||
+        roles.contains('administrador') ||
+        roles.contains('supervisor');
   }
 
   Widget _statusBadge(Transfer transfer) {
