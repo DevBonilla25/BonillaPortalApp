@@ -11,8 +11,8 @@ class TransferListTile extends StatelessWidget {
     super.key,
     required this.transfer,
     this.onTap,
-    this.margin = const EdgeInsets.symmetric(vertical: 15, horizontal: 10),
-    this.imageWidth = 150,
+    this.margin = const EdgeInsets.symmetric(vertical: 12, horizontal: 10),
+    this.imageWidth = 130,
   });
 
   final Transfer transfer;
@@ -37,6 +37,7 @@ class TransferListTile extends StatelessWidget {
         Container(
           width: double.infinity,
           margin: margin,
+          //  padding: const EdgeInsets.symmetric(vertical: 8),
           decoration: BoxDecoration(
             color: Colors.white,
             borderRadius: BorderRadius.circular(10),
@@ -60,25 +61,29 @@ class TransferListTile extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       SizedBox(
-                        height: 100,
+                        height: 70,
                         width: imageWidth,
                         child: ClipRRect(
                           borderRadius: BorderRadius.circular(5),
-                          child: FadeInImage(
-                            image: url != null
-                                ? NetworkImage(url)
-                                : const AssetImage('assets/img/no-image.png'),
-                            fit: BoxFit.cover,
-                            fadeInDuration: const Duration(milliseconds: 50),
-                            placeholder:
-                                const AssetImage('assets/img/no-image.png'),
-                            imageErrorBuilder: (context, error, stackTrace) {
-                              return Image.asset(
-                                'assets/img/no-image.png',
-                                fit: BoxFit.cover,
-                              );
-                            },
-                          ),
+                          child: url == null
+                              ? Image.asset(
+                                  'assets/img/no-image.png',
+                                  fit: BoxFit.contain,
+                                )
+                              : Image.network(
+                                  url,
+                                  fit: BoxFit.contain,
+                                  loadingBuilder: (context, child, progress) =>
+                                      progress == null
+                                      ? child
+                                      : const Center(
+                                          child: CircularProgressIndicator(),
+                                        ),
+                                  errorBuilder: (_, __, ___) => Image.asset(
+                                    'assets/img/no-image.png',
+                                    fit: BoxFit.contain,
+                                  ),
+                                ),
                         ),
                       ),
                       const SizedBox(width: 10),
@@ -89,29 +94,44 @@ class TransferListTile extends StatelessWidget {
                             _buildTextInfTransf(
                               'ID: ',
                               transfer.codigoInterno ?? '',
+                              //  icon: Icons.tag,
                             ),
-                            Wrap(
-                              crossAxisAlignment: WrapCrossAlignment.center,
-                              spacing: 6,
-                              runSpacing: 4,
+                            Row(
+                              crossAxisAlignment: CrossAxisAlignment.center,
                               children: [
-                                _buildTextInfTransf('Estado: ', ''),
-                                Container(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 8,
-                                    vertical: 6,
+                                Text(
+                                  'Estado:',
+                                  style: TextStyle(
+                                    color: MyColors.secondyColor,
+                                    fontWeight: FontWeight.w600,
+                                    fontSize: 15,
                                   ),
-                                  decoration: BoxDecoration(
-                                    borderRadius: BorderRadius.circular(5),
-                                    color: TransfersListNotifier.colorForStatus(
-                                      transfer.descEstado,
+                                ),
+                                const SizedBox(width: 6),
+                                Expanded(
+                                  child: Container(
+                                    alignment: Alignment.center,
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 8,
+                                      vertical: 6,
                                     ),
-                                  ),
-                                  child: Text(
-                                    transfer.descEstado ?? '',
-                                    style: const TextStyle(
-                                      color: Colors.white,
-                                      fontSize: 12,
+                                    decoration: BoxDecoration(
+                                      borderRadius: BorderRadius.circular(5),
+                                      color:
+                                          TransfersListNotifier.colorForStatus(
+                                            transfer.descEstado,
+                                          ),
+                                    ),
+                                    child: Text(
+                                      transfer.descEstado ?? '',
+                                      maxLines: 2,
+                                      softWrap: true,
+                                      overflow: TextOverflow.ellipsis,
+                                      textAlign: TextAlign.center,
+                                      style: const TextStyle(
+                                        color: Colors.white,
+                                        fontSize: 12,
+                                      ),
                                     ),
                                   ),
                                 ),
@@ -127,17 +147,19 @@ class TransferListTile extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       _buildTextInfTransf(
-                        'Envia Usuario: ',
+                        'Envia: ',
                         transfer.nombreUserEnvia ?? '',
+                        icon: Icons.person_outline,
                       ),
-                      _buildDateText('Fecha Envío: ', transfer.fechaEnvio),
+                      _buildDateText('Envío: ', transfer.fechaEnvio),
                       _buildTextInfTransf(
-                        'Recibe Usuario: ',
+                        'Recibe: ',
                         transfer.nombreUserRecibe ?? '',
+                        icon: Icons.person_outline,
                       ),
-                      _buildDateText('Fecha Recibido: ', transfer.fechaRecibo),
-                      _buildDateText('Fecha Rechazado: ', transfer.fechaRechazo),
-                      _buildDateText('Fecha Anulado: ', transfer.fechaAnulado),
+                      _buildDateText('Recibido: ', transfer.fechaRecibo),
+                      _buildDateText('Rechazado: ', transfer.fechaRechazo),
+                      _buildDateText('Anulado: ', transfer.fechaAnulado),
                     ],
                   ),
                 ],
@@ -149,30 +171,45 @@ class TransferListTile extends StatelessWidget {
     );
   }
 
-  Widget _buildTextInfTransf(String title, String description) {
+  Widget _buildTextInfTransf(
+    String title,
+    String description, {
+    IconData? icon,
+  }) {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 8),
-      child: RichText(
-        text: TextSpan(
-          children: [
-            TextSpan(
-              text: title,
-              style: TextStyle(
-                color: MyColors.secondyColor,
-                fontWeight: FontWeight.w600,
-                fontSize: 15,
-              ),
-            ),
-            TextSpan(
-              text: description,
-              style: const TextStyle(
-                fontWeight: FontWeight.w500,
-                fontSize: 14,
-                color: Color(0xff78828a),
-              ),
-            ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (icon != null) ...[
+            Icon(icon, size: 17, color: MyColors.secondyColor),
+            const SizedBox(width: 5),
           ],
-        ),
+          Expanded(
+            child: RichText(
+              text: TextSpan(
+                children: [
+                  TextSpan(
+                    text: title,
+                    style: TextStyle(
+                      color: MyColors.secondyColor,
+                      fontWeight: FontWeight.w600,
+                      fontSize: 15,
+                    ),
+                  ),
+                  TextSpan(
+                    text: description,
+                    style: const TextStyle(
+                      fontWeight: FontWeight.w500,
+                      fontSize: 14,
+                      color: Color(0xff78828a),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -185,27 +222,36 @@ class TransferListTile extends StatelessWidget {
     }
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 4),
-      child: RichText(
-        text: TextSpan(
-          children: [
-            TextSpan(
-              text: title,
-              style: TextStyle(
-                color: MyColors.secondyColor,
-                fontWeight: FontWeight.w600,
-                fontSize: 15,
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(Icons.calendar_month, size: 17, color: MyColors.secondyColor),
+          const SizedBox(width: 5),
+          Expanded(
+            child: RichText(
+              text: TextSpan(
+                children: [
+                  TextSpan(
+                    text: title,
+                    style: TextStyle(
+                      color: MyColors.secondyColor,
+                      fontWeight: FontWeight.w600,
+                      fontSize: 15,
+                    ),
+                  ),
+                  TextSpan(
+                    text: formattedDate,
+                    style: const TextStyle(
+                      fontWeight: FontWeight.w500,
+                      fontSize: 14,
+                      color: Color(0xff78828a),
+                    ),
+                  ),
+                ],
               ),
             ),
-            TextSpan(
-              text: formattedDate,
-              style: const TextStyle(
-                fontWeight: FontWeight.w500,
-                fontSize: 14,
-                color: Color(0xff78828a),
-              ),
-            ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }

@@ -49,10 +49,16 @@ class _PalletsHubPageState extends ConsumerState<PalletsHubPage>
 
   /// Tras crear transferencia: refresca listas y muestra pestaña Transferencias.
   Future<void> _onTransferCreated() async {
-    await _palletsTabKey.currentState?.refreshPallets();
-    await _transfersTabKey.currentState?.refreshTransfers();
-    if (!mounted) return;
+    await _refreshAfterSuccessfulOperation();
+  }
+
+  Future<void> _refreshAfterSuccessfulOperation() async {
     _tabController.animateTo(1);
+    await Future.wait([
+      _palletsTabKey.currentState?.refreshPallets() ?? Future.value(),
+      _transfersTabKey.currentState?.refreshTransfersSilently() ??
+          Future.value(),
+    ]);
   }
 
   Future<void> _openReclameCreate() async {
@@ -61,7 +67,7 @@ class _PalletsHubPageState extends ConsumerState<PalletsHubPage>
       PalletsHubRoutes.createReclame,
     );
     if (!mounted || result != true) return;
-    await _palletsTabKey.currentState?.refreshPallets();
+    await _refreshAfterSuccessfulOperation();
   }
 
   @override
@@ -81,9 +87,9 @@ class _PalletsHubPageState extends ConsumerState<PalletsHubPage>
         iconTheme: IconThemeData(color: MyColors.secondyColor),
         actionsIconTheme: IconThemeData(color: MyColors.secondyColor),
         titleTextStyle: Theme.of(context).textTheme.titleLarge?.copyWith(
-              color: MyColors.secondyColor,
-              fontWeight: FontWeight.w500,
-            ),
+          color: MyColors.secondyColor,
+          fontWeight: FontWeight.w500,
+        ),
         title: const Text('Pallets'),
         centerTitle: false,
         actions: [
@@ -92,6 +98,7 @@ class _PalletsHubPageState extends ConsumerState<PalletsHubPage>
             icon: const Icon(Icons.swap_horiz),
             iconSize: 34,
             tooltip: 'Transferir palet',
+            color: MyColors.primarycolor,
           ),
           if (showReclame)
             IconButton(
@@ -99,6 +106,7 @@ class _PalletsHubPageState extends ConsumerState<PalletsHubPage>
               icon: const Icon(Icons.note_add),
               iconSize: 24,
               tooltip: 'Reclamar palet',
+              color: MyColors.primarycolor,
             ),
         ],
       ),
@@ -106,7 +114,7 @@ class _PalletsHubPageState extends ConsumerState<PalletsHubPage>
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           PillTabBar(
-            controller: _tabController, 
+            controller: _tabController,
             margin: EdgeInsets.all(0),
             tabs: const [
               Tab(text: 'Mis pallets'),
@@ -118,7 +126,10 @@ class _PalletsHubPageState extends ConsumerState<PalletsHubPage>
               controller: _tabController,
               children: [
                 PalletsListTab(key: _palletsTabKey),
-                TransfersListTab(key: _transfersTabKey),
+                TransfersListTab(
+                  key: _transfersTabKey,
+                  onOperationCompleted: _refreshAfterSuccessfulOperation,
+                ),
               ],
             ),
           ),

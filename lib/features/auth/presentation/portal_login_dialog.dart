@@ -5,6 +5,8 @@ import 'package:bonilla_portal/core/session/portal_session.dart';
 import 'package:bonilla_portal/core/session/session_user_provider.dart';
 import 'package:bonilla_portal/core/utils/my_colors.dart';
 import 'package:bonilla_portal/features/auth/presentation/auth_providers.dart';
+import 'package:bonilla_portal/features/pallets/presentation/pallets_list_notifier.dart';
+import 'package:bonilla_portal/features/pallets/transfers/presentation/transfers_list_notifier.dart';
 
 /// Diálogo: credenciales del portal ASP.NET (pallets), distintas a logística Laravel.
 Future<bool> showPortalLoginDialog(BuildContext context) async {
@@ -54,6 +56,10 @@ class _PortalLoginDialogState extends ConsumerState<_PortalLoginDialog> {
       if (!mounted) return;
       if (attempt.isSuccess && attempt.user != null) {
         await PortalSession.save(attempt.user!);
+        // Las pestañas se mantienen vivas; se limpian sus cachés para que un
+        // cambio de usuario nunca muestre pallets o transferencias anteriores.
+        ref.invalidate(palletsListNotifierProvider);
+        ref.invalidate(transfersListNotifierProvider);
         ref.invalidate(sessionUserProvider);
         if (!context.mounted) return;
         Navigator.of(context).pop(true);
@@ -152,11 +158,19 @@ class _PortalLoginDialogState extends ConsumerState<_PortalLoginDialog> {
                     style: TextStyle(color: MyColors.secondyColor),
                     decoration: InputDecoration(
                       labelText: 'Usuario o correo',
-                      labelStyle: TextStyle(color: MyColors.secondyColorOpacity),
-                      focusedBorder: OutlineInputBorder(
-                        borderSide: BorderSide(color: MyColors.primarycolor, width: 2),
+                      labelStyle: TextStyle(
+                        color: MyColors.secondyColorOpacity,
                       ),
-                      prefixIcon: Icon(Icons.person_outline, color: MyColors.primarycolor),
+                      focusedBorder: OutlineInputBorder(
+                        borderSide: BorderSide(
+                          color: MyColors.primarycolor,
+                          width: 2,
+                        ),
+                      ),
+                      prefixIcon: Icon(
+                        Icons.person_outline,
+                        color: MyColors.primarycolor,
+                      ),
                     ),
                     textInputAction: TextInputAction.next,
                   ),
@@ -168,11 +182,19 @@ class _PortalLoginDialogState extends ConsumerState<_PortalLoginDialog> {
                     style: TextStyle(color: MyColors.secondyColor),
                     decoration: InputDecoration(
                       labelText: 'Contraseña',
-                      labelStyle: TextStyle(color: MyColors.secondyColorOpacity),
-                      focusedBorder: OutlineInputBorder(
-                        borderSide: BorderSide(color: MyColors.primarycolor, width: 2),
+                      labelStyle: TextStyle(
+                        color: MyColors.secondyColorOpacity,
                       ),
-                      prefixIcon: Icon(Icons.lock_outline, color: MyColors.primarycolor),
+                      focusedBorder: OutlineInputBorder(
+                        borderSide: BorderSide(
+                          color: MyColors.primarycolor,
+                          width: 2,
+                        ),
+                      ),
+                      prefixIcon: Icon(
+                        Icons.lock_outline,
+                        color: MyColors.primarycolor,
+                      ),
                       suffixIcon: IconButton(
                         icon: Icon(
                           _obscure ? Icons.visibility_off : Icons.visibility,
@@ -187,7 +209,10 @@ class _PortalLoginDialogState extends ConsumerState<_PortalLoginDialog> {
                     const SizedBox(height: 12),
                     Text(
                       _error,
-                      style: TextStyle(color: Colors.red.shade700, fontSize: 13),
+                      style: TextStyle(
+                        color: Colors.red.shade700,
+                        fontSize: 13,
+                      ),
                     ),
                   ],
                   const SizedBox(height: 20),
@@ -195,7 +220,9 @@ class _PortalLoginDialogState extends ConsumerState<_PortalLoginDialog> {
                     children: [
                       Expanded(
                         child: OutlinedButton(
-                          onPressed: _loading ? null : () => Navigator.of(context).pop(false),
+                          onPressed: _loading
+                              ? null
+                              : () => Navigator.of(context).pop(false),
                           style: OutlinedButton.styleFrom(
                             foregroundColor: MyColors.secondyColor,
                             side: BorderSide(color: MyColors.outline),

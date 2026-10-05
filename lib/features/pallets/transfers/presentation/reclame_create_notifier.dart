@@ -69,13 +69,22 @@ class ReclameCreateUiState {
   }
 }
 
+class ReclamoSubmitResult {
+  const ReclamoSubmitResult({required this.message});
+
+  final String message;
+}
+
 /// ViewModel: búsqueda de pallets, selección y envío del reclamo (Dio).
 class ReclameCreateNotifier extends AutoDisposeNotifier<ReclameCreateUiState> {
+  static const _pageSize = 10;
+
   final FocusNode focusNode = FocusNode();
   Timer? _searchDebounce;
   StreamSubscription<ConnectivityResult>? _connSub;
   final Connectivity _connectivity = Connectivity();
   bool _palletRequestInFlight = false;
+  bool _pendingLoad = false;
 
   @override
   ReclameCreateUiState build() {
@@ -111,9 +120,15 @@ class ReclameCreateNotifier extends AutoDisposeNotifier<ReclameCreateUiState> {
     await loadPallets();
   }
 
-  Future<void> loadPallets({String searchTerm = ''}) async {
-    if (_palletRequestInFlight) return;
-    if (!state.hasMoreData && !state.isSearching) return;
+  Future<void> loadPallets({String? searchTerm}) async {
+    if (_palletRequestInFlight) {
+      _pendingLoad = true;
+      return;
+    }
+    if (!state.hasMoreData) return;
+
+    final effectiveSearchTerm = searchTerm ?? state.searchTerm;
+    final requestedPage = state.currentPage;
 
     _palletRequestInFlight = true;
     state = state.copyWith(isLoading: true, errorMessage: '');
@@ -121,44 +136,60 @@ class ReclameCreateNotifier extends AutoDisposeNotifier<ReclameCreateUiState> {
     try {
       final palletsRepo = ref.read(palletsRepositoryProvider);
       final newPallets = await palletsRepo.getAllPalets(
-        searchTerm: searchTerm,
-        page: state.currentPage,
-        pageSize: 10,
+        searchTerm: effectiveSearchTerm,
+        page: requestedPage,
+        pageSize: _pageSize,
       );
 
-      if (state.isSearching) {
+      // Descarta respuestas de una búsqueda anterior.
+      if (effectiveSearchTerm != state.searchTerm ||
+          requestedPage != state.currentPage) {
+        return;
+      }
+
+      if (newPallets.isEmpty) {
         state = state.copyWith(
           isLoading: false,
-          pallet: List<Pallet>.from(newPallets),
           hasMoreData: false,
+          pallet: requestedPage == 1 ? const [] : state.pallet,
         );
       } else {
-        if (newPallets.isEmpty) {
-          state = state.copyWith(
-            isLoading: false,
-            hasMoreData: false,
-            pallet: state.currentPage == 1 ? const [] : state.pallet,
-          );
-        } else {
-          final merged = state.currentPage == 1
-              ? List<Pallet>.from(newPallets)
-              : [...state.pallet, ...newPallets];
-          state = state.copyWith(
-            isLoading: false,
-            hasMoreData: newPallets.length >= 10,
-            currentPage: state.currentPage + 1,
-            pallet: merged,
-          );
+        final merged = requestedPage == 1
+            ? <Pallet>[]
+            : List<Pallet>.from(state.pallet);
+        final knownIds = merged.map((pallet) => pallet.id).toSet();
+        var addedCount = 0;
+        for (final pallet in newPallets) {
+          if (pallet.id != null && knownIds.add(pallet.id)) {
+            merged.add(pallet);
+            addedCount++;
+          }
         }
+
+        state = state.copyWith(
+          isLoading: false,
+          // Detiene la carga si el servidor repite la página anterior.
+          hasMoreData: newPallets.length >= _pageSize && addedCount > 0,
+          currentPage: requestedPage + 1,
+          pallet: merged,
+        );
       }
     } catch (e) {
-      state = state.copyWith(
-        isLoading: false,
-        errorMessage: e.toString(),
-      );
+      if (effectiveSearchTerm == state.searchTerm) {
+        state = state.copyWith(isLoading: false, errorMessage: e.toString());
+      }
     } finally {
       _palletRequestInFlight = false;
+      if (_pendingLoad) {
+        _pendingLoad = false;
+        unawaited(loadPallets());
+      }
     }
+  }
+
+  Future<void> loadMore() async {
+    if (state.isLoading || !state.hasMoreData) return;
+    await loadPallets(searchTerm: state.searchTerm);
   }
 
   List<Pallet> filteredPaletsForOverlay() {
@@ -207,6 +238,7 @@ class ReclameCreateNotifier extends AutoDisposeNotifier<ReclameCreateUiState> {
     final idx = state.pallet.indexWhere((p) => p.id == paletId);
     if (idx < 0) return;
     final palletToUpdate = state.pallet[idx];
+    if (palletToUpdate.applicationUserId == state.user?.id) return;
 
     if (state.selectedPalets.any((p) => p.id == paletId)) {
       state = state.copyWith(isSearchExpanded: false);
@@ -235,10 +267,14 @@ class ReclameCreateNotifier extends AutoDisposeNotifier<ReclameCreateUiState> {
   }
 
   /// Crea el reclamo en el servidor. La UI muestra diálogos de carga/resultado.
-  Future<bool> submitReclamo() async {
+  Future<ReclamoSubmitResult> submitReclamo() async {
     final user = state.user;
-    if (user == null || (user.id ?? '').isEmpty) return false;
-    if (state.selectedPalets.isEmpty) return false;
+    if (user == null || (user.id ?? '').isEmpty) {
+      throw Exception('La sesión del usuario no es válida.');
+    }
+    if (state.selectedPalets.isEmpty) {
+      throw Exception('Selecciona al menos un pallet.');
+    }
 
     final transfer = Transfer(
       codigoInterno: DateTime.now().toString(),
@@ -255,11 +291,12 @@ class ReclameCreateNotifier extends AutoDisposeNotifier<ReclameCreateUiState> {
     );
 
     final repo = ref.read(transfersRepositoryProvider);
-    return repo.createReclamo(transfer);
+    final response = await repo.createReclamo(transfer);
+    return ReclamoSubmitResult(message: response.message ?? '');
   }
 }
 
 final reclameCreateNotifierProvider =
     NotifierProvider.autoDispose<ReclameCreateNotifier, ReclameCreateUiState>(
-  ReclameCreateNotifier.new,
-);
+      ReclameCreateNotifier.new,
+    );
