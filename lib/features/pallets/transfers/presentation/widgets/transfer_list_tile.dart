@@ -31,6 +31,8 @@ class TransferListTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final url = imageUrlFor(transfer);
+    final estado = (transfer.descEstado ?? '').trim().toLowerCase();
+    final esReclamo = estado == 'por reclamar' || estado == 'reclamado';
 
     return Column(
       children: [
@@ -113,7 +115,7 @@ class TransferListTile extends StatelessWidget {
                                     alignment: Alignment.center,
                                     padding: const EdgeInsets.symmetric(
                                       horizontal: 8,
-                                      vertical: 6,
+                                      vertical: 8,
                                     ),
                                     decoration: BoxDecoration(
                                       borderRadius: BorderRadius.circular(5),
@@ -147,13 +149,13 @@ class TransferListTile extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       _buildTextInfTransf(
-                        'Envia: ',
+                        esReclamo ? 'Reclama: ' : 'Envia: ',
                         transfer.nombreUserEnvia ?? '',
                         icon: Icons.person_outline,
                       ),
                       _buildDateText('Envío: ', transfer.fechaEnvio),
                       _buildTextInfTransf(
-                        'Recibe: ',
+                        esReclamo ? 'Acepta: ' : 'Recibe: ',
                         transfer.nombreUserRecibe ?? '',
                         icon: Icons.person_outline,
                       ),

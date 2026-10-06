@@ -126,6 +126,8 @@ class _TransfersDetailPageState extends ConsumerState<TransfersDetailPage> {
 
   Widget _cardInfoTransfer(Transfer transfer) {
     final tieneImagen = transfer.foto?.isNotEmpty == true;
+    final estado = (transfer.descEstado ?? '').trim().toLowerCase();
+    final esReclamo = estado == 'por reclamar' || estado == 'reclamado';
     return SingleChildScrollView(
       child: Column(
         children: [
@@ -207,13 +209,13 @@ class _TransfersDetailPageState extends ConsumerState<TransfersDetailPage> {
                         const SizedBox(height: 10),
                       ],
                       _buildTextInfTransf(
-                        'Envia: ',
+                        esReclamo ? 'Reclama: ' : 'Envia: ',
                         transfer.nombreUserEnvia ?? '',
                         icon: Icons.person_outline,
                       ),
                       _buildDateText('Envío: ', transfer.fechaEnvio),
                       _buildTextInfTransf(
-                        'Recibe: ',
+                        esReclamo ? 'Acepta: ' : 'Recibe: ',
                         transfer.nombreUserRecibe ??
                             transfer.idUserRecibe ??
                             '',
