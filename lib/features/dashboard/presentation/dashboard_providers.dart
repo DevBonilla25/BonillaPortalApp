@@ -15,7 +15,7 @@ class DashboardJourneyData {
   List<PickupOrder> get readyPickups=>pickupOrders.where((pickup)=>!pickup.isCompleted).toList();
   String get readyVehicle {for(final ticket in readyTickets){if((ticket.vehicle??'').isNotEmpty)return ticket.vehicle!;}return '';}
   int get pickups=>currentRoute?.pickupCount??readyPickups.length;
-  int get inRoute=>currentRoute?.tasks.where((task)=>task.type==DeliveryRouteTaskType.delivery&&!task.isCompleted).length??readyTickets.length;
+  int get inRoute=>currentRoute?.deliveryCount??readyTickets.length;
   bool get canStartRoute=>currentRoute==null&&(readyTickets.isNotEmpty||readyPickups.isNotEmpty);
 }
 final dashboardSessionUserProvider=FutureProvider<User>((ref)=>ref.watch(logisticsSessionUserProvider.future));

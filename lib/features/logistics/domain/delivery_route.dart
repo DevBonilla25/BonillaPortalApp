@@ -228,9 +228,15 @@ class DeliveryRoute {
       ),
     );
   }
-  DeliveryRouteAction? get nextAction => allowedActions.isNotEmpty
-      ? allowedActions.first
-      : actionForRouteStatus(status);
+  DeliveryRouteAction? get nextAction {
+    final action = allowedActions.isNotEmpty
+        ? allowedActions.first
+        : actionForRouteStatus(status);
+    if (action == DeliveryRouteAction.complete && nextPendingTask != null) {
+      return null;
+    }
+    return action;
+  }
 
   DeliveryRouteTask? get nextPendingTask {
     for (final task in tasks) {

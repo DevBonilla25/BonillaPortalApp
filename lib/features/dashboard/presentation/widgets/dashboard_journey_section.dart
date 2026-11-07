@@ -469,12 +469,13 @@ class _State extends ConsumerState<DashboardJourneySection> {
                 CircleAvatar(
                   backgroundColor: pickup
                       ? MyColors.primarycolor
-                      : MyColors.secondyColor,
-                  foregroundColor: Colors.white,
+                      : MyColors.screenBackground,
+                  foregroundColor: pickup ? Colors.white : MyColors.secondyColor,
                   child: Icon(
                     pickup
                         ? Icons.inventory_2_outlined
-                        : Icons.local_shipping_outlined,
+                        : Icons.receipt_long_outlined,
+                        // : Icons.assignment_outlined,
                     size: 19,
                   ),
                 ),
