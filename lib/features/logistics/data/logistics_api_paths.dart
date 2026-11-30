@@ -8,6 +8,7 @@ class LogisticsApiPaths {
   static const String authLogout = '$_base/auth/logout';
   static const String authMe = '$_base/auth/me';
   static const String driverFcmToken = '$_base/driver/fcm-token';
+  static const String maintenanceOrders = '$_base/driver/maintenance-orders';
 
   // Tickets
   static const String tickets = '$_base/driver/tickets';
