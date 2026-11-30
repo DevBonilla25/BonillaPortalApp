@@ -4,6 +4,7 @@ import 'package:bonilla_portal/core/auth/app_role.dart';
 import 'package:bonilla_portal/core/domain/user.dart';
 import 'package:bonilla_portal/core/navigation/app_drawer_item.dart';
 import 'package:bonilla_portal/core/navigation/pallets_hub_routes.dart';
+import 'package:bonilla_portal/features/logistics/presentation/vehicle_maintenance_orders_page.dart';
 
 /// Definición centralizada del menú lateral (una sola fuente de verdad).
 class AppDrawerMenu {
@@ -29,6 +30,12 @@ class AppDrawerMenu {
       title: 'Logistica',
       route: 'logistics/home',
       icon: Icons.local_shipping_outlined,
+      visible: _hasDriverRole,
+    ),
+    AppDrawerItem(
+      title: 'Órdenes de mantenimiento',
+      route: VehicleMaintenanceOrdersPage.routeName,
+      icon: Icons.build_outlined,
       visible: _hasDriverRole,
     ),
     AppDrawerItem(
